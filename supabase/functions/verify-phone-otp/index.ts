@@ -5,9 +5,10 @@
 //   2. We rate-limit (max 5 verify attempts per 15 min per phone).
 //   3. We POST to Authentica /verify-otp. They own the code and validate it.
 //   4. On success, find-or-create the Supabase Auth user keyed on this phone,
-//      mint a magic-link token_hash, reset the verify counter, and return so
-//      the client can call supabase.auth.verifyOtp({ type: 'magiclink' }) to
-//      establish a session.
+//      mint a magic-link token_hash against THE USER'S ACTUAL EMAIL (never
+//      overwrite an existing real email with a synthetic one), and return
+//      so the client can call supabase.auth.verifyOtp({ type: 'magiclink' })
+//      to establish a session.
 //
 // Required secrets: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, AUTHENTICA_API_KEY.
 // Optional secrets: AUTHENTICA_BASE_URL (default https://api.authentica.sa/api/v2).
@@ -32,77 +33,55 @@ const AUTHENTICA_BASE_URL = (() => {
   return /\/api\/v\d+$/.test(trimmed) ? trimmed : `${trimmed}/api/v2`;
 })();
 
-const isE164Saudi = (s: string) => /^\+9665\d{8}$/.test(s);
+// Server-side normalization: accept 05XXX, 5XXX, 966XXX, +966XXX, with
+// or without spaces / dashes. Always emit canonical +9665XXXXXXXX.
+const normalizePhone = (raw: string): string | null => {
+  if (!raw) return null;
+  let s = String(raw).replace(/[\s-]/g, '').replace(/^00/, '+');
+  if (s.startsWith('+9665') && /^\+9665\d{8}$/.test(s)) return s;
+  if (s.startsWith('9665') && /^9665\d{8}$/.test(s)) return '+' + s;
+  if (s.startsWith('05') && /^05\d{8}$/.test(s)) return '+966' + s.slice(1);
+  if (/^5\d{8}$/.test(s)) return '+966' + s;
+  return null;
+};
 
-// Synthetic email used to root the Supabase Auth user. Phone-only sign-in on
-// Supabase Auth requires a paid SMS provider; we side-step that by minting a
-// stable email derived from the phone, creating the user via the admin API,
-// and issuing a magic-link token the client converts into a session.
+// Synthetic email used ONLY when creating a brand-new account. We never
+// overwrite an existing real email with this — that would lock the user
+// out of email/password login.
 const phoneToSyntheticEmail = (phone: string) =>
   `${phone.replace(/[^0-9]/g, '')}@phone.fixate.local`;
 
-async function findOrCreateAuthUser(
+async function findExistingAuthUser(
   admin: ReturnType<typeof createClient>,
   phone: string,
-  email: string
-): Promise<string | null> {
-  // Supabase Auth stores phone without the leading '+', so normalize both
-  // sides of the comparison to plain digits before matching.
+  syntheticEmail: string,
+): Promise<{ id: string; email: string } | null> {
   const phoneDigits = phone.replace(/[^0-9]/g, '');
-
-  // Paginate through ALL users to find by email or phone
   let page = 1;
-  const perPage = 1000;
+  const perPage = 200;
   while (true) {
-    const { data: list } = await admin.auth.admin.listUsers({ page, perPage });
+    const { data: list, error } = await admin.auth.admin.listUsers({ page, perPage });
+    if (error) throw error;
     const users = list?.users ?? [];
-
     const found = users.find(
       (u: any) =>
-        u.email === email ||
+        u.email === syntheticEmail ||
         u.phone === phone ||
         u.phone === phoneDigits ||
         (u.phone && u.phone.replace(/[^0-9]/g, '') === phoneDigits)
     );
-
-    if (found) {
-      // If found but missing synthetic email, patch it
-      if (found.email !== email) {
-        await admin.auth.admin.updateUser(found.id, {
-          email,
-          email_confirm: true,
-        }).catch(() => null);
-      }
-      return found.id;
-    }
-
-    // If returned fewer than perPage, we've reached the end
-    if (users.length < perPage) break;
+    if (found) return { id: found.id, email: found.email ?? syntheticEmail };
+    if (users.length < perPage) return null;
     page++;
+    if (page > 50) return null; // hard safety cap
   }
-
-  // Not found anywhere — create new user
-  const { data: created, error: createErr } = await admin.auth.admin.createUser({
-    email,
-    phone,
-    email_confirm: true,
-    phone_confirm: true,
-    user_metadata: { phone, signup_method: 'phone_otp_authentica' },
-  });
-  if (createErr || !created?.user) {
-    console.warn(`[verify-phone-otp] create user failed: ${createErr?.message?.slice(0, 200) ?? 'unknown'}`);
-    return null;
-  }
-  return created.user.id;
 }
 
-// Authentica-side verify. They own the code and tell us if it's valid.
 const callAuthenticaVerify = async (phone: string, code: string) => {
+  // Fail closed: without the provider key no code can be trusted.
   if (!AUTHENTICA_API_KEY) {
-    // In dev mode with no API key we accept any 4-8 digit code so the rest
-    // of the flow can be exercised locally.
-    console.log(`[verify-phone-otp] DEV MODE — accepting code without Authentica`);
-    return { matched: true, dev: true };
+    console.error('[verify-phone-otp] AUTHENTICA_API_KEY is not set');
+    return { matched: false, upstream_5xx: true };
   }
 
   const res = await fetch(`${AUTHENTICA_BASE_URL}/verify-otp`, {
@@ -124,15 +103,11 @@ const callAuthenticaVerify = async (phone: string, code: string) => {
 
   const explicitlyFailed =
     payload &&
-    (
-      payload.status === false ||
+    (payload.status === false ||
       payload.success === false ||
-      payload.verified === false
-    );
+      payload.verified === false);
 
-  // Authentica answers 2xx for both "valid" and "invalid" codes; rely on body.
   const matched = res.ok && payload && !explicitlyFailed;
-
   return { matched };
 };
 
@@ -140,9 +115,11 @@ Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
   try {
-    const { phone, code } = await req.json().catch(() => ({}));
-    const cleanCode = String(code ?? '').replace(/\s/g, '').trim();
-    if (!phone || !isE164Saudi(phone) || !/^\d{4,8}$/.test(cleanCode)) {
+    const body = await req.json().catch(() => ({}));
+    const cleanCode = String(body.code ?? '').replace(/\s/g, '').trim();
+    const phone = normalizePhone(String(body.phone ?? ''));
+
+    if (!phone || !/^\d{4,8}$/.test(cleanCode)) {
       return new Response(
         JSON.stringify({ error: 'invalid_input' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -154,7 +131,7 @@ Deno.serve(async (req: Request) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
-    // Rate limit: max VERIFY_MAX_ATTEMPTS in a rolling VERIFY_WINDOW_MINUTES.
+    // ── Rate limit ───────────────────────────────────────────────
     const nowMs = Date.now();
     const nowIso = new Date(nowMs).toISOString();
     const { data: rateRow } = await supabase
@@ -181,7 +158,7 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // Ask Authentica to verify the code.
+    // ── Authentica verify ────────────────────────────────────────
     const verify = await callAuthenticaVerify(phone, cleanCode);
 
     if (verify.upstream_5xx) {
@@ -192,7 +169,6 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!verify.matched) {
-      // Bump verify counter on bad attempt.
       await supabase
         .from('otp_rate_limits')
         .upsert(
@@ -213,33 +189,71 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const email = phoneToSyntheticEmail(phone);
-
-    // Find-or-create the auth user keyed on this email or phone.
-    let userId: string | null = null;
+    // ── Find OR create the auth user ─────────────────────────────
+    const syntheticEmail = phoneToSyntheticEmail(phone);
+    let existing: { id: string; email: string } | null = null;
     try {
-      userId = await findOrCreateAuthUser(supabase, phone, email);
+      existing = await findExistingAuthUser(supabase, phone, syntheticEmail);
     } catch (e: any) {
-      console.error('[verify-phone-otp] findOrCreateAuthUser threw', e);
-      return new Response(
-        JSON.stringify({ error: 'user_create_failed' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
-    if (!userId) {
+      console.error('[verify-phone-otp] findExistingAuthUser threw', e?.message ?? e);
       return new Response(
         JSON.stringify({ error: 'user_create_failed' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // Mint a magic-link token the client can convert into a session.
+    let userId: string;
+    let emailForMagicLink: string;
+
+    if (existing) {
+      // Returning user. Use their EXISTING email for the magic link —
+      // never overwrite a real signup email with the synthetic one.
+      userId = existing.id;
+      emailForMagicLink = existing.email || syntheticEmail;
+
+      // If we somehow have a user with no email at all, patch in the
+      // synthetic so we can still mint a magic link.
+      if (!existing.email) {
+        const { error: patchErr } = await supabase.auth.admin.updateUserById(userId, {
+          email: syntheticEmail,
+          email_confirm: true,
+        });
+        if (patchErr) {
+          console.error('[verify-phone-otp] updateUserById patch failed', patchErr.message);
+          return new Response(
+            JSON.stringify({ error: 'user_create_failed' }),
+            { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        emailForMagicLink = syntheticEmail;
+      }
+    } else {
+      // Brand-new account. Create with the synthetic email.
+      const { data: created, error: createErr } = await supabase.auth.admin.createUser({
+        email: syntheticEmail,
+        phone,
+        email_confirm: true,
+        phone_confirm: true,
+        user_metadata: { phone, signup_method: 'phone_otp_authentica' },
+      });
+      if (createErr || !created?.user) {
+        console.error('[verify-phone-otp] createUser failed', createErr?.message);
+        return new Response(
+          JSON.stringify({ error: 'user_create_failed' }),
+          { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      userId = created.user.id;
+      emailForMagicLink = syntheticEmail;
+    }
+
+    // ── Mint magic link ─────────────────────────────────────────
     const { data: link, error: linkErr } = await supabase.auth.admin.generateLink({
       type: 'magiclink',
-      email,
+      email: emailForMagicLink,
     });
     if (linkErr || !link?.properties?.hashed_token) {
-      console.error('[verify-phone-otp] link error', linkErr);
+      console.error('[verify-phone-otp] generateLink failed', linkErr?.message);
       return new Response(
         JSON.stringify({ error: 'token_failed' }),
         { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -264,9 +278,9 @@ Deno.serve(async (req: Request) => {
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (e: any) {
-    console.error('[verify-phone-otp] unhandled', e);
+    console.error('[verify-phone-otp] unhandled', e?.message ?? e);
     return new Response(
-      JSON.stringify({ error: e?.message ?? 'unknown' }),
+      JSON.stringify({ error: 'token_failed' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

@@ -42,8 +42,8 @@ const isE164Saudi = (s: string) => /^\+9665\d{8}$/.test(s);
 // Authentica-side send. They generate the code and dispatch the SMS.
 const callAuthenticaSend = async (phone: string) => {
   if (!AUTHENTICA_API_KEY) {
-    console.log(`[send-phone-otp] DEV MODE — AUTHENTICA_API_KEY not set, phone=${phone}`);
-    return { ok: true, dev: true };
+    console.error('[send-phone-otp] AUTHENTICA_API_KEY is not set');
+    return { ok: false };
   }
 
   const res = await fetch(`${AUTHENTICA_BASE_URL}/send-otp`, {
@@ -155,13 +155,13 @@ Deno.serve(async (req: Request) => {
       );
 
     return new Response(
-      JSON.stringify({ ok: true, expires_in: OTP_TTL_SECONDS, ...(send.dev ? { dev: true } : {}) }),
+      JSON.stringify({ ok: true, expires_in: OTP_TTL_SECONDS }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   } catch (e) {
     console.error('[send-phone-otp] unhandled', e);
     return new Response(
-      JSON.stringify({ error: e?.message ?? 'unknown' }),
+      JSON.stringify({ error: 'server_error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

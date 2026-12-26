@@ -82,9 +82,11 @@ Deno.serve(async (req: Request) => {
     //     capability strings that RLS keeps unreadable cross-user, and the
     //     scheduled-notifications DB cron calls this path with anon-key auth
     //     (see 20260626000060), so it cannot present a user JWT.
-    //   • `userIds` — requires an authenticated caller (order/chat/market
-    //     counterparty notifications), capped at MAX_TARGETED_IDS so a stolen
-    //     session can't fan out to the whole user base.
+    //   • `userIds` — requires an authenticated caller, capped at
+    //     MAX_TARGETED_IDS, and only reaches people the caller really deals
+    //     with (order, offer, delivery, market chat, support). See the
+    //     notifiable_user_ids() SQL function; other ids are dropped.
+    //   • `mode: 'stats'` — admin only.
     //   • audience broadcasts:
     //     'all' / 'customers' → admin only (app_metadata.is_admin === true, or
     //     app_metadata.roles including 'admin'; same rule as constants/admin.ts).
@@ -103,6 +105,21 @@ Deno.serve(async (req: Request) => {
             `(${payload.userIds.length} ids, caller=${caller.userId})`
         );
         return json({ error: `too many userIds (max ${MAX_TARGETED_IDS})` }, 400);
+      }
+      if (!caller.isAdmin) {
+        const { data: allowedIds, error: relErr } = await admin.rpc('notifiable_user_ids', {
+          p_caller: caller.userId,
+          p_targets: payload.userIds,
+        });
+        if (relErr) {
+          console.error('push-dispatch: recipient check failed', relErr.message);
+          return json({ error: 'recipient check failed' }, 500);
+        }
+        payload.userIds = (allowedIds ?? []) as string[];
+        if (payload.userIds.length === 0) {
+          console.warn(`push-dispatch: no permitted recipients (caller=${caller.userId})`);
+          return json({ sent: 0, failed: 0, total: 0, recipients: 0, errors: ['no_permitted_recipients'] });
+        }
       }
     }
 
@@ -130,6 +147,8 @@ Deno.serve(async (req: Request) => {
 
     // --- Stats mode: counts only, no send. ---------------------------------
     if (payload.mode === 'stats') {
+      const caller = await getCaller(req, admin);
+      if (!caller?.isAdmin) return json({ error: 'forbidden: admin only' }, 403);
       const [{ count: totalUsers }, { count: withToken }] = await Promise.all([
         admin.from('users').select('id', { count: 'exact', head: true }),
         admin
