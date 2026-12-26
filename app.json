@@ -147,6 +147,7 @@
       "@react-native-firebase/app",
       "@react-native-firebase/messaging",
       "./plugins/withIosAllowNonModularIncludes.js",
+      "./plugins/withIosMinPodDeploymentTarget.js",
       "./plugins/withAndroidIconBackgroundColor.js",
       "./plugins/withGradleMemory.js",
       "./plugins/withSentryUploadSkipWhenNoToken.js",

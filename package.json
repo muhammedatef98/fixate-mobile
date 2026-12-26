@@ -2,6 +2,7 @@
   "name": "fixate-mobile",
   "version": "1.0.1",
   "private": true,
+  "packageManager": "pnpm@10.25.0",
   "description": "Fixate — mobile platform connecting Saudi customers with certified device-repair technicians.",
   "homepage": "https://github.com/muhammedatef98/fixate-mobile#readme",
   "repository": {
