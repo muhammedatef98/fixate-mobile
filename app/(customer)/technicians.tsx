@@ -102,19 +102,19 @@ export default function TechniciansScreen() {
             </View>
           ) : (
             techniciansList.map((tech) => (
-              <NeuCard key={tech.id} style={styles.techCard}>
+              <NeuCard key={tech.user_id} style={styles.techCard}>
                 <View style={styles.techHeader}>
                   <View style={styles.avatarContainer}>
                     <Avatar
-                      name={tech.users?.name}
-                      uri={tech.users?.avatar_url}
+                      name={tech.full_name}
+                      uri={tech.avatar_url}
                       size={60}
                     />
                     {tech.available && <View style={styles.availableBadge} />}
                   </View>
                   
                   <View style={styles.techInfo}>
-                    <Text style={styles.techName}>{tech.users?.name || 'Technician'}</Text>
+                    <Text style={styles.techName}>{tech.full_name || 'Technician'}</Text>
                     <View style={styles.ratingContainer}>
                       <MaterialIcons name="star" size={16} color="#F59E0B" />
                       <Text style={styles.rating}>{tech.rating?.toFixed(1) || '5.0'}</Text>
@@ -122,10 +122,10 @@ export default function TechniciansScreen() {
                         ({tech.total_jobs || 0} {language === 'ar' ? 'عمل' : 'jobs'})
                       </Text>
                     </View>
-                    {tech.location && (
+                    {tech.city && (
                       <View style={styles.locationRow}>
                         <MaterialIcons name="location-on" size={14} color={COLORS.textSecondary} />
-                        <Text style={styles.location}>{tech.location}</Text>
+                        <Text style={styles.location}>{tech.city}</Text>
                       </View>
                     )}
                   </View>

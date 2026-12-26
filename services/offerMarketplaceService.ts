@@ -119,10 +119,10 @@ export const getOffersForOrder = async (orderId: string): Promise<OrderOffer[]> 
     if (techIds.length > 0) {
       const [{ data: cards }, { data: techs }] = await Promise.all([
         supabase.from('public_user_cards').select('id, name, avatar_url').in('id', techIds),
-        supabase.from('technicians').select('user_id, rating, total_jobs').in('user_id', techIds),
+        supabase.rpc('get_technician_cards', { p_user_ids: techIds }),
       ]);
       const cardById = new Map((cards ?? []).map((c: any) => [c.id, c]));
-      const techById = new Map((techs ?? []).map((t: any) => [t.user_id, t]));
+      const techById = new Map<string, any>((techs ?? []).map((t: any) => [t.user_id, t]));
       for (const o of offers) {
         const card = cardById.get(o.technician_id);
         const t = techById.get(o.technician_id);

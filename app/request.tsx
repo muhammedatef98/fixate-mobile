@@ -35,7 +35,6 @@ import {
   type ComputedDeliveryFee,
 } from '../utils/deliveryPricing';
 import { pointsForSpend } from '../constants/loyalty';
-import * as loyaltyService from '../services/loyaltyService';
 import { useLoyalty } from '../contexts/LoyaltyContext';
 import { supabase } from '../services/supabaseClient';
 import { PressableScale, AnimatedTouchable } from '../components/ui/PressableScale';
@@ -112,7 +111,6 @@ export default function RequestScreen() {
   const { createOrder } = useOrders();
   const { language, isDark } = useApp();
   const { user, userProfile } = useAuth();
-  const { refresh: refreshLoyalty } = useLoyalty();
   const isRTL = language === 'ar';
 
   // Repair service areas — Saudi-wide, admin-controlled (service_area_*
@@ -821,23 +819,11 @@ export default function RequestScreen() {
           payment_method: prefMethod ?? null,
           loyalty_points_earned: pointsEarned,
           commitment_fee: commitmentFeeOnOrder,
-          commitment_paid_at: commitmentFeeOnOrder > 0 ? new Date().toISOString() : null,
         })
         .eq('id', result.id)
         .then(({ error }) => {
           if (error) logger.warn('delivery/loyalty columns not ready (expected during rollout)', error);
         });
-
-      // Best-effort loyalty earn — never blocks success. Placeholder balance
-      // already reflects completed-order spend if the ledger isn't ready yet.
-      loyaltyService
-        .recordEarn(
-          user.id,
-          baseEstimate + deliveryFee,
-          `${orderData.device_brand} ${orderData.device_model}`
-        )
-        .then(() => refreshLoyalty())
-        .catch((e) => logger.warn('loyalty earn failed', e));
 
       if (appliedDiscount && user) {
         // Best-effort: record the redemption for admin reporting & per-user

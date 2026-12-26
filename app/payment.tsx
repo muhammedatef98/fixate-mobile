@@ -23,6 +23,7 @@ import { PAYMENT_MODE_LABELS } from '../utils/paymentPlan';
 import { notifyUsers } from '../services/notifyService';
 import { logger } from '../utils/logger';
 import {
+  canConfirmWithoutCharge,
   getPaymentPageMethods,
   type PaymentMethod,
 } from '../services/paymentMethodsService';
@@ -127,16 +128,23 @@ export default function PaymentScreen() {
 
     setSubmitting(true);
     try {
-      // COD: nothing is actually collected here — the technician confirms the
-      // cash collection later (record_order_payment), so payment_status stays
-      // 'unpaid'. Card/Apple Pay record the chosen method as
-      // 'pending_payment' until a gateway webhook flips it to 'paid'.
-      const isCod = method.code === 'cod';
+      // Nothing is collected here: the technician records the cash later
+      // (record_order_payment). Online methods stay blocked until a gateway
+      // can really charge the customer; the DB guard enforces the same rule.
+      if (!canConfirmWithoutCharge(method.code)) {
+        Alert.alert(
+          isRTL ? 'غير متاحة حالياً' : 'Not available yet',
+          isRTL
+            ? 'الدفع الإلكتروني غير متاح حالياً. اختر الدفع عند الاستلام لتأكيد الطلب.'
+            : 'Online payment is not available yet. Choose cash on delivery to confirm the order.'
+        );
+        return;
+      }
       const { error } = await supabase
         .from('orders')
         .update({
           payment_method: method.code,
-          payment_status: isCod ? 'unpaid' : 'pending_payment',
+          payment_status: 'unpaid',
           status: 'accepted',
           updated_at: new Date().toISOString(),
         })
@@ -149,7 +157,7 @@ export default function PaymentScreen() {
         try {
           void notifyUsers(order.technician_id, {
             title: 'تم تأكيد الطلب ✅',
-            body: 'أكد العميل الدفع — يمكنك بدء العمل على الطلب.',
+            body: 'أكد العميل الطلب (دفع عند الاستلام) — يمكنك بدء العمل.',
             data: { screen: 'order-details', orderId },
           });
         } catch (e) {
@@ -161,21 +169,13 @@ export default function PaymentScreen() {
       const restTxt = fmtSAR(remainderAfter, isRTL);
       Alert.alert(
         isRTL ? 'تم تأكيد الطلب ✓' : 'Order confirmed ✓',
-        isCod
-          ? isSplitMode
-            ? isRTL
-              ? `سيُحصَّل ${dueNowTxt} نقداً عند بدء الخدمة، والمتبقي (${restTxt}) بعد إتمام الإصلاح.`
-              : `${dueNowTxt} will be collected in cash when the service starts, and the remaining ${restTxt} after the repair is done.`
-            : isRTL
-              ? 'تم تأكيد طلبك. سيتم تحصيل المبلغ نقداً عند إتمام الإصلاح.'
-              : 'Your order is confirmed. The amount will be collected in cash on completion.'
-          : isSplitMode
-            ? isRTL
-              ? `تم حفظ طريقة الدفع. سيتم تحصيل ${dueNowTxt} الآن والمتبقي (${restTxt}) بعد الإصلاح.`
-              : `Payment method saved. ${dueNowTxt} is charged now and the remaining ${restTxt} after the repair.`
-            : isRTL
-              ? 'تم حفظ طريقة الدفع. سيتم تحصيل المبلغ كاملاً.'
-              : 'Payment method saved. The full amount will be charged.',
+        isSplitMode
+          ? isRTL
+            ? `سيُحصَّل ${dueNowTxt} نقداً عند بدء الخدمة، والمتبقي (${restTxt}) بعد إتمام الإصلاح.`
+            : `${dueNowTxt} will be collected in cash when the service starts, and the remaining ${restTxt} after the repair is done.`
+          : isRTL
+            ? 'تم تأكيد طلبك. سيتم تحصيل المبلغ نقداً عند إتمام الإصلاح.'
+            : 'Your order is confirmed. The amount will be collected in cash on completion.',
         [{ text: 'OK', onPress: () => safeBack(`/order-details?id=${orderId}` as any) }]
       );
     } catch (e: any) {

@@ -1476,17 +1476,9 @@ export default function OrderDetailsScreen() {
 
               <TouchableOpacity
                 style={[styles.actionButton, { backgroundColor: '#10B981', flex: 1 }, SHADOWS.small]}
-                onPress={async () => {
-                  let phone = order.technician_phone;
-                  if (!phone) {
-                    try {
-                      const { data } = await import('../lib/supabase').then(m => m.supabase
-                        .from('technicians').select('phone').eq('user_id', order.technician_id!).maybeSingle());
-                      phone = (data as any)?.phone;
-                    } catch (e) {
-                      logger.warn('order-details: technician phone lookup failed', e);
-                    }
-                  }
+                onPress={() => {
+                  // Filled by the DB when a technician is assigned.
+                  const phone = order.technician_phone;
                   if (!phone) {
                     Alert.alert(
                       isRTL ? 'تنبيه' : 'Notice',

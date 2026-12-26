@@ -126,18 +126,15 @@ export default function ActiveJobScreen() {
     if (status === 'en_route') {
       setStatus('working');
       setIsTimerRunning(true);
-      await updateOrderStatus('in_progress');
+      await updateOrderStatus('repairing');
     } else if (status === 'working') {
       if (completedSteps.length < JOB_STEPS.length) {
         Alert.alert(isRTL ? 'تنبيه' : 'Alert', isRTL ? 'يرجى إكمال جميع خطوات القائمة أولاً' : 'Please complete all checklist items first');
         return;
       }
       setIsTimerRunning(false);
-      setStatus('completed');
-      await updateOrderStatus('completed');
-      Alert.alert(isRTL ? 'مبروك!' : 'Congratulations!', isRTL ? 'تم إكمال المهمة بنجاح' : 'Job completed successfully', [
-        { text: isRTL ? 'العودة للرئيسية' : 'Back to Home', onPress: () => router.back() }
-      ]);
+      // Completion is recorded in manage-order, which collects the cash first.
+      router.replace({ pathname: '/(technician)/manage-order', params: { id: String(id) } });
     }
   };
 

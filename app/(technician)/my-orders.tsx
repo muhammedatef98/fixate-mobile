@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
+import { Alert, View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../../constants/theme';
@@ -14,7 +14,7 @@ import { Riyal } from '../../components/Riyal';
 
 // Status filter chips — same pill-chip style as the customer orders screen
 // (reuses AdminFilterChips). RTL order: الكل · مكتملة · قيد التنفيذ · مقبولة ·
-// مرفوضة · ملغاة. Each key maps directly to a real order status string.
+// مرفوضة · ملغاة. "in_progress" covers every status between accepted and closed.
 type OrderFilterKey = 'all' | 'completed' | 'in_progress' | 'accepted' | 'rejected' | 'cancelled';
 
 const ORDER_FILTERS: AdminFilterChip<OrderFilterKey>[] = [
@@ -24,6 +24,10 @@ const ORDER_FILTERS: AdminFilterChip<OrderFilterKey>[] = [
   { key: 'accepted', ar: 'مقبولة', en: 'Accepted' },
   { key: 'rejected', ar: 'مرفوضة', en: 'Rejected' },
   { key: 'cancelled', ar: 'ملغاة', en: 'Cancelled' },
+];
+
+const IN_PROGRESS_STATUSES = [
+  'picking_up', 'diagnosing', 'waiting_parts', 'repairing', 'testing', 'delivering',
 ];
 
 // Per-status badge config (label + colour). Color-coded: waiting = orange,
@@ -83,8 +87,11 @@ export default function MyOrdersScreen() {
     }
   };
 
-  // Derived view — chip key maps directly to the order status string.
-  const visibleOrders = filter === 'all' ? orders : orders.filter((o) => o.status === filter);
+  const visibleOrders = orders.filter((o) => {
+    if (filter === 'all') return true;
+    if (filter === 'in_progress') return IN_PROGRESS_STATUSES.includes(o.status);
+    return o.status === filter;
+  });
 
   const onRefresh = async () => {
     setRefreshing(true);
@@ -98,6 +105,10 @@ export default function MyOrdersScreen() {
       loadOrders();
     } catch (error) {
       logger.error('Error updating order:', error);
+      Alert.alert(
+        language === 'ar' ? 'خطأ' : 'Error',
+        language === 'ar' ? 'فشل تحديث حالة الطلب' : 'Failed to update the order status'
+      );
     }
   };
 
@@ -168,23 +179,26 @@ export default function MyOrdersScreen() {
         {order.status === 'accepted' && (
           <TouchableOpacity
             style={[styles.actionButton, { backgroundColor: '#3B82F6' }]}
-            onPress={() => updateOrderStatus(order.id, 'in_progress')}
+            onPress={() => updateOrderStatus(order.id, 'diagnosing')}
           >
             <MaterialIcons name="play-arrow" size={20} color="#FFFFFF" />
             <Text style={styles.actionButtonText}>
-              {language === 'ar' ? 'بدء العمل' : 'Start Work'}
+              {language === 'ar' ? 'بدء الفحص' : 'Start Diagnosing'}
             </Text>
           </TouchableOpacity>
         )}
 
-        {order.status === 'in_progress' && (
+        {/* Completion goes through manage-order, which records the cash first. */}
+        {IN_PROGRESS_STATUSES.includes(order.status) && (
           <TouchableOpacity
             style={[styles.actionButton, { backgroundColor: '#10B981' }]}
-            onPress={() => updateOrderStatus(order.id, 'completed')}
+            onPress={() =>
+              router.push({ pathname: '/(technician)/manage-order', params: { id: order.id } })
+            }
           >
             <MaterialIcons name="check" size={20} color="#FFFFFF" />
             <Text style={styles.actionButtonText}>
-              {language === 'ar' ? 'إكمال' : 'Complete'}
+              {language === 'ar' ? 'متابعة الطلب' : 'Manage Order'}
             </Text>
           </TouchableOpacity>
         )}
