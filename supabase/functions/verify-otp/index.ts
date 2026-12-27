@@ -70,19 +70,18 @@ Deno.serve(async (req) => {
 
     await admin.from('otp_codes').update({ used_at: new Date().toISOString() }).eq('id', row.id);
 
-    // Find or create user
-    // (listUsers() only returns the first page, so look the profile up instead)
-    const { data: existing, error: lookupErr } = await admin
-      .from('users').select('id').ilike('email', email.replace(/[\\%_]/g, '\\$&')).maybeSingle();
-    if (lookupErr) throw lookupErr;
-    if (!existing) {
-      const created = await admin.auth.admin.createUser({
-        email, email_confirm: true, user_metadata: { name: email.split('@')[0], role: 'customer' },
-      });
-      if (created.error) throw created.error;
-      const user = created.data.user!;
+    // Create the account on first login. Ask Auth itself whether the email is
+    // taken: public.users.email can differ from the login email.
+    const created = await admin.auth.admin.createUser({
+      email, email_confirm: true, user_metadata: { name: email.split('@')[0], role: 'customer' },
+    });
+    if (created.error) {
+      const isExisting =
+        created.error.code === 'email_exists' || /already.*(registered|exists)/i.test(created.error.message);
+      if (!isExisting) throw created.error;
+    } else {
       await admin.from('users').upsert({
-        id: user.id, email, name: email.split('@')[0], role: 'customer',
+        id: created.data.user!.id, email, name: email.split('@')[0], role: 'customer',
       });
     }
 
