@@ -20,6 +20,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { getColors, SPACING, BORDER_RADIUS } from '../../constants/theme';
 import { useApp } from '../../contexts/AppContext';
+import { markMessagesAsRead } from '../../services/messagingService';
 import { chat, auth, requests } from '../../lib/supabase-api';
 import { logger } from '../../utils/logger';
 import { RTLIonicon } from '../../components/RTLIcon';
@@ -111,12 +112,20 @@ export default function ChatScreen() {
   const [viewerIndex, setViewerIndex] = useState(0);
 
   const flatListRef = useRef<FlatList>(null);
+  const currentUserIdRef = useRef<string | null>(null);
+  // Best effort: a failed read receipt must never disturb the chat.
+  const markRead = (userId: string) => {
+    markMessagesAsRead(id as string, userId).catch(() => undefined);
+  };
   const insets = useSafeAreaInsets();
   useScrollToEndOnKeyboard(flatListRef);
 
   useEffect(() => {
     loadData();
     const subscription = chat.subscribeToMessages(id as string, async (message) => {
+      if (currentUserIdRef.current && message.sender_id !== currentUserIdRef.current) {
+        markRead(currentUserIdRef.current);
+      }
       // Resolve image URL for incoming messages so private-bucket URLs render.
       let resolvedMessage = message;
       if (message.attachment_type === 'image' && message.attachment_url) {
@@ -161,6 +170,8 @@ export default function ChatScreen() {
         chat.getMessages(id as string),
       ]);
       setCurrentUser(user);
+      currentUserIdRef.current = user?.id ?? null;
+      if (user?.id) markRead(user.id);
       setOrder(orderData);
       setMessages(await resolveMessageImages(msgs));
       // Multi-role: which SIDE of this chat we are on comes from the ORDER

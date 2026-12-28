@@ -83,7 +83,7 @@ function buildHtml(
 ): string {
   return `<!DOCTYPE html><html><head>
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
 <style>
   html,body,#map{height:100%;margin:0;padding:0;background:#e8eef2}
   #pin{position:absolute;top:50%;left:50%;margin-top:-34px;margin-left:-18px;z-index:1200;pointer-events:none}
@@ -92,7 +92,7 @@ function buildHtml(
 </style></head><body>
 <div id="map"></div>
 ${interactive ? `<div id="pin">${PIN_SVG('#10b981')}</div>` : ''}
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
 <script>
   var INTERACTIVE=${interactive ? 'true' : 'false'};
   var TAP_TO_PLACE=${tapToPlace ? 'true' : 'false'};
