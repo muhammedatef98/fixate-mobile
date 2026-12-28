@@ -41,6 +41,8 @@ import { getFriendlyError } from '../../../utils/errorMessages';
 import { logger } from '../../../utils/logger';
 import { fmtSAR } from '../../../utils/orderMoney';
 import GearLoader from '../../../components/GearLoader';
+import ErrorState from '../../../components/ErrorState';
+import { confirmStatusChange } from '../../../utils/confirmStatusChange';
 
 const STEPS: DeliveryTaskStatus[] = ['accepted', 'picked_up', 'delivered', 'completed'];
 
@@ -73,6 +75,7 @@ export default function CourierTaskDetailScreen() {
 
   const [task, setTask] = useState<DeliveryTask | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [cashDue, setCashDue] = useState(0);
@@ -103,14 +106,21 @@ export default function CourierTaskDetailScreen() {
   }, [task?.id, task?.order_id, task?.status, user?.id]);
 
   const load = useCallback(async () => {
-    const t = await getDeliveryTaskById(String(id));
-    setTask(t);
-    setLoading(false);
-    if (t) {
-      // Display only; handleAdvance re-reads the amount before handing over.
-      getCashToCollect(t).then(setCashDue).catch(() => {});
+    try {
+      const t = await getDeliveryTaskById(String(id));
+      setTask(t);
+      setLoadError(null);
+      if (t) {
+        // Display only; handleAdvance re-reads the amount before handing over.
+        getCashToCollect(t).then(setCashDue).catch(() => {});
+      }
+    } catch (e) {
+      // A failed refresh keeps the task already on screen.
+      setLoadError(getFriendlyError(e, language));
+    } finally {
+      setLoading(false);
     }
-  }, [id]);
+  }, [id, language]);
 
   useEffect(() => {
     void load();
@@ -148,13 +158,16 @@ export default function CourierTaskDetailScreen() {
     if (!task) return;
     const action = nextDeliveryAction(task.status, task.task_type);
     if (!action) return;
+    const actionLabel = deliveryLegLabel(task.task_type, action.next)[isRTL ? 'ar' : 'en'];
     setUpdating(true);
     try {
       if (action.next === 'delivered') {
         const due = await getCashToCollect(task);
         setCashDue(due);
-        if (due > 0 && !(await confirmCashCollected(due))) return;
-      }
+        if (due > 0) {
+          if (!(await confirmCashCollected(due))) return;
+        } else if (!(await confirmStatusChange(actionLabel, isRTL))) return;
+      } else if (!(await confirmStatusChange(actionLabel, isRTL))) return;
       const updated = await advanceDeliveryTask(task.id, action.next);
       setTask(updated);
       if (action.next === 'delivered') setCashDue(0);
@@ -176,6 +189,9 @@ export default function CourierTaskDetailScreen() {
     }
   };
 
+  const goBack = () =>
+    router.canGoBack() ? router.back() : router.replace('/(courier)' as any);
+
   if (loading) {
     return (
       <View style={[styles.center, { backgroundColor: COLORS.background }]}>
@@ -187,12 +203,24 @@ export default function CourierTaskDetailScreen() {
   if (!task) {
     return (
       <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }}>
+        <TouchableOpacity
+          onPress={goBack}
+          style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start', padding: SPACING.lg }}
+          accessibilityRole="button"
+          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
+        >
+          <RTLIonicon name="chevron-back" size={24} color={COLORS.text} />
+        </TouchableOpacity>
+        {loadError ? (
+          <ErrorState message={loadError} onRetry={() => void load()} />
+        ) : (
         <View style={styles.center}>
           <MaterialCommunityIcons name="alert-circle-outline" size={64} color={COLORS.textSecondary} />
           <Text style={{ color: COLORS.textSecondary, fontSize: 15, marginTop: 12 }}>
             {isRTL ? 'لم يتم العثور على المهمة' : 'Task not found'}
           </Text>
         </View>
+        )}
       </SafeAreaView>
     );
   }
@@ -246,7 +274,7 @@ export default function CourierTaskDetailScreen() {
     <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }}>
       <View style={[styles.header, { flexDirection: isRTL ? 'row-reverse' : 'row', borderBottomColor: COLORS.border }]}>
         <TouchableOpacity
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(courier)' as any))}
+          onPress={goBack}
           accessibilityRole="button"
           accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
         >
@@ -402,7 +430,7 @@ export default function CourierTaskDetailScreen() {
                 <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
                   {canNavigate ? (
                     <TouchableOpacity
-                      style={[styles.smallBtn, { backgroundColor: COLORS.primary, borderColor: COLORS.primary }]}
+                      style={[styles.smallBtn, { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.primary, borderColor: COLORS.primary }]}
                       onPress={() => openMaps(navLat, navLng, currentStop.address)}
                       accessibilityRole="button"
                       accessibilityLabel={targetIsTechnician
@@ -421,7 +449,7 @@ export default function CourierTaskDetailScreen() {
                       </Text>
                     </TouchableOpacity>
                   ) : (
-                    <View style={[styles.smallBtn, { borderColor: COLORS.border, opacity: 0.7 }]}>
+                    <View style={[styles.smallBtn, { flexDirection: isRTL ? 'row-reverse' : 'row', borderColor: COLORS.border, opacity: 0.7 }]}>
                       <MaterialCommunityIcons name="map-marker-off-outline" size={16} color={COLORS.textSecondary} />
                       <Text style={{ color: COLORS.textSecondary, fontWeight: '700', fontSize: 13 }}>
                         {targetIsTechnician
@@ -432,7 +460,7 @@ export default function CourierTaskDetailScreen() {
                   )}
                   {!!currentStop.phone && (
                     <TouchableOpacity
-                      style={[styles.smallBtn, { borderColor: COLORS.primary }]}
+                      style={[styles.smallBtn, { flexDirection: isRTL ? 'row-reverse' : 'row', borderColor: COLORS.primary }]}
                       onPress={() => void Linking.openURL(`tel:${currentStop.phone}`)}
                       accessibilityRole="button"
                     >
@@ -444,7 +472,7 @@ export default function CourierTaskDetailScreen() {
                   )}
                   {chatOpen && (
                     <TouchableOpacity
-                      style={[styles.smallBtn, { borderColor: COLORS.primary }]}
+                      style={[styles.smallBtn, { flexDirection: isRTL ? 'row-reverse' : 'row', borderColor: COLORS.primary }]}
                       onPress={() =>
                         router.push({
                           pathname: '/courier-chat/[taskId]',
@@ -588,7 +616,7 @@ export default function CourierTaskDetailScreen() {
         {/* Single next action */}
         {action && (
           <TouchableOpacity
-            style={[styles.actionBtn, { backgroundColor: COLORS.primary, opacity: updating ? 0.7 : 1 }]}
+            style={[styles.actionBtn, { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.primary, opacity: updating ? 0.7 : 1 }]}
             onPress={handleAdvance}
             disabled={updating}
             accessibilityRole="button"
@@ -597,7 +625,7 @@ export default function CourierTaskDetailScreen() {
               <ActivityIndicator color="#fff" />
             ) : (
               <>
-                <MaterialCommunityIcons name="arrow-right-circle-outline" size={20} color="#fff" />
+                <MaterialCommunityIcons name={isRTL ? 'arrow-left-circle-outline' : 'arrow-right-circle-outline'} size={20} color="#fff" />
                 <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>
                   {isRTL ? action.ar : action.en}
                 </Text>

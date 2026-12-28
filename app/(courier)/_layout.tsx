@@ -16,8 +16,9 @@ import { saveLastRole } from '../../utils/rolePreference';
 import { mapCourierGate, type CourierGate } from '../../utils/courierVerification';
 import { getMyCourierProfile } from '../../services/courierService';
 import BottomNavCourier from '../../components/BottomNavCourier';
+import ErrorState from '../../components/ErrorState';
 
-type GateState = { kind: 'loading' } | { kind: 'no-profile' } | CourierGate;
+type GateState = { kind: 'loading' } | { kind: 'error' } | { kind: 'no-profile' } | CourierGate;
 
 // Child segments where the floating tab bar stays visible — the three
 // BottomNavCourier destinations. Task detail (task/[id]) hides the bar so
@@ -40,6 +41,7 @@ export default function CourierLayout() {
   const isRTL = language === 'ar';
 
   const [gate, setGate] = useState<GateState>({ kind: 'loading' });
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     if (authLoading) return;
@@ -51,26 +53,32 @@ export default function CourierLayout() {
 
     let cancelled = false;
     (async () => {
-      const profile = await getMyCourierProfile(user.id);
-      if (cancelled) return;
-      if (!profile) {
-        setGate({ kind: 'no-profile' });
-        return;
+      try {
+        const profile = await getMyCourierProfile(user.id);
+        if (cancelled) return;
+        setGate(
+          profile
+            ? mapCourierGate(profile.verification_status, profile.verification_notes)
+            : { kind: 'no-profile' }
+        );
+      } catch {
+        // Couldn't check: never tell a registered courier they aren't one, and
+        // keep an already open portal open.
+        if (!cancelled) setGate((prev) => (prev.kind === 'loading' ? { kind: 'error' } : prev));
       }
-      setGate(mapCourierGate(profile.verification_status, profile.verification_notes));
     })();
 
     return () => {
       cancelled = true;
     };
-  }, [user, authLoading]);
+  }, [user, authLoading, attempt]);
 
   // Remember the courier flow for cold launch — but only for genuine
   // couriers (any application on file). A customer who tapped "courier"
   // once shouldn't get locked out of role-selection on future launches.
   useEffect(() => {
     if (!user) return;
-    if (gate.kind !== 'loading' && gate.kind !== 'no-profile') {
+    if (!['loading', 'error', 'no-profile'].includes(gate.kind)) {
       void saveLastRole('courier');
     }
   }, [user, gate.kind]);
@@ -79,6 +87,24 @@ export default function CourierLayout() {
     return (
       <View style={[styles.center, { backgroundColor: COLORS.background }]}>
         <ActivityIndicator color={COLORS.primary} />
+      </View>
+    );
+  }
+
+  if (gate.kind === 'error') {
+    return (
+      <View style={{ flex: 1, backgroundColor: COLORS.background }}>
+        <ErrorState
+          message={
+            isRTL
+              ? 'تعذّر تحميل حسابك كمندوب. تحقق من اتصالك وحاول مرة أخرى.'
+              : "Couldn't load your courier account. Check your connection and try again."
+          }
+          onRetry={() => {
+            setGate({ kind: 'loading' });
+            setAttempt((n) => n + 1);
+          }}
+        />
       </View>
     );
   }

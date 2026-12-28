@@ -16,6 +16,7 @@ import { computeCourierStats, type CourierStats } from '../../utils/deliveryTask
 import { formatAppDateOnly } from '../../lib/formatDate';
 import { COURIER_NAV_HEIGHT } from '../../components/BottomNavCourier';
 import { logger } from '../../utils/logger';
+import { getFriendlyError } from '../../utils/errorMessages';
 
 const VEHICLE_LABELS: Record<string, { ar: string; en: string; icon: string }> = {
   car: { ar: 'سيارة', en: 'Car', icon: 'car' },
@@ -43,6 +44,7 @@ export default function CourierProfileScreen() {
   const [stats, setStats] = useState<CourierStats | null>(null);
   const [rating, setRating] = useState<{ average: number; count: number }>({ average: 0, count: 0 });
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -55,10 +57,12 @@ export default function CourierProfileScreen() {
       setCourier(profile);
       setStats(computeCourierStats(tasks));
       setRating(ratingSummary);
+      setLoadError(null);
     } catch (e) {
       logger.warn('courier profile load failed', e);
+      setLoadError(getFriendlyError(e, language));
     }
-  }, [user]);
+  }, [user, language]);
 
   useEffect(() => {
     void load();
@@ -138,6 +142,11 @@ export default function CourierProfileScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={COLORS.primary} />
         }
       >
+        {loadError && (
+          <Text style={{ color: COLORS.error, fontSize: 13, textAlign: isRTL ? 'right' : 'left' }} onPress={() => void load()}>
+            {loadError} {isRTL ? 'اضغط لإعادة المحاولة.' : 'Tap to retry.'}
+          </Text>
+        )}
         {/* Identity card */}
         <View style={[styles.card, { backgroundColor: COLORS.card, borderColor: COLORS.border }, SHADOWS.small]}>
           <View style={[styles.identity, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
@@ -157,6 +166,7 @@ export default function CourierProfileScreen() {
                 style={[
                   styles.statusPill,
                   {
+                    flexDirection: isRTL ? 'row-reverse' : 'row',
                     backgroundColor: isApproved ? '#10b98118' : '#f59e0b18',
                     alignSelf: isRTL ? 'flex-end' : 'flex-start',
                   },
@@ -180,6 +190,7 @@ export default function CourierProfileScreen() {
                   style={[
                     styles.statusPill,
                     {
+                      flexDirection: isRTL ? 'row-reverse' : 'row',
                       backgroundColor: courier?.available ? '#10b98118' : COLORS.border + '55',
                       alignSelf: isRTL ? 'flex-end' : 'flex-start',
                     },
@@ -291,7 +302,7 @@ export default function CourierProfileScreen() {
             />
           )}
           <TouchableOpacity
-            style={[styles.editBtn, { borderColor: COLORS.primary }]}
+            style={[styles.editBtn, { flexDirection: isRTL ? 'row-reverse' : 'row', borderColor: COLORS.primary }]}
             onPress={() => router.push('/courier-onboarding' as any)}
             accessibilityRole="button"
           >
@@ -343,6 +354,16 @@ export default function CourierProfileScreen() {
             <MaterialCommunityIcons name="bell-outline" size={20} color={COLORS.text} />
             <Text style={[styles.actionText, { color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }]}>
               {isRTL ? 'إعدادات الإشعارات' : 'Notification preferences'}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.actionRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+            onPress={() => router.push('/settings')}
+            accessibilityRole="button"
+          >
+            <MaterialCommunityIcons name="account-cog-outline" size={20} color={COLORS.text} />
+            <Text style={[styles.actionText, { color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }]}>
+              {isRTL ? 'إعدادات الحساب' : 'Account settings'}
             </Text>
           </TouchableOpacity>
           <TouchableOpacity

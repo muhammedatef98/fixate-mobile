@@ -81,6 +81,7 @@ export default function CourierChatScreen() {
   const [messages, setMessages] = useState<CourierChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [sending, setSending] = useState(false);
 
   const flatListRef = useRef<FlatList>(null);
@@ -112,6 +113,7 @@ export default function CourierChatScreen() {
         if (user?.id) void markCourierChatRead(String(taskId), user.id, thread);
       } catch (e) {
         logger.warn('courier chat load failed', e);
+        setLoadFailed(true);
       } finally {
         setLoading(false);
         setTimeout(() => flatListRef.current?.scrollToEnd({ animated: false }), 80);
@@ -244,7 +246,9 @@ export default function CourierChatScreen() {
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
           <MaterialCommunityIcons name="alert-circle-outline" size={56} color={COLORS.textSecondary} />
           <Text style={{ color: COLORS.textSecondary }}>
-            {isRTL ? 'لم يتم العثور على المهمة' : 'Task not found'}
+            {loadFailed
+              ? isRTL ? 'تعذّر التحميل. تحقق من اتصالك وحاول مرة أخرى.' : "Couldn't load. Check your connection and try again."
+              : isRTL ? 'لم يتم العثور على المهمة' : 'Task not found'}
           </Text>
           <TouchableOpacity onPress={() => safeBack()} accessibilityRole="button">
             <Text style={{ color: COLORS.primary, fontWeight: '700' }}>{isRTL ? 'رجوع' : 'Back'}</Text>

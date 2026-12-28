@@ -39,13 +39,17 @@ export default function TrackCourierScreen() {
   const [task, setTask] = useState<DeliveryTask | null>(null);
   const [loc, setLoc] = useState<CourierLocation | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const mapRef = useRef<OsmMapHandle>(null);
 
   useEffect(() => {
     if (!taskId) return;
     getDeliveryTaskById(String(taskId))
       .then(setTask)
-      .catch((e) => logger.warn('track-courier task load failed', e))
+      .catch((e) => {
+        logger.warn('track-courier task load failed', e);
+        setLoadFailed(true);
+      })
       .finally(() => setLoading(false));
     const unsub = subscribeToCourierLocation(String(taskId), setLoc);
     return unsub;
@@ -99,7 +103,9 @@ export default function TrackCourierScreen() {
       ) : !task ? (
         <View style={styles.center}>
           <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.textSecondary} />
-          <Text style={{ color: COLORS.textSecondary, marginTop: 8 }}>{isRTL ? 'لم يتم العثور على المهمة' : 'Task not found'}</Text>
+          <Text style={{ color: COLORS.textSecondary, marginTop: 8 }}>{loadFailed
+              ? isRTL ? 'تعذّر التحميل. تحقق من اتصالك وحاول مرة أخرى.' : "Couldn't load. Check your connection and try again."
+              : isRTL ? 'لم يتم العثور على المهمة' : 'Task not found'}</Text>
         </View>
       ) : (
         <>
@@ -195,5 +201,5 @@ const makeStyles = (COLORS: any, isRTL: boolean) =>
     dot: { width: 10, height: 10, borderRadius: 5 },
     stateText: { color: COLORS.text, fontSize: 16, fontWeight: '800' },
     legText: { color: COLORS.textSecondary, fontSize: 13, marginTop: 4, textAlign: isRTL ? 'right' : 'left' },
-    metrics: { flexDirection: 'row', marginTop: 16 },
+    metrics: { flexDirection: isRTL ? 'row-reverse' : 'row', marginTop: 16 },
   });

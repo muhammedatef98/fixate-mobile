@@ -20,6 +20,7 @@ import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
 import { RTLIonicon } from '../components/RTLIcon';
+import ErrorState from '../components/ErrorState';
 import {
   getMyCourierProfile,
   submitCourierApplication,
@@ -29,6 +30,9 @@ import * as userService from '../services/userService';
 import { getFriendlyError } from '../utils/errorMessages';
 import { validateDocNumber } from '../utils/validation';
 import { logger } from '../utils/logger';
+
+/** A photo picked now, as opposed to the storage path of a saved one. */
+const isLocalImage = (uri: string | null) => !!uri && /^[a-z-]+:/i.test(uri);
 
 type VehicleId = 'car' | 'motorcycle' | 'van';
 
@@ -75,6 +79,11 @@ export default function CourierOnboardingScreen() {
   const [selfieImage, setSelfieImage] = useState<string | null>(null);
   const [challenge, setChallenge] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [isApproved, setIsApproved] = useState(false);
+  // Challenge the stored selfie was taken for; a new one only goes with a new selfie.
+  const [storedChallenge, setStoredChallenge] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -117,27 +126,35 @@ export default function CourierOnboardingScreen() {
     }
     let cancelled = false;
     (async () => {
-      const profile = await getMyCourierProfile(user.id);
-      if (cancelled) return;
-      if (profile) {
-        setCity(profile.city ?? '');
-        setVehicle((profile.vehicle_type as any) ?? 'car');
-        setIdNumber(profile.id_number ?? '');
-        setLicenseNumber(profile.driver_license_number ?? '');
-        setRegistrationNumber(profile.vehicle_registration_number ?? '');
-        // Preserve previously-uploaded document paths on re-submission; the
-        // uploader treats a non-local (stored) path as "keep as-is".
-        setLicenseImage(profile.license_image_url ?? null);
-        setRegistrationImage(profile.registration_image_url ?? null);
-        setIdImage(profile.id_image_url ?? null);
-        setSelfieImage(profile.selfie_url ?? null);
+      try {
+        const profile = await getMyCourierProfile(user.id);
+        if (cancelled) return;
+        if (profile) {
+          setCity(profile.city ?? '');
+          setVehicle((profile.vehicle_type as any) ?? 'car');
+          setIdNumber(profile.id_number ?? '');
+          setLicenseNumber(profile.driver_license_number ?? '');
+          setRegistrationNumber(profile.vehicle_registration_number ?? '');
+          // Preserve previously-uploaded document paths on re-submission; the
+          // uploader treats a non-local (stored) path as "keep as-is".
+          setLicenseImage(profile.license_image_url ?? null);
+          setRegistrationImage(profile.registration_image_url ?? null);
+          setIdImage(profile.id_image_url ?? null);
+          setSelfieImage(profile.selfie_url ?? null);
+          setStoredChallenge(profile.challenge_text ?? null);
+          setIsApproved(['approved', 'verified'].includes(profile.verification_status));
+        }
+      } catch (e) {
+        // A blank form here could overwrite a saved application.
+        if (!cancelled) setLoadError(getFriendlyError(e, language));
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      setLoading(false);
     })();
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, attempt]);
 
   // Prefill identity from the users row (hydrates in the background) so
   // re-applications and edits never make the courier retype their details.
@@ -145,6 +162,22 @@ export default function CourierOnboardingScreen() {
     setFullName((prev) => prev || userProfile?.name || '');
     setPhone((prev) => prev || userProfile?.phone || '');
   }, [userProfile]);
+
+  // Any resubmission goes back to review, which closes the portal meanwhile.
+  const confirmReReview = (): Promise<boolean> =>
+    new Promise((resolve) => {
+      Alert.alert(
+        isRTL ? 'سيعود حسابك للمراجعة' : 'Your account goes back to review',
+        isRTL
+          ? 'عند حفظ التعديلات لن تتمكن من استلام المهمات أو متابعتها حتى يوافق الفريق مرة أخرى. هل تريد المتابعة؟'
+          : "After saving, you can't accept or continue tasks until the team approves again. Continue?",
+        [
+          { text: isRTL ? 'إلغاء' : 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+          { text: isRTL ? 'إرسال للمراجعة' : 'Send for review', onPress: () => resolve(true) },
+        ],
+        { cancelable: true, onDismiss: () => resolve(false) }
+      );
+    });
 
   const handleSubmit = async () => {
     if (!user) return;
@@ -195,6 +228,7 @@ export default function CourierOnboardingScreen() {
       Alert.alert(isRTL ? 'تنبيه' : 'Missing info', isRTL ? 'التقط صورة شخصية أثناء تنفيذ التحدي' : 'Take a selfie performing the challenge');
       return;
     }
+    if (isApproved && !(await confirmReReview())) return;
     setSubmitting(true);
     try {
       // Identity lives on the users row (name shown to admins and customers);
@@ -213,7 +247,7 @@ export default function CourierOnboardingScreen() {
         registrationImageUri: registrationImage ?? undefined,
         idImageUri: idImage ?? undefined,
         selfieImageUri: selfieImage ?? undefined,
-        challengeText: challenge,
+        challengeText: isLocalImage(selfieImage) ? challenge : storedChallenge ?? undefined,
       });
       Alert.alert(
         isRTL ? 'تم الإرسال ✓' : 'Submitted ✓',
@@ -235,6 +269,21 @@ export default function CourierOnboardingScreen() {
       <View style={[styles.center, { backgroundColor: COLORS.background }]}>
         <ActivityIndicator color={COLORS.primary} />
       </View>
+    );
+  }
+
+  if (loadError) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }}>
+        <ErrorState
+          message={loadError}
+          onRetry={() => {
+            setLoadError(null);
+            setLoading(true);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      </SafeAreaView>
     );
   }
 
@@ -548,11 +597,11 @@ function DocTile({
         backgroundColor: done ? '#10B98112' : 'transparent',
       }}
     >
-      {uri ? (
+      {uri && isLocalImage(uri) ? (
         <Image source={{ uri }} style={{ width: 44, height: 44, borderRadius: 8 }} />
       ) : (
         <View style={{ width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primary + '15' }}>
-          <MaterialCommunityIcons name={camera ? 'camera-outline' : 'file-image-plus-outline'} size={22} color={COLORS.primary} />
+          <MaterialCommunityIcons name={done ? 'file-check-outline' : camera ? 'camera-outline' : 'file-image-plus-outline'} size={22} color={COLORS.primary} />
         </View>
       )}
       <Text style={{ flex: 1, color: COLORS.text, fontSize: 13, fontWeight: '600', textAlign: isRTL ? 'right' : 'left' }}>

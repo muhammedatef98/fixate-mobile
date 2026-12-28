@@ -96,7 +96,7 @@ export const getMyCourierProfile = async (
     .maybeSingle();
   if (error) {
     logger.warn('getMyCourierProfile failed', error);
-    return null;
+    throw error;
   }
   return data;
 };
@@ -242,6 +242,7 @@ export const setCourierAvailability = async (
 };
 
 // ── Tasks ────────────────────────────────────────────────────────────────────
+// Reads throw on failure so screens can tell "no tasks" from "couldn't load".
 
 export const getAvailableDeliveryTasks = async (): Promise<DeliveryTask[]> => {
   const { data, error } = await supabase
@@ -252,7 +253,7 @@ export const getAvailableDeliveryTasks = async (): Promise<DeliveryTask[]> => {
     .order('created_at', { ascending: false });
   if (error) {
     logger.warn('getAvailableDeliveryTasks failed', error);
-    return [];
+    throw error;
   }
   return data ?? [];
 };
@@ -267,7 +268,7 @@ export const getMyDeliveryTasks = async (
     .order('created_at', { ascending: false });
   if (error) {
     logger.warn('getMyDeliveryTasks failed', error);
-    return [];
+    throw error;
   }
   return data ?? [];
 };
@@ -282,7 +283,7 @@ export const getDeliveryTaskById = async (
     .maybeSingle();
   if (error) {
     logger.warn('getDeliveryTaskById failed', error);
-    return null;
+    throw error;
   }
   return data;
 };

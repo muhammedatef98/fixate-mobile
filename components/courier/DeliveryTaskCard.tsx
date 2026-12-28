@@ -111,7 +111,7 @@ export default function DeliveryTaskCard({
       <View style={{ gap: 6, marginTop: 10 }}>
         <View style={[styles.line, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
           <MaterialCommunityIcons name="circle-outline" size={13} color={COLORS.textSecondary} />
-          <Text style={[styles.lineLabel, { color: COLORS.textSecondary }]}>{fromLabel}</Text>
+          <Text style={[styles.lineLabel, { color: COLORS.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>{fromLabel}</Text>
           <Text
             style={[styles.lineText, { color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }]}
             numberOfLines={expanded ? undefined : 1}
@@ -121,7 +121,7 @@ export default function DeliveryTaskCard({
         </View>
         <View style={[styles.line, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
           <MaterialCommunityIcons name="map-marker" size={13} color={accent} />
-          <Text style={[styles.lineLabel, { color: COLORS.textSecondary }]}>{toLabel}</Text>
+          <Text style={[styles.lineLabel, { color: COLORS.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>{toLabel}</Text>
           <Text
             style={[styles.lineText, { color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }]}
             numberOfLines={expanded ? undefined : 1}
@@ -183,7 +183,7 @@ export default function DeliveryTaskCard({
         <TouchableOpacity
           style={[
             styles.primaryBtn,
-            { backgroundColor: accent, opacity: acceptingId === task.id ? 0.6 : 1 },
+            { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: accent, opacity: acceptingId === task.id ? 0.6 : 1 },
           ]}
           onPress={() => onAccept?.(task)}
           disabled={acceptingId !== null}
@@ -204,6 +204,7 @@ export default function DeliveryTaskCard({
         <TouchableOpacity
           style={[
             styles.primaryBtn,
+            { flexDirection: isRTL ? 'row-reverse' : 'row' },
             isDone
               ? { backgroundColor: 'transparent', borderWidth: 1, borderColor: COLORS.border }
               : { backgroundColor: accent },
@@ -212,7 +213,7 @@ export default function DeliveryTaskCard({
           accessibilityRole="button"
         >
           <MaterialCommunityIcons
-            name={isDone ? 'history' : 'arrow-right-circle-outline'}
+            name={isDone ? 'history' : isRTL ? 'arrow-left-circle-outline' : 'arrow-right-circle-outline'}
             size={18}
             color={isDone ? COLORS.textSecondary : '#fff'}
           />
