@@ -3,7 +3,7 @@ import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions, Refre
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../../constants/theme';
-import { MaterialIcons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
+import { MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import { requests, auth } from '../../lib/supabase-api';
 import { useApp } from '../../contexts/AppContext';
 import { logger } from '../../utils/logger';
@@ -12,6 +12,12 @@ import { describeWallet } from '../../utils/walletDisplay';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatAppDate } from '../../lib/formatDate';
 import { Riyal } from '../../components/Riyal';
+import { RTLMaterialIcon } from '../../components/RTLIcon';
+import ErrorState from '../../components/ErrorState';
+import { SkeletonOrderCard } from '../../components/SkeletonLoader';
+import { getPlatformSettings } from '../../services/platformSettingsService';
+import { getFriendlyError } from '../../utils/errorMessages';
+import { jobNetEarning } from '../../utils/technicianEarnings';
 
 const { width } = Dimensions.get('window');
 
@@ -37,17 +43,22 @@ export default function EarningsScreen() {
   const isRTL = language === 'ar';
   const styles = makeStyles(isRTL);
   const localStyles = makeLocalStyles(isRTL);
-  const [wallet, setWallet] = useState<{ balance: number; pendingBackend: boolean }>({ balance: 0, pendingBackend: true });
+  const [wallet, setWallet] = useState<number | null>(null);
+  const [commissionRate, setCommissionRate] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
-  const walletView = describeWallet(wallet.balance, isRTL);
+  const walletView = describeWallet(wallet, isRTL);
 
   const load = useCallback(async () => {
     try {
       const currentUser = await auth.getCurrentUser();
       if (!currentUser) return;
-      const [allOrders, bal] = await Promise.all([
+      setErrorMessage(null);
+      const [allOrders, bal, settings] = await Promise.all([
         requests.getMyOrders(),
         walletService.getWalletBalance(currentUser.id),
+        getPlatformSettings(),
       ]);
       setCompleted(
         (allOrders as any[]).filter(
@@ -55,10 +66,14 @@ export default function EarningsScreen() {
         )
       );
       setWallet(bal);
+      setCommissionRate(settings.commissionRate);
     } catch (error) {
       logger.error('Error loading earnings:', error);
+      setErrorMessage(getFriendlyError(error, language));
+    } finally {
+      setLoading(false);
     }
-  }, []);
+  }, [language]);
 
   useEffect(() => {
     load();
@@ -70,14 +85,8 @@ export default function EarningsScreen() {
     setRefreshing(false);
   }, [load]);
 
-  // Earnings basis = the accepted offer (payment v2), minus the technician's
-  // internal spare-part cost; legacy rows fall back to the old quote/estimate.
-  const netOf = (o: any): number =>
-    Math.max(
-      0,
-      Number(o.accepted_offer_amount ?? o.final_price ?? o.estimated_price ?? 0) -
-        Number(o.spare_parts_cost ?? 0)
-    );
+  // After commission and spare parts, so it matches what the wallet does.
+  const netOf = useCallback((o: any): number => jobNetEarning(o, commissionRate), [commissionRate]);
 
   // Period filtering + totals, recomputed from the single fetched dataset.
   const { orders, earnings } = useMemo(() => {
@@ -97,7 +106,7 @@ export default function EarningsScreen() {
       orders: filtered,
       earnings: { total, orders: filtered.length, average: filtered.length > 0 ? total / filtered.length : 0 },
     };
-  }, [completed, selectedPeriod]);
+  }, [completed, selectedPeriod, netOf]);
 
   const renderEarningCard = (order: any) => (
     <View
@@ -113,8 +122,8 @@ export default function EarningsScreen() {
             {formatAppDate(order.updated_at, isRTL)}
           </Text>
         </View>
-        <View style={[styles.earningAmount, { backgroundColor: '#10B98115' }]}>
-          <Text style={[styles.earningAmountText, { color: '#10B981' }]}>
+        <View style={[styles.earningAmount, { backgroundColor: COLORS.primary + '15' }]}>
+          <Text style={[styles.earningAmountText, { color: COLORS.primary }]}>
             +{'\u2066'}<Riyal /> {netOf(order)}{'\u2069'}
           </Text>
         </View>
@@ -122,18 +131,38 @@ export default function EarningsScreen() {
     </View>
   );
 
+  const header = (
+    <View style={styles.header}>
+      <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={isRTL ? 'رجوع' : 'Back'} hitSlop={12}>
+        <RTLMaterialIcon name="arrow-back" size={24} color={COLORS.text} />
+      </TouchableOpacity>
+      <Text style={[styles.headerTitle, { color: COLORS.text }]}>
+        {language === 'ar' ? 'الأرباح' : 'Earnings'}
+      </Text>
+      <View style={{ width: 24 }} />
+    </View>
+  );
+
+  if (loading || (errorMessage && completed.length === 0)) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
+        {header}
+        {loading ? (
+          <View style={{ padding: SPACING.lg }}>
+            <SkeletonOrderCard />
+            <SkeletonOrderCard />
+            <SkeletonOrderCard />
+          </View>
+        ) : (
+          <ErrorState message={errorMessage ?? ''} onRetry={() => { setLoading(true); void load(); }} />
+        )}
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
-      {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <MaterialIcons name="arrow-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: COLORS.text }]}>
-          {language === 'ar' ? 'الأرباح' : 'Earnings'}
-        </Text>
-        <View style={{ width: 24 }} />
-      </View>
+      {header}
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -150,7 +179,7 @@ export default function EarningsScreen() {
                 {walletView.label}
               </Text>
               <Text style={[localStyles.walletAmount, { color: COLORS.primary }]}>
-                {'\u2066'}<Riyal /> {walletView.amount.toFixed(2)}{'\u2069'}
+                {'\u2066'}<Riyal /> {walletView.amount === null ? '—' : walletView.amount.toFixed(2)}{'\u2069'}
               </Text>
             </View>
             <MaterialCommunityIcons name="wallet-outline" size={36} color={COLORS.primary} />
@@ -161,13 +190,16 @@ export default function EarningsScreen() {
         </View>
 
         {/* Total Earnings Card */}
-        <View style={[styles.totalCard, { backgroundColor: '#10B981' }, SHADOWS.large]}>
+        <View style={[styles.totalCard, { backgroundColor: COLORS.primary }, SHADOWS.large]}>
           <MaterialCommunityIcons name="cash-multiple" size={48} color="#FFFFFF" />
           <Text style={styles.totalLabel}>
-            {language === 'ar' ? 'إجمالي الأرباح' : 'Total Earnings'}
+            {language === 'ar' ? 'صافي الأرباح' : 'Net Earnings'}
           </Text>
           <Text style={styles.totalAmount}>
             {'\u2066'}<Riyal /> {earnings.total.toFixed(2)}{'\u2069'}
+          </Text>
+          <Text style={styles.totalHint}>
+            {language === 'ar' ? 'بعد خصم العمولة وقطع الغيار' : 'After commission and spare parts'}
           </Text>
           <View style={styles.totalStats}>
             <View style={styles.totalStatItem}>
@@ -225,7 +257,7 @@ export default function EarningsScreen() {
           </View>
           
           <View style={[styles.statCard, { backgroundColor: COLORS.card }, SHADOWS.small]}>
-            <FontAwesome5 name="chart-line" size={24} color="#10B981" />
+            <FontAwesome5 name="chart-line" size={24} color={COLORS.primary} />
             <Text style={[styles.statValue, { color: COLORS.text }]}>
               {earnings.average.toFixed(0)}
             </Text>
@@ -303,6 +335,12 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     fontSize: 36,
     fontWeight: 'bold',
     marginTop: SPACING.xs,
+  },
+  totalHint: {
+    color: '#FFFFFF',
+    fontSize: 12.5,
+    marginTop: SPACING.xs,
+    opacity: 0.9,
   },
   totalStats: {
     flexDirection: isRTL ? 'row-reverse' : 'row',

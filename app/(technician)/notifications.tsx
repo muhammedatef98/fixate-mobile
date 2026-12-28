@@ -284,7 +284,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       fontWeight: '800',
       letterSpacing: 0.4,
       textTransform: 'uppercase',
-      color: C.textLight,
+      color: C.textSecondary,
       textAlign: isRTL ? 'right' : 'left',
       marginTop: 14,
       marginBottom: 8,
@@ -326,6 +326,6 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       fontSize: 12.5, color: C.textSecondary,
       textAlign: isRTL ? 'right' : 'left', lineHeight: 18,
     },
-    time: { fontSize: 11, fontWeight: '600', color: C.textLight, textAlign: isRTL ? 'left' : 'right' },
+    time: { fontSize: 11, fontWeight: '600', color: C.textSecondary, textAlign: isRTL ? 'left' : 'right' },
     unreadDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: C.primary },
   });

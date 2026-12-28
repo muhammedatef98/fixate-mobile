@@ -11,6 +11,10 @@ import { safeBack } from '../../utils/navigation';
 import { formatAppDateOnly } from '../../lib/formatDate';
 import { AdminFilterChips, type AdminFilterChip } from '../../components/admin/AdminUI';
 import { Riyal } from '../../components/Riyal';
+import { RTLMaterialIcon } from '../../components/RTLIcon';
+import ErrorState from '../../components/ErrorState';
+import { SkeletonOrderCard } from '../../components/SkeletonLoader';
+import { getFriendlyError } from '../../utils/errorMessages';
 
 // Status filter chips — same pill-chip style as the customer orders screen
 // (reuses AdminFilterChips). RTL order: الكل · مكتملة · قيد التنفيذ · مقبولة ·
@@ -67,6 +71,8 @@ export default function MyOrdersScreen() {
   const [filter, setFilter] = useState<OrderFilterKey>('all');
   const [orders, setOrders] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Load all of the technician's orders once; the chips filter client-side.
   useEffect(() => {
@@ -82,8 +88,12 @@ export default function MyOrdersScreen() {
       const myOrders = allOrders.filter((o: any) => o.technician_id === user.id);
 
       setOrders(myOrders);
+      setErrorMessage(null);
     } catch (error) {
       logger.error('Error loading orders:', error);
+      setErrorMessage(getFriendlyError(error, language));
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -169,8 +179,8 @@ export default function MyOrdersScreen() {
             </Text>
           </View>
           <View style={styles.orderDetailItem}>
-            <MaterialCommunityIcons name="cash" size={16} color="#10B981" />
-            <Text style={[styles.priceText, { color: '#10B981' }]}>
+            <MaterialCommunityIcons name="cash" size={16} color={COLORS.primary} />
+            <Text style={[styles.priceText, { color: COLORS.primary }]}>
               {'\u2066'}<Riyal /> {(order as any).accepted_offer_amount ?? (order as any).final_price ?? order.estimated_price}{'\u2069'}
             </Text>
           </View>
@@ -191,12 +201,12 @@ export default function MyOrdersScreen() {
         {/* Completion goes through manage-order, which records the cash first. */}
         {IN_PROGRESS_STATUSES.includes(order.status) && (
           <TouchableOpacity
-            style={[styles.actionButton, { backgroundColor: '#10B981' }]}
+            style={[styles.actionButton, { backgroundColor: COLORS.primary }]}
             onPress={() =>
               router.push({ pathname: '/(technician)/manage-order', params: { id: order.id } })
             }
           >
-            <MaterialIcons name="check" size={20} color="#FFFFFF" />
+            <RTLMaterialIcon name="arrow-forward" size={20} color="#FFFFFF" />
             <Text style={styles.actionButtonText}>
               {language === 'ar' ? 'متابعة الطلب' : 'Manage Order'}
             </Text>
@@ -220,8 +230,8 @@ export default function MyOrdersScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => safeBack('/(technician)')}>
-          <MaterialIcons name="arrow-back" size={24} color={COLORS.text} />
+        <TouchableOpacity onPress={() => safeBack('/(technician)')} accessibilityRole="button" accessibilityLabel={isRTL ? 'رجوع' : 'Back'} hitSlop={12}>
+          <RTLMaterialIcon name="arrow-back" size={24} color={COLORS.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: COLORS.text }]}>
           {language === 'ar' ? 'أعمالي' : 'My Jobs'}
@@ -241,11 +251,21 @@ export default function MyOrdersScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
         }
       >
-        {visibleOrders.length === 0 ? (
+        {loading ? (
+          <>
+            <SkeletonOrderCard />
+            <SkeletonOrderCard />
+            <SkeletonOrderCard />
+          </>
+        ) : errorMessage && orders.length === 0 ? (
+          <ErrorState message={errorMessage} onRetry={() => { setLoading(true); void loadOrders(); }} />
+        ) : visibleOrders.length === 0 ? (
           <View style={[styles.emptyState, { backgroundColor: COLORS.card }, SHADOWS.small]}>
             <MaterialCommunityIcons name="inbox" size={48} color={COLORS.textSecondary} />
             <Text style={[styles.emptyStateText, { color: COLORS.textSecondary }]}>
-              {language === 'ar' ? 'لا توجد طلبات' : 'No orders'}
+              {orders.length === 0
+                ? isRTL ? 'لا توجد أعمال بعد. قدّم عرضك على الطلبات المتاحة لتبدأ.' : 'No jobs yet. Send an offer on an available request to start.'
+                : isRTL ? 'لا توجد طلبات بهذه الحالة' : 'No orders with this status'}
             </Text>
           </View>
         ) : (

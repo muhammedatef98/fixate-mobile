@@ -118,11 +118,8 @@ export default function TechnicianLayout() {
         }
         primaryLabel={isRTL ? 'بدء التسجيل' : 'Start registration'}
         onPrimary={() => router.replace('/technician-onboarding')}
-        secondaryLabel={isRTL ? 'تسجيل الخروج' : 'Sign out'}
-        onSecondary={async () => {
-          await signOut();
-          router.replace('/role-selection');
-        }}
+        secondaryLabel={isRTL ? 'المتابعة كعميل' : 'Continue as a customer'}
+        onSecondary={() => router.replace('/(customer)')}
       />
     );
   }
@@ -290,7 +287,7 @@ function GateScreen({
         >
           <Text style={styles.gatePrimaryText}>{primaryLabel}</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={onSecondary} style={{ marginTop: 12 }} accessibilityRole="button">
+        <TouchableOpacity onPress={onSecondary} hitSlop={12} style={{ marginTop: 12 }} accessibilityRole="button">
           <Text style={{ color: COLORS.textSecondary, fontSize: 14 }}>{secondaryLabel}</Text>
         </TouchableOpacity>
       </View>

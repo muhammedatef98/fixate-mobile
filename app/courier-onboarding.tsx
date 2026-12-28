@@ -428,7 +428,7 @@ export default function CourierOnboardingScreen() {
                 textAlign={isRTL ? 'right' : 'left'}
               />
             </View>
-            <Text style={{ color: COLORS.textLight, fontSize: 11.5, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ color: COLORS.textSecondary, fontSize: 11.5, textAlign: isRTL ? 'right' : 'left' }}>
               {isRTL
                 ? `مرتبطة بوسيلة التوصيل المختارة: ${VEHICLES.find((v) => v.id === vehicle)?.ar}.`
                 : `Matched to your selected vehicle: ${VEHICLES.find((v) => v.id === vehicle)?.en}.`}
@@ -474,7 +474,7 @@ export default function CourierOnboardingScreen() {
                 <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 13 }}>
                   {isRTL ? 'تحدّي التحقق' : 'Verification challenge'}
                 </Text>
-                <TouchableOpacity onPress={() => setChallenge((p) => generateChallenge(isRTL, p || null))} accessibilityRole="button">
+                <TouchableOpacity accessibilityLabel={isRTL ? 'تحديث' : 'Refresh'} onPress={() => setChallenge((p) => generateChallenge(isRTL, p || null))} accessibilityRole="button">
                   <MaterialCommunityIcons name="refresh" size={18} color={COLORS.primary} />
                 </TouchableOpacity>
               </View>

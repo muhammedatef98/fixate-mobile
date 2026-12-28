@@ -112,7 +112,7 @@ export default function SupportChatScreen() {
     <SafeAreaView edges={['top']} style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => safeBack('/(customer)')} style={{ padding: 6 }}>
+        <TouchableOpacity accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => safeBack('/(customer)')} style={{ padding: 6 }}>
           <RTLIonicon name="chevron-back" size={26} color={COLORS.text} />
         </TouchableOpacity>
         <View style={{ flex: 1, alignItems: 'center' }}>

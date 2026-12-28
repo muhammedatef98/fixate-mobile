@@ -783,7 +783,7 @@ export default function CommunityScreen() {
             <View style={styles.modalHandle} />
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{isRTL ? 'إنشاء منشور' : 'Create post'}</Text>
-              <TouchableOpacity onPress={() => setComposerOpen(false)}>
+              <TouchableOpacity accessibilityLabel={isRTL ? 'إغلاق' : 'Close'} onPress={() => setComposerOpen(false)}>
                 <Ionicons name="close" size={22} color={COLORS.text} />
               </TouchableOpacity>
             </View>
@@ -800,7 +800,7 @@ export default function CommunityScreen() {
             {imageUri ? (
               <View style={styles.previewWrap}>
                 <Image source={{ uri: imageUri }} style={styles.preview} contentFit="cover" />
-                <TouchableOpacity style={styles.previewRemove} onPress={() => setImageUri(null)}>
+                <TouchableOpacity accessibilityLabel={isRTL ? 'إزالة الصورة' : 'Remove photo'} style={styles.previewRemove} onPress={() => setImageUri(null)}>
                   <Ionicons name="close" size={16} color="#fff" />
                 </TouchableOpacity>
               </View>
@@ -857,7 +857,7 @@ export default function CommunityScreen() {
               <Text style={styles.modalTitle}>
                 {isRTL ? `التعليقات (${activePost?.comments_count ?? 0})` : `Comments (${activePost?.comments_count ?? 0})`}
               </Text>
-              <TouchableOpacity onPress={() => setActivePost(null)}>
+              <TouchableOpacity accessibilityLabel={isRTL ? 'إغلاق' : 'Close'} onPress={() => setActivePost(null)}>
                 <Ionicons name="close" size={22} color={COLORS.text} />
               </TouchableOpacity>
             </View>
@@ -895,7 +895,7 @@ export default function CommunityScreen() {
                   <Text style={styles.replyingText} numberOfLines={1}>
                     {isRTL ? `رد على @${replyTo.name}` : `Replying to @${replyTo.name}`}
                   </Text>
-                  <TouchableOpacity onPress={() => setReplyTo(null)}>
+                  <TouchableOpacity accessibilityLabel={isRTL ? 'إلغاء الرد' : 'Cancel reply'} onPress={() => setReplyTo(null)}>
                     <Ionicons name="close-circle" size={18} color={COLORS.textSecondary} />
                   </TouchableOpacity>
                 </View>
@@ -910,7 +910,7 @@ export default function CommunityScreen() {
                   multiline
                   maxLength={500}
                 />
-                <TouchableOpacity
+                <TouchableOpacity accessibilityLabel={isRTL ? 'إرسال' : 'Send'}
                   style={[styles.commentSend, (!commentText.trim() || sendingComment) && { opacity: 0.5 }]}
                   onPress={submitComment}
                   disabled={!commentText.trim() || sendingComment}
@@ -955,7 +955,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    bellBadgeText: { color: '#fff', fontSize: 9, fontWeight: '800' },
+    bellBadgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
 
     filterBarRow: { marginTop: SPACING.sm },
     tagFilterScroll: { maxHeight: 56 },

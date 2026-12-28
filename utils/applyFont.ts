@@ -78,6 +78,11 @@ export function getAppFontFamily(fw?: string | number | null): string {
 // Idempotent — only runs once.
 let _installed = false;
 
+export const containsArabic = (children: unknown): boolean =>
+  Array.isArray(children)
+    ? children.some(containsArabic)
+    : typeof children === 'string' && /[\u0600-\u06FF]/.test(children);
+
 export function applyAppFontToText(): void {
   if (_installed) return;
   _installed = true;
@@ -114,7 +119,11 @@ export function applyAppFontToText(): void {
           );
         }
 
-        const nextStyle = [defaults, props?.style];
+        // Letter spacing pulls joined Arabic letters apart, so drop it there.
+        const nextStyle =
+          flat.letterSpacing && containsArabic(props?.children)
+            ? [defaults, props?.style, { letterSpacing: 0 }]
+            : [defaults, props?.style];
         return React.createElement(Original, { ...props, style: nextStyle });
       };
       Wrapped.displayName = `App${key}`;

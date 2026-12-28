@@ -24,6 +24,7 @@ import { supabase } from '../../services/supabaseClient';
 import { subscribeUnique } from '../../utils/realtimeChannel';
 import InvoiceDownloadButton from '../../components/InvoiceDownloadButton';
 import { AdminFilterChips, type AdminFilterChip } from '../../components/admin/AdminUI';
+import { deviceIcon } from '../../utils/deviceIcon';
 import { Riyal } from '../../components/Riyal';
 
 // Status filter for the requests list — same pill-chip style as the admin
@@ -132,7 +133,7 @@ export default function OrdersScreen() {
 
   const loadOrders = async () => {
     try {
-      setLoading(true);
+      // The skeleton shows only on first load; live updates refresh in place.
       setErrorMessage(null);
       const currentUser = await auth.getCurrentUser();
       if (!currentUser) {
@@ -296,7 +297,7 @@ export default function OrdersScreen() {
       <ScrollView 
         showsVerticalScrollIndicator={false} 
         contentContainerStyle={styles.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadOrders} colors={[COLORS.primary]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void loadOrders(); }} tintColor={COLORS.primary} colors={[COLORS.primary]} />}
       >
         {loading ? (
           <View style={{ paddingTop: 16 }}>
@@ -304,7 +305,7 @@ export default function OrdersScreen() {
             <SkeletonOrderCard />
             <SkeletonOrderCard />
           </View>
-        ) : errorMessage ? (
+        ) : errorMessage && orders.length === 0 ? (
           <ErrorState message={errorMessage} onRetry={loadOrders} />
         ) : visibleOrders.length === 0 ? (
           <View style={styles.emptyState}>
@@ -339,7 +340,9 @@ export default function OrdersScreen() {
                 <PressableScale
                   key={order.id}
                   to={0.985}
-                  style={[styles.orderCard, { borderLeftColor: status.color, borderLeftWidth: 4 }]}
+                  style={[styles.orderCard, isRTL
+                    ? { borderRightColor: status.color, borderRightWidth: 4 }
+                    : { borderLeftColor: status.color, borderLeftWidth: 4 }]}
                   onPress={() => router.push(`/order-details?id=${order.id}`)}
                 >
                   {/* Top: status pill + live-offers signal */}
@@ -385,7 +388,7 @@ export default function OrdersScreen() {
                   {/* Device row: icon + name */}
                   <View style={styles.cardDeviceRow}>
                     <View style={styles.deviceIcon}>
-                      <MaterialCommunityIcons name="cellphone" size={22} color={COLORS.primary} />
+                      <MaterialCommunityIcons name={deviceIcon(order?.service_id)} size={22} color={COLORS.primary} />
                     </View>
                     <Text style={styles.deviceName} numberOfLines={1}>
                       {order.device_brand} {order.device_model}

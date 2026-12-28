@@ -166,16 +166,16 @@ export default function ActiveJobScreen() {
               <Text style={[styles.customerAddress, isRTL && styles.textRight]}>{order?.address || (isRTL ? 'العنوان غير متوفر' : 'Address not available')}</Text>
             </View>
             <View style={[styles.customerActions, isRTL && styles.rowReverse]}>
-              <TouchableOpacity style={styles.actionIcon} onPress={() => router.push(`/chat/${id}`)}>
+              <TouchableOpacity accessibilityLabel={isRTL ? 'محادثة' : 'Chat'} style={styles.actionIcon} onPress={() => router.push(`/chat/${id}`)}>
                 <MaterialIcons name="chat" size={24} color={COLORS.primary} />
               </TouchableOpacity>
               {/* Call hidden on terminal orders (completed/rejected/cancelled) — Fix 2. */}
               {!['rejected', 'cancelled', 'completed'].includes(order?.status) && (
-                <TouchableOpacity style={styles.actionIcon} onPress={handleCall}>
+                <TouchableOpacity accessibilityLabel={isRTL ? 'اتصال' : 'Call'} style={styles.actionIcon} onPress={handleCall}>
                   <Ionicons name="call" size={24} color={COLORS.primary} />
                 </TouchableOpacity>
               )}
-              <TouchableOpacity style={styles.actionIcon} onPress={handleNavigate}>
+              <TouchableOpacity accessibilityLabel={isRTL ? 'الاتجاهات' : 'Directions'} style={styles.actionIcon} onPress={handleNavigate}>
                 <FontAwesome5 name="directions" size={24} color={COLORS.primary} />
               </TouchableOpacity>
             </View>
@@ -200,7 +200,7 @@ export default function ActiveJobScreen() {
           <Animated.View style={[styles.timerCard, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
             <Text style={styles.timerLabel}>{isRTL ? 'وقت العمل' : 'Work Timer'}</Text>
             <Text style={styles.timerValue}>{formatTime(timer)}</Text>
-            <TouchableOpacity 
+            <TouchableOpacity accessibilityLabel={isRTL ? 'تشغيل أو إيقاف المؤقت' : 'Start or pause timer'} 
               onPress={() => setIsTimerRunning(!isTimerRunning)}
               style={styles.timerBtn}
             >

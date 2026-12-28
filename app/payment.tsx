@@ -115,6 +115,11 @@ export default function PaymentScreen() {
     }
   };
 
+  // Cash: nothing is paid on this page, so never call the amount "due now".
+  const isCash = methods?.find((m) => m.code === selected)?.code === 'cod';
+  const dueLabel = isCash
+    ? isRTL ? 'تدفعه نقداً عند الاستلام' : 'Pay in cash on delivery'
+    : isRTL ? 'المطلوب الآن' : 'Due now';
   const isSplitMode = totals != null && totals.paymentMode !== 'full_upfront';
   const remainderAfter = totals ? Math.max(0, totals.total - totals.dueNow) : 0;
 
@@ -194,7 +199,7 @@ export default function PaymentScreen() {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => safeBack()} style={styles.backBtn}>
+        <TouchableOpacity accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => safeBack()} style={styles.backBtn}>
           <RTLIonicon name="chevron-back" size={22} color={COLORS.text} />
         </TouchableOpacity>
         <Text style={[styles.title, { color: COLORS.text }]}>
@@ -207,7 +212,7 @@ export default function PaymentScreen() {
         {totals && (
           <View style={[styles.amountCard, { backgroundColor: COLORS.primary + '12', borderColor: COLORS.primary + '30' }]}>
             <Text style={[styles.amountLabel, { color: COLORS.textSecondary }]}>
-              {isRTL ? 'المطلوب الآن' : 'Due now'}
+              {isCash && isSplitMode ? (isRTL ? 'تدفعه نقداً عند بدء الخدمة' : 'Pay in cash when the service starts') : dueLabel}
             </Text>
             <Text style={[styles.amountValue, { color: COLORS.primary }]}>
               {fmtSAR(totals.dueNow, isRTL)}
@@ -296,14 +301,17 @@ export default function PaymentScreen() {
                 {fmtSAR(totals.total, isRTL)}
               </Text>
             </View>
-            <View style={styles.bdRow}>
-              <Text style={[styles.bdLabel, { color: COLORS.text, fontWeight: '900', fontSize: 15 }]}>
-                {isRTL ? 'المطلوب الآن' : 'Due now'}
-              </Text>
-              <Text style={[styles.bdValue, { color: COLORS.primary, fontSize: 18, fontWeight: '900' }]}>
-                {fmtSAR(totals.dueNow, isRTL)}
-              </Text>
-            </View>
+            {/* A single full payment would only repeat the total above. */}
+            {isSplitMode && (
+              <View style={styles.bdRow}>
+                <Text style={[styles.bdLabel, { color: COLORS.text, fontWeight: '900', fontSize: 15 }]}>
+                  {isCash ? (isRTL ? 'عند بدء الخدمة' : 'When the service starts') : dueLabel}
+                </Text>
+                <Text style={[styles.bdValue, { color: COLORS.primary, fontSize: 18, fontWeight: '900' }]}>
+                  {fmtSAR(totals.dueNow, isRTL)}
+                </Text>
+              </View>
+            )}
             {isSplitMode && (
               <View style={styles.bdRow}>
                 <Text style={[styles.bdLabel, { color: COLORS.textSecondary }]}>
@@ -339,6 +347,9 @@ export default function PaymentScreen() {
                 key={m.id}
                 disabled={disabled}
                 onPress={() => setSelected(m.code)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isSelected, disabled }}
+                accessibilityLabel={isRTL ? m.name_ar : m.name_en}
                 activeOpacity={0.85}
                 style={[
                   styles.methodRow,

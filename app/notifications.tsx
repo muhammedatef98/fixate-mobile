@@ -316,7 +316,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       fontWeight: '800',
       letterSpacing: 0.4,
       textTransform: 'uppercase',
-      color: C.textLight,
+      color: C.textSecondary,
       textAlign: isRTL ? 'right' : 'left',
       marginTop: 14,
       marginBottom: 8,
@@ -374,7 +374,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
     time: {
       fontSize: 11,
       fontWeight: '600',
-      color: C.textLight,
+      color: C.textSecondary,
       // Fixed width keeps the timestamp from squeezing the title and gives the
       // whole column a clean right-edge rhythm.
       textAlign: isRTL ? 'left' : 'right',

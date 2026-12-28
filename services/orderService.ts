@@ -131,7 +131,7 @@ export const getAvailableOrders = async (): Promise<Order[]> => {
 
   if (error) {
     logger.warn('Get available orders failed', error);
-    return [];
+    throw error;
   }
   return data || [];
 };
@@ -305,7 +305,7 @@ export const getTechnicianOrders = async (technicianId: string): Promise<Order[]
 
   if (error) {
     logger.warn('Get technician orders failed', error);
-    return [];
+    throw error;
   }
   return data || [];
 };

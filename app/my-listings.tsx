@@ -339,11 +339,11 @@ export default function MyListingsScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} accessibilityRole="button">
+        <TouchableOpacity accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => router.back()} accessibilityRole="button">
           <RTLIonicon name="chevron-back" size={26} color={COLORS.text} />
         </TouchableOpacity>
         <Text style={styles.title}>{isRTL ? 'إعلاناتي' : 'My Listings'}</Text>
-        <TouchableOpacity
+        <TouchableOpacity accessibilityLabel={isRTL ? 'إضافة إعلان' : 'Add listing'}
           onPress={() => router.push('/market-new')}
           style={styles.addBtn}
           accessibilityRole="button"
@@ -585,7 +585,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 2,
       borderRadius: 999,
     },
-    thumbSoldText: { color: '#fff', fontSize: 9, fontWeight: '800', letterSpacing: 0.2 },
+    thumbSoldText: { color: '#fff', fontSize: 10, fontWeight: '800', letterSpacing: 0.2 },
 
     cardTitleRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',

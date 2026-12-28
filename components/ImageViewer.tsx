@@ -1,4 +1,5 @@
 import React from 'react';
+import { getCurrentIsRTL } from '../utils/applyFont';
 import {
   Modal,
   View,
@@ -84,7 +85,7 @@ export default function ImageViewer({ visible, images, initialIndex = 0, onClose
 
         {/* Close button */}
         <View style={styles.topBar}>
-          <TouchableOpacity onPress={onClose} style={styles.closeBtn} accessibilityRole="button">
+          <TouchableOpacity accessibilityLabel={getCurrentIsRTL() ? 'إغلاق' : 'Close'} onPress={onClose} style={styles.closeBtn} accessibilityRole="button">
             <Ionicons name="close" size={26} color="#fff" />
           </TouchableOpacity>
           {images.length > 1 && (

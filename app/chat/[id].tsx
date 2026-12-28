@@ -336,7 +336,7 @@ export default function ChatScreen() {
         >
           {/* Image attachment — tap to open in-app viewer */}
           {item.attachment_type === 'image' && item.attachment_url && (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityLabel={isRTL ? 'عرض الصورة' : 'View photo'}
               activeOpacity={0.85}
               onPress={() => openImage(item.attachment_url)}
               style={{ marginBottom: 4 }}
@@ -428,7 +428,7 @@ export default function ChatScreen() {
     <SafeAreaView edges={['top']} style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => safeBack('/(customer)/orders')} style={styles.backBtn}>
+        <TouchableOpacity accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => safeBack('/(customer)/orders')} style={styles.backBtn}>
           <RTLIonicon name="chevron-back" size={22} color={COLORS.text} />
         </TouchableOpacity>
 

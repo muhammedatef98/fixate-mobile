@@ -186,7 +186,8 @@ const DEFAULTS: PlatformSettings = {
   inspectionFee: 0,
   inspectionEnabled: false,
   returnFee: DEFAULT_RETURN_FEE_SAR,
-  commissionRate: 0.15,
+  // Same fallback the database uses when the setting is missing.
+  commissionRate: 0.2,
   easternProvinceEnabled: false,
   serviceAreaMessageAr:
     'الخدمة حالياً في القطيف والمناطق القريبة فقط، وقريباً سنغطي كامل المنطقة الشرقية ثم جميع مناطق المملكة',

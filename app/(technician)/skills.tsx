@@ -200,7 +200,7 @@ export default function TechnicianSkillsScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityRole="button">
+        <TouchableOpacity accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => router.back()} style={styles.backBtn} accessibilityRole="button">
           <RTLIonicon name="chevron-back" size={22} color={C.text} />
         </TouchableOpacity>
         <Text style={styles.title}>{isRTL ? 'المهارات والخبرات' : 'Skills & Experience'}</Text>
@@ -239,7 +239,7 @@ export default function TechnicianSkillsScreen() {
                 style={styles.input}
                 returnKeyType="done"
               />
-              <TouchableOpacity onPress={addSpecialty} style={[styles.addBtn, { backgroundColor: C.primary }]} accessibilityRole="button">
+              <TouchableOpacity accessibilityLabel={isRTL ? 'إضافة تخصص' : 'Add specialty'} onPress={addSpecialty} style={[styles.addBtn, { backgroundColor: C.primary }]} accessibilityRole="button">
                 <Ionicons name="add" size={22} color="#fff" />
               </TouchableOpacity>
             </View>

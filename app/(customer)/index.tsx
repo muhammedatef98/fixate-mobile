@@ -210,7 +210,7 @@ export default function CustomerHomeScreen() {
         .from('orders')
         .select('id, status, device_brand, device_model')
         .eq('user_id', user.id)
-        .in('status', ['pending', 'accepted', 'picking_up', 'diagnosing', 'waiting_parts', 'repairing', 'testing', 'delivering'])
+        .in('status', ['pending', 'accepted', 'awaiting_payment', 'picking_up', 'diagnosing', 'waiting_parts', 'repairing', 'testing', 'delivering'])
         .order('created_at', { ascending: false })
         .limit(1);
       setActiveOrder(data?.[0] ?? null);
@@ -226,7 +226,7 @@ export default function CustomerHomeScreen() {
       // for returning customers (raises repeat-rate without nagging).
       const { data } = await supabase
         .from('orders')
-        .select('id, device_brand, device_model, issue_description, status, estimated_price, service_id, spare_part_quality, created_at, updated_at')
+        .select('id, device_brand, device_model, issue_description, status, estimated_price, service_id, spare_part_quality, created_at, updated_at, order_timeline(status, created_at)')
         .eq('user_id', user.id)
         .eq('status', 'completed')
         .order('created_at', { ascending: false })

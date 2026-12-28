@@ -93,10 +93,10 @@ export default function SettingsScreen() {
           >
             <MaterialCommunityIcons name="shield-star" size={24} color="#fff" />
             <View style={{ flex: 1 }}>
-              <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700' }}>
+              <Text style={{ color: '#fff', fontSize: 15, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' }}>
                 {isRTL ? 'لوحة الإدارة' : 'Admin panel'}
               </Text>
-              <Text style={{ color: '#ffffffcc', fontSize: 12, marginTop: 2 }}>
+              <Text style={{ color: '#ffffffcc', fontSize: 12, marginTop: 2, textAlign: isRTL ? 'right' : 'left' }}>
                 {isRTL ? 'فنيين، دعم، إحصائيات وأكثر' : 'Verifications, support inbox, stats'}
               </Text>
             </View>

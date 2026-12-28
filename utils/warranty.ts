@@ -2,8 +2,8 @@
 //
 // The warranty window is derived from the order itself rather than kept in a
 // separate table that could drift out of sync: it starts on the completion
-// date (we use `updated_at` as the completion proxy — an order flips to
-// 'completed' on its final update) and runs for the order's warranty length.
+// date recorded in the order's timeline (never `updated_at` when the timeline
+// is loaded: any later edit moves it and would restart the warranty) and runs for the order's warranty length.
 // An expired warranty is simply one whose end date is in the past.
 //
 // Warranty length depends on the repair (the order's primary issue,
@@ -64,6 +64,19 @@ export interface WarrantyOrderLike {
   spare_part_quality?: string | null;
   created_at: string;
   updated_at?: string | null;
+  /** Status history; load it with WARRANTY_TIMELINE_SELECT. */
+  order_timeline?: { status: string; created_at: string }[] | null;
+}
+
+/** Add to an orders select so the warranty starts on the real completion date. */
+export const WARRANTY_TIMELINE_SELECT = 'order_timeline(status, created_at)';
+
+function completionDate(order: WarrantyOrderLike): string | null {
+  const completed = (order.order_timeline ?? [])
+    .filter((event) => event.status === 'completed')
+    .map((event) => event.created_at)
+    .sort();
+  return completed[completed.length - 1] ?? order.updated_at ?? order.created_at;
 }
 
 /** Warranty length in months for this order (0 = no warranty). */
@@ -118,7 +131,7 @@ export interface WarrantyInfo {
 export function deriveWarranty(order: WarrantyOrderLike, now: number = Date.now()): WarrantyInfo | null {
   const months = warrantyMonthsFor(order);
   if (months <= 0) return null;
-  const base = order.updated_at ?? order.created_at;
+  const base = completionDate(order);
   if (!base) return null;
   const start = new Date(base);
   if (Number.isNaN(start.getTime())) return null;

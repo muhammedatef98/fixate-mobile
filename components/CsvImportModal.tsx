@@ -90,7 +90,7 @@ export default function CsvImportModal({
         <View style={s.card}>
           <View style={s.header}>
             <Text style={s.title}>{title}</Text>
-            <TouchableOpacity onPress={() => { reset(); onClose(); }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <TouchableOpacity accessibilityLabel={isRTL ? 'إغلاق' : 'Close'} onPress={() => { reset(); onClose(); }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
             </TouchableOpacity>
           </View>

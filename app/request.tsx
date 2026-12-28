@@ -1252,7 +1252,7 @@ export default function RequestScreen() {
                 {mediaFiles.map((uri, index) => (
                   <View key={index} style={styles.mediaWrapper}>
                     <Image source={{ uri }} style={styles.mediaThumb} />
-                    <AnimatedTouchable
+                    <AnimatedTouchable accessibilityLabel={isRTL ? 'إزالة الصورة' : 'Remove photo'}
                       style={styles.removeMediaBtn}
                       onPress={() => setMediaFiles(mediaFiles.filter((_, i) => i !== index))}
                     >
@@ -1502,7 +1502,7 @@ export default function RequestScreen() {
                   >
                     <Ionicons name="close-circle" size={20} color={COLORS.gray} />
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={handlePlaceSearch} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                  <TouchableOpacity accessibilityLabel={isRTL ? 'بحث' : 'Search'} onPress={handlePlaceSearch} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                     <Ionicons name={isRTL ? 'arrow-back-circle' : 'arrow-forward-circle'} size={24} color={COLORS.primary} />
                   </TouchableOpacity>
                 </>

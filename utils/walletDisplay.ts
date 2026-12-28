@@ -6,12 +6,12 @@
  * balance, not money to withdraw.
  */
 export const describeWallet = (
-  balance: number,
+  balance: number | null,
   isRTL: boolean
-): { label: string; amount: number; owesPlatform: boolean } => {
-  const owesPlatform = balance < 0;
+): { label: string; amount: number | null; owesPlatform: boolean } => {
+  const owesPlatform = balance !== null && balance < 0;
   const label = owesPlatform
     ? isRTL ? 'مستحق للمنصة' : 'Owed to Fixate'
     : isRTL ? 'رصيد المحفظة' : 'Wallet balance';
-  return { label, amount: Math.abs(balance), owesPlatform };
+  return { label, amount: balance === null ? null : Math.abs(balance), owesPlatform };
 };

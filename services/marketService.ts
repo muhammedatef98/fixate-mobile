@@ -427,7 +427,7 @@ export const browseListings = async (
   const { data, error } = await applyBrowseFilters(q, filters);
   if (error) {
     logger.warn('browseListings failed', error);
-    return [];
+    throw error;
   }
   return normalizeRows((data ?? []) as MarketListing[]);
 };

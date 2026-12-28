@@ -593,7 +593,7 @@ export default function MarketDetailScreen() {
                   onMomentumScrollEnd={onHeroScroll}
                 >
                   {listing.images.map((uri, i) => (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityLabel={isRTL ? 'عرض الصورة' : 'View photo'}
                       key={i}
                       activeOpacity={0.95}
                       onPress={() => openViewer(i)}
@@ -810,7 +810,7 @@ export default function MarketDetailScreen() {
                       </TouchableOpacity>
                     )}
                     {showWhats && (
-                      <TouchableOpacity
+                      <TouchableOpacity accessibilityLabel={isRTL ? 'واتساب' : 'WhatsApp'}
                         onPress={handleWhatsAppSeller}
                         style={[styles.contactBtn, styles.contactBtnNarrow, { backgroundColor: '#25D366' }]}
                       >
@@ -844,7 +844,7 @@ export default function MarketDetailScreen() {
                 <Text style={[styles.replyBannerText, { color: COLORS.textSecondary }]} numberOfLines={1}>
                   {isRTL ? 'رد على' : 'Replying to'} {shortUserName(replyTo.author_name, isRTL)}
                 </Text>
-                <TouchableOpacity onPress={() => setReplyTo(null)}>
+                <TouchableOpacity accessibilityLabel={isRTL ? 'إلغاء الرد' : 'Cancel reply'} onPress={() => setReplyTo(null)}>
                   <Ionicons name="close" size={16} color={COLORS.textSecondary} />
                 </TouchableOpacity>
               </View>
@@ -858,7 +858,7 @@ export default function MarketDetailScreen() {
                 placeholderTextColor={COLORS.textSecondary}
                 multiline
               />
-              <TouchableOpacity
+              <TouchableOpacity accessibilityLabel={isRTL ? 'إرسال' : 'Send'}
                 onPress={submitComment}
                 disabled={posting || !commentText.trim()}
                 style={[styles.sendBtn, { backgroundColor: COLORS.primary, opacity: posting || !commentText.trim() ? 0.5 : 1 }]}
@@ -1175,7 +1175,7 @@ function OwnerActions(props: {
           {isRTL ? 'إخفاء' : 'Hide'}
         </Text>
       </TouchableOpacity>
-      <TouchableOpacity
+      <TouchableOpacity accessibilityLabel={isRTL ? 'حذف' : 'Delete'}
         style={[styles.ownerSecondary, { opacity: disabledOpacity }]}
         onPress={onRequestDeletion}
         disabled={marking}

@@ -203,7 +203,7 @@ export default function WarrantyViewerModal({ order, holderName, isRTL, COLORS, 
                 onPress={() => setShowFull(false)}
                 accessibilityRole="button"
               >
-                <MaterialCommunityIcons name="arrow-left" size={18} color={COLORS.primary} />
+                <MaterialCommunityIcons name={isRTL ? 'arrow-right' : 'arrow-left'} size={18} color={COLORS.primary} />
                 <Text style={[styles.btnText, { color: COLORS.primary }]}>
                   {isRTL ? 'رجوع' : 'Back'}
                 </Text>

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { deviceIcon } from '../../utils/deviceIcon';
 import {
   View,
   Text,
@@ -1061,7 +1062,7 @@ export default function ManageOrderScreen() {
 
             {!isTerminal && order.customer_phone && (
               <TouchableOpacity
-                style={[styles.chatButton, { backgroundColor: '#10B981', flex: 1 }, SHADOWS.small]}
+                style={[styles.chatButton, { backgroundColor: COLORS.primary, flex: 1 }, SHADOWS.small]}
                 onPress={() => Linking.openURL(`tel:${order.customer_phone}`)}
               >
                 <MaterialIcons name="phone" size={24} color="#FFFFFF" />
@@ -1194,7 +1195,7 @@ export default function ManageOrderScreen() {
             {isRTL ? 'معلومات الجهاز' : 'Device Information'}
           </Text>
           <View style={styles.infoRow}>
-            <MaterialCommunityIcons name="cellphone" size={20} color={COLORS.textSecondary} />
+            <MaterialCommunityIcons name={deviceIcon(order?.service_id)} size={20} color={COLORS.textSecondary} />
             <Text style={[styles.infoLabel, { color: COLORS.textSecondary }]}>
               {isRTL ? 'الجهاز' : 'Device'}
             </Text>
@@ -1304,11 +1305,11 @@ export default function ManageOrderScreen() {
               </View>
               {totals.paid > 0 && (
                 <View style={styles.infoRow}>
-                  <MaterialCommunityIcons name="check-circle-outline" size={20} color="#10B981" />
+                  <MaterialCommunityIcons name="check-circle-outline" size={20} color={COLORS.primary} />
                   <Text style={[styles.infoLabel, { color: COLORS.textSecondary }]}>
                     {isRTL ? 'المدفوع' : 'Paid'}
                   </Text>
-                  <Text style={[styles.infoValue, { color: '#10B981', fontWeight: 'bold' }]}>
+                  <Text style={[styles.infoValue, { color: COLORS.primary, fontWeight: 'bold' }]}>
                     {fmtSAR(totals.paid, isRTL)}
                   </Text>
                 </View>
@@ -1436,7 +1437,7 @@ export default function ManageOrderScreen() {
             </Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false}>
               {resolvedMedia.map((url, index) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityLabel={isRTL ? 'عرض الصورة' : 'View photo'}
                   key={index}
                   onPress={() => openPhotoViewer(resolvedMedia, index)}
                   activeOpacity={0.85}
@@ -1515,7 +1516,7 @@ export default function ManageOrderScreen() {
                 {group.label}
               </Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <TouchableOpacity
+                <TouchableOpacity accessibilityLabel={isRTL ? 'إضافة صورة' : 'Add photo'}
                   onPress={() => { setPhotoTarget(group.key); setPhotoSheetOpen(true); }}
                   disabled={uploadingPhotos}
                   style={{
@@ -1538,7 +1539,7 @@ export default function ManageOrderScreen() {
                 </TouchableOpacity>
                 {group.photos.map((url, i) => (
                   <View key={i} style={{ marginRight: 8, position: 'relative' }}>
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityLabel={isRTL ? 'عرض الصورة' : 'View photo'}
                       activeOpacity={0.85}
                       onPress={() => openPhotoViewer(group.photos, i)}
                     >
@@ -1613,7 +1614,7 @@ export default function ManageOrderScreen() {
               <Text style={{ flex: 1, color: COLORS.text, fontWeight: '800', fontSize: 17, textAlign: isRTL ? 'right' : 'left' }}>
                 {isRTL ? 'إكمال الطلب' : 'Complete order'}
               </Text>
-              <TouchableOpacity onPress={() => !closingOrder && setCloseSheetOpen(false)} accessibilityRole="button">
+              <TouchableOpacity accessibilityLabel={isRTL ? 'إغلاق' : 'Close'} onPress={() => !closingOrder && setCloseSheetOpen(false)} accessibilityRole="button">
                 <Ionicons name="close" size={22} color={COLORS.textSecondary} />
               </TouchableOpacity>
             </View>
@@ -1670,7 +1671,7 @@ export default function ManageOrderScreen() {
             )}
 
             <TouchableOpacity
-              style={[styles.actionButton, { backgroundColor: '#10B981', opacity: closingOrder ? 0.6 : 1 }]}
+              style={[styles.actionButton, { backgroundColor: COLORS.primary, opacity: closingOrder ? 0.6 : 1 }]}
               onPress={handleCloseOrder}
               disabled={closingOrder}
               accessibilityRole="button"

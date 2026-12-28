@@ -35,6 +35,8 @@ import ErrorState from '../../components/ErrorState';
 import { getFriendlyError } from '../../utils/errorMessages';
 import { SkeletonOrderCard } from '../../components/SkeletonLoader';
 import { Riyal } from '../../components/Riyal';
+import { getPlatformSettings } from '../../services/platformSettingsService';
+import { jobNetEarning } from '../../utils/technicianEarnings';
 import { getOrderStatusColor } from '../../types/order';
 
 const { width } = Dimensions.get('window');
@@ -85,6 +87,7 @@ export default function TechnicianHomeScreen() {
   // Surfaces a retryable error state instead of a silent empty list when the
   // orders fetch fails (previously a failure looked identical to "no orders").
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [commissionRate, setCommissionRate] = useState(0);
   const [activeTab, setActiveTab] = useState<'available' | 'my-orders'>('available');
   // Client-side status filter for the "My Orders" tab.
   const [myOrdersFilter, setMyOrdersFilter] = useState<OrderFilterKey>('all');
@@ -192,16 +195,17 @@ export default function TechnicianHomeScreen() {
 
   const loadOrders = async () => {
     try {
-      setLoading(true);
       setErrorMessage(null);
 
       // Available orders (pending, unassigned) and the technician's own orders
       // are independent queries — fetch them in parallel to cut the dashboard's
       // initial wait roughly in half vs. the previous sequential awaits.
-      const [available, myOrdersList] = await Promise.all([
+      const [available, myOrdersList, settings] = await Promise.all([
         orderService.getAvailableOrders(),
         user ? orderService.getTechnicianOrders(user.id) : Promise.resolve([]),
+        getPlatformSettings(),
       ]);
+      setCommissionRate(settings.commissionRate);
       logger.debug('Available orders fetched:', available);
       setAvailableOrders(available || []);
       setMyOrders(myOrdersList || []);
@@ -220,7 +224,7 @@ export default function TechnicianHomeScreen() {
   };
 
   // ── Computed dashboard metrics ─────────────────────────────────────────
-  // Today's earnings: sum of final/estimated price for the technician's
+  // Today's earnings: what the technician keeps (after commission) from their
   // jobs completed since midnight local time. Used to be hard-coded to 0,
   // which made the card useless and discouraged the technician.
   const todaysEarnings = useMemo(() => {
@@ -232,17 +236,15 @@ export default function TechnicianHomeScreen() {
       if (!ts) return sum;
       const t = new Date(ts).getTime();
       if (!Number.isFinite(t) || t < startOfDay.getTime()) return sum;
-      const amount = Number((o as any).accepted_offer_amount ?? (o as any).final_price ?? (o as any).estimated_price ?? 0);
-      return sum + (Number.isFinite(amount) ? amount : 0);
+      return sum + jobNetEarning(o as any, commissionRate);
     }, 0);
-  }, [myOrders]);
+  }, [myOrders, commissionRate]);
 
   // Time-aware greeting feels more personal than a static "Welcome".
   const greeting = useMemo(() => {
     const h = new Date().getHours();
     if (isRTL) {
       if (h < 12) return 'صباح الخير';
-      if (h < 18) return 'مساء النور';
       return 'مساء الخير';
     }
     if (h < 12) return 'Good morning';
@@ -511,8 +513,8 @@ export default function TechnicianHomeScreen() {
       {/* Stats Cards */}
       <View style={styles.statsContainer}>
         <View style={[styles.statCard, SHADOWS.neuFlat]}>
-          <View style={[styles.statIconContainer, { backgroundColor: '#10B98120' }]}>
-            <MaterialIcons name="attach-money" size={20} color="#10B981" />
+          <View style={[styles.statIconContainer, { backgroundColor: COLORS.primary + '20' }]}>
+            <MaterialIcons name="attach-money" size={20} color={COLORS.primary} />
           </View>
           <View style={styles.statInfo}>
             <Text style={[styles.statValue, { color: COLORS.text }]} numberOfLines={1} adjustsFontSizeToFit>
@@ -557,7 +559,7 @@ export default function TechnicianHomeScreen() {
       <View style={[styles.availabilityCard, SHADOWS.neuFlat]}>
         <View style={styles.availabilityRow}>
           <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-            <View style={[styles.availabilityDot, { backgroundColor: isAvailable ? '#10B981' : '#9CA3AF' }]} />
+            <View style={[styles.availabilityDot, { backgroundColor: isAvailable ? COLORS.primary : '#9CA3AF' }]} />
             <View style={{ flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
               <Text style={[styles.availabilityTitle, { color: COLORS.text }]}>
                 {isRTL ? 'متاح لاستقبال الطلبات' : 'Available for jobs'}
@@ -646,7 +648,7 @@ export default function TechnicianHomeScreen() {
             <SkeletonOrderCard />
             <SkeletonOrderCard />
           </View>
-        ) : errorMessage ? (
+        ) : errorMessage && availableOrders.length === 0 && myOrders.length === 0 ? (
           <ErrorState message={errorMessage} onRetry={loadOrders} />
         ) : (
           <ScrollView

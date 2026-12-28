@@ -267,7 +267,7 @@ export const requests = {
       .select('*')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false });
-    if (error) return [];
+    if (error) throw error;
     return data || [];
   },
 
@@ -291,7 +291,7 @@ export const requests = {
       .select('*')
       .eq('technician_id', user.id)
       .order('created_at', { ascending: false });
-    if (error) return [];
+    if (error) throw error;
     return data || [];
   },
 

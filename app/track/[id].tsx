@@ -183,7 +183,7 @@ const makeStyles = (isRTL: boolean, C: any) => StyleSheet.create({
   },
   timelineTime: {
     fontSize: 14,
-    color: C.textLight,
+    color: C.textSecondary,
     textAlign: isRTL ? 'right' : 'left',
   },
   details: {

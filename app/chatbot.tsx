@@ -1366,7 +1366,7 @@ export default function ChatbotScreen() {
       >
         {/* Header */}
         <View style={styles.header}>
-          <TouchableOpacity onPress={() => safeBack('/contact')} style={styles.headerBtn}>
+          <TouchableOpacity accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => safeBack('/contact')} style={styles.headerBtn}>
             <RTLIonicon name="arrow-back" size={24} color="#fff" />
           </TouchableOpacity>
           <View style={styles.headerInfo}>
@@ -1516,7 +1516,7 @@ export default function ChatbotScreen() {
             multiline
             maxLength={500}
           />
-          <TouchableOpacity
+          <TouchableOpacity accessibilityLabel={isRTL ? 'إرسال' : 'Send'}
             style={[styles.sendBtn, { opacity: (inputText.trim() || pendingImage) && !aiBusy ? 1 : 0.5 }]}
             onPress={() => sendMessage(inputText)}
             disabled={(!inputText.trim() && !pendingImage) || aiBusy}

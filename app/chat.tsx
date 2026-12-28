@@ -190,7 +190,7 @@ export default function ChatScreen() {
             onChangeText={setNewMessage}
             multiline
           />
-          <TouchableOpacity
+          <TouchableOpacity accessibilityLabel={isRTL ? 'إرسال' : 'Send'}
             style={[
               styles.sendButton,
               { backgroundColor: newMessage.trim() ? COLORS.primary : COLORS.disabled }

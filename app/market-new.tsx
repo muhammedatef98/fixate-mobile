@@ -189,7 +189,7 @@ export default function MarketNewScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
+        <TouchableOpacity accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => router.back()}>
           <RTLIonicon name="chevron-back" size={26} color={COLORS.text} />
         </TouchableOpacity>
         <Text style={styles.title}>{isRTL ? 'إعلان جديد' : 'New listing'}</Text>
@@ -228,7 +228,7 @@ export default function MarketNewScreen() {
               {images.map((uri, i) => (
                 <View key={i} style={{ position: 'relative' }}>
                   <Image source={{ uri }} style={styles.imgThumb} />
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityLabel={isRTL ? 'إزالة الصورة' : 'Remove photo'}
                     style={styles.imgRemove}
                     onPress={() => setImages(images.filter((_, idx) => idx !== i))}
                   >

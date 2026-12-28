@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { deviceIcon } from '../utils/deviceIcon';
 import {
   View,
   Text,
@@ -973,7 +974,7 @@ export default function OrderDetailsScreen() {
         {/* Device Information Card */}
         <View style={[styles.card, { backgroundColor: COLORS.card }, SHADOWS.small]}>
           <View style={styles.cardHeader}>
-            <MaterialCommunityIcons name="cellphone" size={24} color={COLORS.primary} />
+            <MaterialCommunityIcons name={deviceIcon(order?.service_id)} size={24} color={COLORS.primary} />
             <Text style={[styles.cardTitle, { color: COLORS.text }]}>
               {isRTL ? 'معلومات الجهاز' : 'Device Information'}
             </Text>
@@ -1019,7 +1020,7 @@ export default function OrderDetailsScreen() {
                 </Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 4 }}>
                   {resolvedUrls.map((url, idx) => (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityLabel={isRTL ? 'عرض الصورة' : 'View photo'}
                       key={idx}
                       onPress={() => { setViewerIndex(idx); setViewerOpen(true); }}
                       activeOpacity={0.85}

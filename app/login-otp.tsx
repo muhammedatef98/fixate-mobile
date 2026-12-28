@@ -359,9 +359,15 @@ export default function LoginOtpScreen() {
               </TouchableOpacity>
 
               <Text style={styles.hint}>
-                {isRTL
-                  ? 'بمتابعتك توافق على شروط الاستخدام وسياسة الخصوصية.'
-                  : 'By continuing you agree to the Terms and Privacy Policy.'}
+                {isRTL ? 'بمتابعتك توافق على ' : 'By continuing you agree to the '}
+                <Text style={styles.hintLink} accessibilityRole="link" onPress={() => router.push('/terms')}>
+                  {isRTL ? 'شروط الاستخدام' : 'Terms'}
+                </Text>
+                {isRTL ? ' و' : ' and '}
+                <Text style={styles.hintLink} accessibilityRole="link" onPress={() => router.push('/privacy')}>
+                  {isRTL ? 'سياسة الخصوصية' : 'Privacy Policy'}
+                </Text>
+                .
               </Text>
             </>
           ) : step === 'otp' ? (
@@ -697,6 +703,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     },
     trustChipText: { color: C.primary, fontWeight: '700', fontSize: 11.5 },
 
+    hintLink: { color: C.primary, fontSize: 11.5, fontWeight: '700' },
     hint: {
       color: C.textSecondary,
       fontSize: 11.5,

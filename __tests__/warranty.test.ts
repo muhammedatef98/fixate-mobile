@@ -69,6 +69,23 @@ describe('deriveWarranty', () => {
   });
 });
 
+describe('warranty start date', () => {
+  it('uses the recorded completion, so a later edit does not restart the warranty', () => {
+    const w = deriveWarranty(
+      order({
+        service_id: 'screen',
+        updated_at: '2026-12-27T14:12:54Z',
+        order_timeline: [
+          { status: 'pending', created_at: '2026-11-01T08:00:00Z' },
+          { status: 'completed', created_at: '2026-11-03T10:00:00Z' },
+          { status: 'handoff_return_delivery_confirmed', created_at: '2026-11-03T10:00:01Z' },
+        ],
+      })
+    );
+    expect(w?.startDate.toISOString()).toBe('2026-11-03T10:00:00.000Z');
+  });
+});
+
 describe('warrantyMonthsLabel', () => {
   it('formats Arabic and English lengths', () => {
     expect(warrantyMonthsLabel(1, true)).toBe('شهر واحد');

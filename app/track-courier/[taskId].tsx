@@ -87,7 +87,7 @@ export default function TrackCourierScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => safeBack()} style={styles.backBtn} accessibilityRole="button">
+        <TouchableOpacity accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => safeBack()} style={styles.backBtn} accessibilityRole="button">
           <RTLIonicon name="chevron-back" size={22} color={COLORS.text} />
         </TouchableOpacity>
         <Text style={styles.title}>{isRTL ? 'تتبع المندوب' : 'Track courier'}</Text>

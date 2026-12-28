@@ -261,7 +261,7 @@ export default function AuthScreen() {
                 secureTextEntry={!showPassword}
                 textAlign={isRTL ? 'right' : 'left'}
               />
-              <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
+              <TouchableOpacity accessibilityLabel={isRTL ? 'إظهار أو إخفاء كلمة المرور' : 'Show or hide password'} onPress={() => setShowPassword(!showPassword)}>
                 <MaterialIcons 
                   name={showPassword ? 'visibility' : 'visibility-off'} 
                   size={20} 

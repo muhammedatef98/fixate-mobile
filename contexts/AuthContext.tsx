@@ -165,6 +165,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAdminPermissions([]);
         setAdminPermissionsLoaded(true);
       }
+    }).catch((error) => {
+      // The saved session could not be read (e.g. the device keychain refused).
+      // Open the app signed out instead of holding on the loader forever.
+      logger.error('Initial session read failed', error);
+      setProfileLoaded(true);
+      setAdminPermissionsLoaded(true);
+      setLoading(false);
     });
 
     // Listen for auth changes — set state synchronously, fetch profile in

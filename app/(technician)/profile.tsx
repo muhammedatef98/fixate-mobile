@@ -54,8 +54,8 @@ export default function TechnicianProfile() {
     rating: number; ratingCount: number; years: number;
   }>({ total: 0, completed: 0, cancelled: 0, rating: 0, ratingCount: 0, years: 0 });
   const [reviews, setReviews] = useState<TechnicianReview[]>([]);
-  const [wallet, setWallet] = useState<{ balance: number; pendingBackend: boolean }>({ balance: 0, pendingBackend: true });
-  const walletView = describeWallet(wallet.balance, isRTL);
+  const [wallet, setWallet] = useState<number | null>(null);
+  const walletView = describeWallet(wallet, isRTL);
   const [isAvailable, setIsAvailable] = useState(true);
   const [togglingAvailability, setTogglingAvailability] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -338,7 +338,7 @@ export default function TechnicianProfile() {
                 <ActivityIndicator color="#fff" style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start', marginTop: 6 }} />
               ) : (
                 <Text style={styles.earningsValue}>
-                  {'\u2066'}<Riyal /> {fmt(walletView.amount)}{'\u2069'}
+                  {'\u2066'}<Riyal /> {walletView.amount === null ? '—' : fmt(walletView.amount)}{'\u2069'}
                 </Text>
               )}
               <Text style={styles.earningsHint}>
@@ -641,7 +641,7 @@ const createStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
     reviewStars: { flexDirection: isRTL ? 'row-reverse' : 'row' },
     reviewComment: { color: C.textSecondary, fontSize: 13, lineHeight: 19,
       textAlign: isRTL ? 'right' : 'left' },
-    reviewDate: { color: C.textLight, fontSize: 11, fontWeight: '600', marginTop: 2,
+    reviewDate: { color: C.textSecondary, fontSize: 11, fontWeight: '600', marginTop: 2,
       textAlign: isRTL ? 'right' : 'left' },
 
     emptyReviews: {

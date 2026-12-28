@@ -11,6 +11,8 @@ import {
   } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import ErrorState from '../components/ErrorState';
+import { getFriendlyError } from '../utils/errorMessages';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -23,6 +25,7 @@ import { formatAppDateOnly } from '../lib/formatDate';
 import GearLoader from '../components/GearLoader';
 import {
   deriveWarranty,
+  WARRANTY_TIMELINE_SELECT,
   deviceLabel,
   warrantyMonthsLabel,
   MAX_WARRANTY_MONTHS,
@@ -51,6 +54,7 @@ export default function WarrantyScreen() {
   const [rows, setRows] = useState<WarrantyRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // Which certificate the in-app viewer is showing (null = closed). Tapping a
   // card opens the viewer (preview inside the app + Download/Share) instead of
   // jumping straight to the OS share sheet — same UX as invoices.
@@ -66,14 +70,15 @@ export default function WarrantyScreen() {
       return;
     }
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('orders')
         .select(
-          'id, order_number, status, device_brand, device_model, issue_description, estimated_price, service_id, spare_part_quality, created_at, updated_at'
+          `id, order_number, status, device_brand, device_model, issue_description, estimated_price, service_id, spare_part_quality, created_at, updated_at, ${WARRANTY_TIMELINE_SELECT}`
         )
         .eq('user_id', user.id)
         .eq('status', 'completed')
         .order('updated_at', { ascending: false });
+      if (error) throw error;
 
       const mapped: WarrantyRow[] = (data ?? [])
         .map((o: any) => {
@@ -82,12 +87,14 @@ export default function WarrantyScreen() {
         })
         .filter(Boolean) as WarrantyRow[];
       setRows(mapped);
+      setErrorMessage(null);
     } catch (e) {
       logger.warn('warranty load failed', e);
+      setErrorMessage(getFriendlyError(e, language));
     } finally {
       setLoading(false);
     }
-  }, [user?.id]);
+  }, [user?.id, language]);
 
   useEffect(() => {
     load();
@@ -152,7 +159,9 @@ export default function WarrantyScreen() {
             </Text>
           </View>
 
-          {rows.length === 0 ? (
+          {errorMessage && rows.length === 0 ? (
+            <ErrorState message={errorMessage} onRetry={() => { setLoading(true); void load(); }} />
+          ) : rows.length === 0 ? (
             <View style={{ marginTop: 40 }}>
               <EmptyState
                 icon="shield-outline"
@@ -390,7 +399,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       fontWeight: '800',
       letterSpacing: 0.4,
       textTransform: 'uppercase',
-      color: C.textLight,
+      color: C.textSecondary,
       textAlign: isRTL ? 'right' : 'left',
       marginHorizontal: 2,
     },
@@ -456,7 +465,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
     dateLabel: {
       fontSize: 11,
       fontWeight: '700',
-      color: C.textLight,
+      color: C.textSecondary,
       textAlign: isRTL ? 'right' : 'left',
     },
     dateValue: {
@@ -528,7 +537,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
     },
     expiredMeta: {
       fontSize: 11.5,
-      color: C.textLight,
+      color: C.textSecondary,
       textAlign: isRTL ? 'right' : 'left',
       marginTop: 2,
     },

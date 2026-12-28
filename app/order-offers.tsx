@@ -15,6 +15,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
+import ErrorState from '../components/ErrorState';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../constants/theme';
 import { RTLIonicon } from '../components/RTLIcon';
 import {
@@ -279,7 +280,12 @@ export default function OrderOffersScreen() {
             </View>
           )}
 
-          {offers.length === 0 ? (
+          {!order ? (
+            <ErrorState
+              message={isRTL ? 'تعذّر تحميل الطلب. تحقق من اتصالك وحاول مرة أخرى.' : "Couldn't load the request. Check your connection and try again."}
+              onRetry={() => void load()}
+            />
+          ) : offers.length === 0 ? (
             <View style={styles.empty}>
               <MaterialCommunityIcons name="timer-sand" size={64} color={COLORS.textSecondary} />
               <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 16, marginTop: 14 }}>

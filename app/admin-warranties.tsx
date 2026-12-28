@@ -25,7 +25,8 @@ import {
   AdminEmptyState,
   type AdminFilterChip,
 } from '../components/admin/AdminUI';
-import { deriveWarranty, deviceLabel, warrantyMonthsLabel, type WarrantyInfo } from '../utils/warranty';
+import { deriveWarranty,
+  WARRANTY_TIMELINE_SELECT, deviceLabel, warrantyMonthsLabel, type WarrantyInfo } from '../utils/warranty';
 import WarrantyViewerModal from '../components/WarrantyViewerModal';
 import GearLoader from '../components/GearLoader';
 
@@ -78,7 +79,7 @@ export default function AdminWarrantiesScreen() {
       const { data } = await supabase
         .from('orders')
         .select(
-          'id, order_number, device_brand, device_model, status, service_id, spare_part_quality, created_at, updated_at, user_id, customer:users!user_id(name)'
+          `id, order_number, device_brand, device_model, status, service_id, spare_part_quality, created_at, updated_at, user_id, customer:users!user_id(name), ${WARRANTY_TIMELINE_SELECT}`
         )
         .eq('status', 'completed')
         .order('updated_at', { ascending: false })

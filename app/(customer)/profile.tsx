@@ -19,6 +19,7 @@ import BottomNav from '../../components/BottomNav';
 import { useLoyalty } from '../../contexts/LoyaltyContext';
 import { auth } from '../../lib/supabase-api';
 import { supabase } from '../../services/supabaseClient';
+import { getCurrentIsRTL } from '../../utils/applyFont';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../../constants/theme';
 import { RTLIonicon } from '../../components/RTLIcon';
 import { PressableScale } from '../../components/ui/PressableScale';
@@ -181,7 +182,7 @@ export default function ProfileScreen() {
 
       <View style={styles.header}>
         <Text style={styles.headerTitle}>{isRTL ? 'حسابي' : 'My account'}</Text>
-        <TouchableOpacity onPress={() => goto('/settings')} style={styles.gearBtn} accessibilityRole="button">
+        <TouchableOpacity accessibilityLabel={isRTL ? 'الإعدادات' : 'Settings'} onPress={() => goto('/settings')} style={styles.gearBtn} accessibilityRole="button">
           <Ionicons name="settings-outline" size={18} color={COLORS.text} />
         </TouchableOpacity>
       </View>
@@ -279,7 +280,7 @@ export default function ProfileScreen() {
             </View>
 
             <TouchableOpacity onPress={() => goto('/edit-profile')} style={styles.editPill}>
-              <Ionicons name="pencil-outline" size={13} color="#fff" />
+              <Ionicons name="pencil-outline" size={13} color={COLORS.primary} />
               <Text style={styles.editPillText}>{isRTL ? 'تعديل البيانات' : 'Edit profile'}</Text>
             </TouchableOpacity>
           </View>
@@ -363,6 +364,7 @@ function StatCard({ icon, color, label, value, COLORS, SHADOWS }: StatCardProps)
         borderRadius: BORDER_RADIUS.md,
         padding: 12,
         gap: 8,
+        alignItems: getCurrentIsRTL() ? 'flex-end' : 'flex-start',
         borderWidth: 1,
         borderColor: COLORS.border,
         ...SHADOWS.small,

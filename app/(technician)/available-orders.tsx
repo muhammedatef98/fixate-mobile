@@ -47,6 +47,9 @@ import { SkeletonOrderCard } from '../../components/SkeletonLoader';
 import { getFriendlyError } from '../../utils/errorMessages';
 import { logger } from '../../utils/logger';
 import { Riyal } from '../../components/Riyal';
+import { RTLMaterialIcon } from '../../components/RTLIcon';
+import { getPlatformSettings } from '../../services/platformSettingsService';
+import { amountAfterCommission } from '../../utils/technicianEarnings';
 
 // Human-readable label for how the customer wants the device serviced.
 function fulfillmentLabel(type: string | null | undefined, language: string): string {
@@ -106,6 +109,17 @@ export default function AvailableOrdersScreen() {
   const [incomingOrders, setIncomingOrders] = useState<orderService.Order[]>([]);
   const [offerTarget, setOfferTarget] = useState<orderService.Order | null>(null);
   const [offerAmount, setOfferAmount] = useState('');
+  const [commissionRate, setCommissionRate] = useState<number | null>(null);
+
+  useEffect(() => {
+    getPlatformSettings()
+      .then((settings) => setCommissionRate(settings.commissionRate))
+      .catch((e) => logger.warn('commission rate load failed', e));
+  }, []);
+
+  const offerValue = Number(offerAmount);
+  const offerNet =
+    commissionRate !== null && offerValue > 0 ? amountAfterCommission(offerValue, commissionRate) : null;
   const [offerNote, setOfferNote] = useState('');
   const [submittingOffer, setSubmittingOffer] = useState(false);
 
@@ -564,13 +578,13 @@ export default function AvailableOrdersScreen() {
       />
 
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => safeBack('/(technician)')}>
-          <MaterialIcons name="arrow-back" size={24} color={COLORS.text} />
+        <TouchableOpacity onPress={() => safeBack('/(technician)')} accessibilityRole="button" accessibilityLabel={isRTL ? 'رجوع' : 'Back'} hitSlop={12}>
+          <RTLMaterialIcon name="arrow-back" size={24} color={COLORS.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: COLORS.text }]}>
           {language === 'ar' ? 'الطلبات المتاحة' : 'Available Requests'}
         </Text>
-        <TouchableOpacity onPress={handleRefresh}>
+        <TouchableOpacity onPress={handleRefresh} accessibilityRole="button" accessibilityLabel={isRTL ? 'تحديث' : 'Refresh'} hitSlop={12}>
           <MaterialIcons name="refresh" size={24} color={COLORS.text} />
         </TouchableOpacity>
       </View>
@@ -705,6 +719,13 @@ export default function AvailableOrdersScreen() {
                 <Riyal />
               </Text>
             </View>
+
+            {offerNet !== null && (
+              <Text style={{ color: COLORS.primary, fontSize: 13, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' }}>
+                {isRTL ? 'صافي ربحك بعد العمولة: ' : 'You keep after commission: '}
+                {'\u2066'}<Riyal /> {offerNet}{'\u2069'}
+              </Text>
+            )}
 
             <View style={[styles.offerInputWrap, { borderColor: COLORS.border, minHeight: 70, alignItems: 'flex-start', paddingVertical: 10 }]}>
               <TextInput

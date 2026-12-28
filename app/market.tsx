@@ -42,6 +42,9 @@ import SaudiCityPicker from '../components/SaudiCityPicker';
 import VerifiedBadge from '../components/VerifiedBadge';
 import { supabase } from '../services/supabaseClient';
 import SkeletonLoader from '../components/SkeletonLoader';
+import ErrorState from '../components/ErrorState';
+import { getFriendlyError } from '../utils/errorMessages';
+import { logger } from '../utils/logger';
 import MarketBottomTabs, { MARKET_TABS_HEIGHT } from '../components/MarketBottomTabs';
 import { AnimatedTouchable } from '../components/ui/PressableScale';
 import { AdminFilterChips, type AdminFilterChip } from '../components/admin/AdminUI';
@@ -198,6 +201,7 @@ export default function MarketScreen() {
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [total, setTotal] = useState(0);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // The result grid fades in on every filter change (the active category is
   // now indicated by the AdminFilterChips pill style rather than a sliding
   // underline — see CHANGE 6).
@@ -334,12 +338,16 @@ export default function MarketScreen() {
       setPage(0);
       setHasMore(next.length === BROWSE_PAGE_SIZE);
       setVerifiedSellers({});
+      setErrorMessage(null);
       await mergeVerifiedSellers(next);
+    } catch (e) {
+      logger.warn('market load failed', e);
+      setErrorMessage(getFriendlyError(e, language));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [activeFilters, mergeVerifiedSellers]);
+  }, [activeFilters, mergeVerifiedSellers, language]);
 
   /** Pages the next batch in as the buyer nears the end of the grid. Without
    *  this the feed silently stopped at the first 20 listings. */
@@ -358,6 +366,9 @@ export default function MarketScreen() {
       setPage(nextPage);
       setHasMore(batch.length === BROWSE_PAGE_SIZE);
       await mergeVerifiedSellers(batch);
+    } catch (e) {
+      // Keep what is on screen; scrolling again retries this page.
+      logger.warn('market next page failed', e);
     } finally {
       setLoadingMore(false);
     }
@@ -538,7 +549,7 @@ export default function MarketScreen() {
       <SafeAreaView style={styles.container}>
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
         <View style={styles.header}>
-          <AnimatedTouchable onPress={() => router.back()} accessibilityRole="button">
+          <AnimatedTouchable accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => router.back()} accessibilityRole="button">
             <RTLIonicon name="chevron-back" size={26} color={COLORS.text} />
           </AnimatedTouchable>
           <Text style={styles.title}>{isRTL ? 'سوق Fixate' : 'Fixate Market'}</Text>
@@ -611,7 +622,7 @@ export default function MarketScreen() {
             returnKeyType="search"
           />
           {search.length > 0 && (
-            <AnimatedTouchable onPress={() => setSearch('')}>
+            <AnimatedTouchable accessibilityLabel={isRTL ? 'مسح البحث' : 'Clear search'} onPress={() => setSearch('')}>
               <Ionicons name="close-circle" size={18} color={COLORS.textSecondary} />
             </AnimatedTouchable>
           )}
@@ -656,6 +667,8 @@ export default function MarketScreen() {
       >
       {loading && listings.length === 0 ? (
         renderSkeletonGrid()
+      ) : errorMessage && listings.length === 0 ? (
+        <ErrorState message={errorMessage} onRetry={load} />
       ) : displayedListings.length === 0 ? (
         <View style={styles.center}>
           <View style={[styles.emptyIconBubble, { backgroundColor: COLORS.primary + '15' }]}>
@@ -995,7 +1008,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    headerBadgeText: { color: '#fff', fontSize: 9, fontWeight: '800' },
+    headerBadgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
     title: { fontSize: 17, fontWeight: '800', color: C.text, letterSpacing: -0.2 },
     subtitle: { fontSize: 11, color: C.textSecondary, fontWeight: '700', marginTop: 1 },
     headerActionBtn: {
@@ -1122,7 +1135,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     },
     resultCount: { color: C.textSecondary, fontSize: 12, fontWeight: '700' },
     gridFooter: { paddingVertical: 20, alignItems: 'center' },
-    gridFooterText: { color: C.textLight, fontSize: 12, fontWeight: '600' },
+    gridFooterText: { color: C.textSecondary, fontSize: 12, fontWeight: '600' },
     sortChip: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -1178,7 +1191,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 3,
       borderRadius: 6,
     },
-    verifiedBadgeText: { color: '#fff', fontSize: 9.5, fontWeight: '800' },
+    verifiedBadgeText: { color: '#fff', fontSize: 10.5, fontWeight: '800' },
     certifiedBadge: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -1188,7 +1201,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 3,
       borderRadius: 999,
     },
-    certifiedBadgeText: { color: '#fff', fontSize: 9.5, fontWeight: '800' },
+    certifiedBadgeText: { color: '#fff', fontSize: 10.5, fontWeight: '800' },
     heartBtn: {
       position: 'absolute',
       top: 8,
