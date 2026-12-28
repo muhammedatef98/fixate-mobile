@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { confirmStatusChange } from '../../../utils/confirmStatusChange';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, Linking, Platform, Alert, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -124,6 +125,7 @@ export default function ActiveJobScreen() {
 
   const handleMainAction = async () => {
     if (status === 'en_route') {
+      if (!(await confirmStatusChange(isRTL ? 'بدء الإصلاح' : 'Start Repairing', isRTL))) return;
       setStatus('working');
       setIsTimerRunning(true);
       await updateOrderStatus('repairing');

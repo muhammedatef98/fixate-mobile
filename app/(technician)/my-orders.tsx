@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { confirmStatusChange } from '../../utils/confirmStatusChange';
 import { Alert, View, Text, StyleSheet, ScrollView, TouchableOpacity, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -109,9 +110,11 @@ export default function MyOrdersScreen() {
     setRefreshing(false);
   };
 
-  const updateOrderStatus = async (orderId: string, newStatus: string) => {
+  const startDiagnosing = async (orderId: string) => {
+    const isArabic = language === 'ar';
+    if (!(await confirmStatusChange(isArabic ? 'بدء الفحص' : 'Start Diagnosing', isArabic))) return;
     try {
-      await requests.updateStatus(orderId, newStatus as any);
+      await requests.updateStatus(orderId, 'diagnosing');
       loadOrders();
     } catch (error) {
       logger.error('Error updating order:', error);
@@ -189,7 +192,7 @@ export default function MyOrdersScreen() {
         {order.status === 'accepted' && (
           <TouchableOpacity
             style={[styles.actionButton, { backgroundColor: '#3B82F6' }]}
-            onPress={() => updateOrderStatus(order.id, 'diagnosing')}
+            onPress={() => startDiagnosing(order.id)}
           >
             <MaterialIcons name="play-arrow" size={20} color="#FFFFFF" />
             <Text style={styles.actionButtonText}>

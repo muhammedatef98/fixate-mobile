@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { confirmStatusChange } from '../../utils/confirmStatusChange';
 import HorizontalStrip from '../../components/HorizontalStrip';
 import { deviceIcon } from '../../utils/deviceIcon';
 import {
@@ -413,11 +414,13 @@ export default function ManageOrderScreen() {
       setCloseSheetOpen(true);
       return;
     }
+    const statusAction = STATUS_ACTIONS.find(a => a.status === newStatus);
+    const label = (isRTL ? statusAction?.arLabel : statusAction?.enLabel) ?? newStatus;
+    if (!(await confirmStatusChange(label, isRTL))) return;
     try {
       setUpdating(true);
       await requests.updateStatus(id as string, newStatus as any);
-      
-      const statusAction = STATUS_ACTIONS.find(a => a.status === newStatus);
+
       Alert.alert(
         isRTL ? 'نجح' : 'Success',
         isRTL 
