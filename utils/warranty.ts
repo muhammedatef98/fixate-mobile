@@ -17,6 +17,8 @@
 // Orders placed before WARRANTY_POLICY_EFFECTIVE_FROM keep the 12-month
 // warranty they were sold with.
 
+import { COMPLETION_TIMELINE_SELECT, completionDate } from './completionDate';
+
 /** Longest warranty Fixate offers (original parts). Used in "up to N months" copy. */
 export const MAX_WARRANTY_MONTHS = 12;
 
@@ -69,15 +71,7 @@ export interface WarrantyOrderLike {
 }
 
 /** Add to an orders select so the warranty starts on the real completion date. */
-export const WARRANTY_TIMELINE_SELECT = 'order_timeline(status, created_at)';
-
-function completionDate(order: WarrantyOrderLike): string | null {
-  const completed = (order.order_timeline ?? [])
-    .filter((event) => event.status === 'completed')
-    .map((event) => event.created_at)
-    .sort();
-  return completed[completed.length - 1] ?? order.updated_at ?? order.created_at;
-}
+export const WARRANTY_TIMELINE_SELECT = COMPLETION_TIMELINE_SELECT;
 
 /** Warranty length in months for this order (0 = no warranty). */
 export function warrantyMonthsFor(order: WarrantyOrderLike): number {

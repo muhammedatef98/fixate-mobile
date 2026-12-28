@@ -26,8 +26,9 @@ type ChatRow = {
   customerId: string | null;
   customerName: string;
   customerAvatar: string | null;
-  /** Row identity: "[Device] — #[Order Number]" (Fix 6b). */
+  /** Read out by screen readers: "[Customer] — #[Order Number]". */
   title: string;
+  orderNo: string;
   orderStatus: string;
   lastMessage: string | null;
   lastAt: string | null;
@@ -282,6 +283,7 @@ export default function TechnicianChats() {
           customerName: custName || (isRTL ? 'عميل' : 'Customer'),
           customerAvatar: cust?.avatar_url ?? null,
           title: custName ? `${custName} — ${orderNo}` : orderNo,
+          orderNo,
           orderStatus: o.status || 'pending',
           lastMessage: last?.content ?? null,
           lastAt: last?.created_at ?? o.created_at ?? null,
@@ -342,7 +344,7 @@ export default function TechnicianChats() {
         <Avatar name={item.customerName} uri={item.customerAvatar ?? undefined} size={50} />
         <View style={styles.rowBody}>
           <View style={styles.rowTop}>
-            <Text style={styles.name} numberOfLines={1}>{item.title}</Text>
+            <Text style={styles.name} numberOfLines={1}>{item.customerName}</Text>
             <Text style={styles.when}>{formatWhen(item.lastAt)}</Text>
           </View>
           <Text style={styles.preview} numberOfLines={1}>
@@ -357,6 +359,7 @@ export default function TechnicianChats() {
                 {sMeta.label}
               </Text>
             </View>
+            <Text style={styles.orderNo} numberOfLines={1}>{item.orderNo}</Text>
             {item.unread > 0 ? (
               <View style={styles.unreadBadge}>
                 <Text style={styles.unreadText}>{item.unread}</Text>
@@ -385,7 +388,7 @@ export default function TechnicianChats() {
         </View>
         <View style={styles.rowBody}>
           <View style={styles.rowTop}>
-            <Text style={styles.name} numberOfLines={1}>{item.title}</Text>
+            <Text style={styles.name} numberOfLines={2}>{item.title}</Text>
             <Text style={styles.when}>{formatWhen(item.lastAt)}</Text>
           </View>
           <Text style={styles.preview} numberOfLines={1}>
@@ -564,6 +567,8 @@ const createStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       alignItems: 'center', justifyContent: 'space-between', gap: 8,
     },
     name: { flex: 1, color: C.text, fontWeight: '800', fontSize: 15,
+      textAlign: isRTL ? 'right' : 'left' },
+    orderNo: { flex: 1, marginHorizontal: 8, color: C.textSecondary, fontSize: 12, fontWeight: '700',
       textAlign: isRTL ? 'right' : 'left' },
     when: { color: C.textSecondary, fontSize: 11, fontWeight: '700' },
     preview: { color: C.textSecondary, fontSize: 13,

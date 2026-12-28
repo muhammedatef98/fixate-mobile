@@ -1,4 +1,5 @@
 import { supabase } from './supabaseClient';
+import { COMPLETION_TIMELINE_SELECT } from '../utils/completionDate';
 import { logger } from '../utils/logger';
 import { validatePrice, validateCoordinates, validateDescription } from '../utils/validation';
 import type { Order, CreateOrderData, OrderStatus } from '../types/order';
@@ -299,7 +300,7 @@ export const recordOrderPayment = async (
 export const getTechnicianOrders = async (technicianId: string): Promise<Order[]> => {
   const { data, error } = await supabase
     .from('orders')
-    .select('*')
+    .select(`*, ${COMPLETION_TIMELINE_SELECT}`)
     .eq('technician_id', technicianId)
     .order('created_at', { ascending: false });
 

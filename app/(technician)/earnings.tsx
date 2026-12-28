@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { completionDate } from '../../utils/completionDate';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
@@ -97,8 +98,8 @@ export default function EarningsScreen() {
       : null;
     const today = new Date().toDateString();
     const filtered = completed.filter((o) => {
-      if (selectedPeriod === 'today') return new Date(o.updated_at).toDateString() === today;
-      if (cutoff !== null) return new Date(o.updated_at).getTime() >= cutoff;
+      if (selectedPeriod === 'today') return new Date(completionDate(o) ?? 0).toDateString() === today;
+      if (cutoff !== null) return new Date(completionDate(o) ?? 0).getTime() >= cutoff;
       return true; // 'all'
     });
     const total = filtered.reduce((sum, o) => sum + netOf(o), 0);
@@ -119,7 +120,7 @@ export default function EarningsScreen() {
             {order.device_brand} {order.device_model}
           </Text>
           <Text style={[styles.earningDate, { color: COLORS.textSecondary }]}>
-            {formatAppDate(order.updated_at, isRTL)}
+            {formatAppDate(completionDate(order), isRTL)}
           </Text>
         </View>
         <View style={[styles.earningAmount, { backgroundColor: COLORS.primary + '15' }]}>
@@ -410,6 +411,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     marginBottom: SPACING.xl,
   },
   sectionTitle: {
+    textAlign: isRTL ? 'right' : 'left',
     fontSize: 18,
     fontWeight: 'bold',
     marginBottom: SPACING.md,
@@ -428,11 +430,13 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     flex: 1,
   },
   earningTitle: {
+    textAlign: isRTL ? 'right' : 'left',
     fontSize: 14,
     fontWeight: '600',
     marginBottom: SPACING.xs,
   },
   earningDate: {
+    textAlign: isRTL ? 'right' : 'left',
     fontSize: 12,
   },
   earningAmount: {

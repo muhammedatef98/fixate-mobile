@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import HorizontalStrip from '../../components/HorizontalStrip';
 import { deviceIcon } from '../../utils/deviceIcon';
 import {
   View,
@@ -97,13 +98,13 @@ function fulfillmentLabel(type: string | null | undefined, ar: boolean): string 
 // entry: assignment happens only through the marketplace (the customer
 // accepts one technician's offer via the atomic accept_order_offer RPC).
 const STATUS_ACTIONS = [
-  { status: 'picking_up', arLabel: 'جاري الاستلام', enLabel: 'Picking Up', icon: 'car', color: '#3B82F6', description: 'التوجه لاستلام الجهاز من العميل' },
-  { status: 'diagnosing', arLabel: 'بدء الفحص', enLabel: 'Start Diagnosing', icon: 'magnify', color: '#8B5CF6', description: 'فحص الجهاز وتحديد الأعطال بدقة' },
-  { status: 'waiting_parts', arLabel: 'انتظار قطع غيار', enLabel: 'Waiting for Parts', icon: 'clock-outline', color: '#F59E0B', description: 'الطلب معلق لحين توفر قطع الغيار' },
-  { status: 'repairing', arLabel: 'بدء الإصلاح', enLabel: 'Start Repairing', icon: 'tools', color: '#EC4899', description: 'البدء في عملية الإصلاح الفعلية' },
-  { status: 'testing', arLabel: 'اختبار الجودة', enLabel: 'Quality Testing', icon: 'flask', color: '#6366F1', description: 'اختبار الجهاز بعد الإصلاح لضمان الجودة' },
-  { status: 'delivering', arLabel: 'جاري التوصيل', enLabel: 'Out for Delivery', icon: 'truck-delivery', color: '#06B6D4', description: 'الجهاز جاهز وجاري توصيله للعميل' },
-  { status: 'completed', arLabel: 'إكمال الطلب', enLabel: 'Complete Order', icon: 'check-all', color: '#10B981', description: 'تم تسليم الجهاز وإغلاق الطلب' },
+  { status: 'picking_up', arLabel: 'جاري الاستلام', enLabel: 'Picking Up', icon: 'car', color: '#3B82F6', arDesc: 'التوجه لاستلام الجهاز من العميل', enDesc: 'On the way to collect the device' },
+  { status: 'diagnosing', arLabel: 'بدء الفحص', enLabel: 'Start Diagnosing', icon: 'magnify', color: '#8B5CF6', arDesc: 'فحص الجهاز وتحديد الأعطال بدقة', enDesc: 'Inspect the device and find the fault' },
+  { status: 'waiting_parts', arLabel: 'انتظار قطع غيار', enLabel: 'Waiting for Parts', icon: 'clock-outline', color: '#F59E0B', arDesc: 'الطلب معلق لحين توفر قطع الغيار', enDesc: 'On hold until the parts arrive' },
+  { status: 'repairing', arLabel: 'بدء الإصلاح', enLabel: 'Start Repairing', icon: 'tools', color: '#EC4899', arDesc: 'البدء في عملية الإصلاح الفعلية', enDesc: 'Repair work has started' },
+  { status: 'testing', arLabel: 'اختبار الجودة', enLabel: 'Quality Testing', icon: 'flask', color: '#6366F1', arDesc: 'اختبار الجهاز بعد الإصلاح لضمان الجودة', enDesc: 'Test the device after the repair' },
+  { status: 'delivering', arLabel: 'جاري التوصيل', enLabel: 'Out for Delivery', icon: 'truck-delivery', color: '#06B6D4', arDesc: 'الجهاز جاهز وجاري توصيله للعميل', enDesc: 'Device is ready and on its way back' },
+  { status: 'completed', arLabel: 'إكمال الطلب', enLabel: 'Complete Order', icon: 'check-all', color: '#10B981', arDesc: 'تم تسليم الجهاز وإغلاق الطلب', enDesc: 'Device handed over, order closed' },
 ];
 
 export default function ManageOrderScreen() {
@@ -933,7 +934,7 @@ export default function ManageOrderScreen() {
                         {isRTL ? action.arLabel : action.enLabel}
                       </Text>
                       <Text style={[styles.workflowDesc, { color: COLORS.textSecondary }]}>
-                        {action.description}
+                        {isRTL ? action.arDesc : action.enDesc}
                       </Text>
                     </View>
                   </TouchableOpacity>
@@ -1167,10 +1168,10 @@ export default function ManageOrderScreen() {
           </Text>
           <View style={styles.infoRow}>
             <MaterialIcons name="person" size={20} color={COLORS.textSecondary} />
-            <Text style={[styles.infoLabel, { color: COLORS.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
+            <Text style={[styles.infoLabel, { color: COLORS.textSecondary }]}>
               {isRTL ? 'الاسم' : 'Name'}
             </Text>
-            <Text style={[styles.infoValue, { color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }]}>
+            <Text style={[styles.infoValue, { color: COLORS.text }]}>
               {(customer?.name && customer.name.trim())
                 || ((order as any).customer_name && String((order as any).customer_name).trim())
                 || (isRTL ? 'غير متوفر' : 'Not available')}
@@ -1178,10 +1179,10 @@ export default function ManageOrderScreen() {
           </View>
           <View style={styles.infoRow}>
             <MaterialIcons name="phone" size={20} color={COLORS.textSecondary} />
-            <Text style={[styles.infoLabel, { color: COLORS.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
+            <Text style={[styles.infoLabel, { color: COLORS.textSecondary }]}>
               {isRTL ? 'الهاتف' : 'Phone'}
             </Text>
-            <Text style={[styles.infoValue, { color: COLORS.text, writingDirection: 'ltr', textAlign: isRTL ? 'right' : 'left' }]}>
+            <Text style={[styles.infoValue, { color: COLORS.text, writingDirection: 'ltr' }]}>
               {(customer?.phone && customer.phone.trim()) ||
                 (order.customer_phone && String(order.customer_phone).trim()) ||
                 (isRTL ? 'غير متوفر' : 'Not available')}
@@ -1303,6 +1304,39 @@ export default function ManageOrderScreen() {
                   {fmtSAR(totals.agreedAmount, isRTL)}
                 </Text>
               </View>
+              {totals.deliveryFee > 0 && (
+                <View style={styles.infoRow}>
+                  <MaterialCommunityIcons name="moped" size={20} color={COLORS.textSecondary} />
+                  <Text style={[styles.infoLabel, { color: COLORS.textSecondary }]}>
+                    {isRTL ? 'رسوم التوصيل' : 'Delivery fee'}
+                  </Text>
+                  <Text style={[styles.infoValue, { color: COLORS.text }]}>
+                    {fmtSAR(totals.deliveryFee, isRTL)}
+                  </Text>
+                </View>
+              )}
+              {totals.addonsTotal > 0 && (
+                <View style={styles.infoRow}>
+                  <MaterialCommunityIcons name="plus-circle-outline" size={20} color={COLORS.textSecondary} />
+                  <Text style={[styles.infoLabel, { color: COLORS.textSecondary }]}>
+                    {isRTL ? 'الإضافات' : 'Add-ons'}
+                  </Text>
+                  <Text style={[styles.infoValue, { color: COLORS.text }]}>
+                    {fmtSAR(totals.addonsTotal, isRTL)}
+                  </Text>
+                </View>
+              )}
+              {totals.discount > 0 && (
+                <View style={styles.infoRow}>
+                  <MaterialCommunityIcons name="tag-outline" size={20} color={COLORS.textSecondary} />
+                  <Text style={[styles.infoLabel, { color: COLORS.textSecondary }]}>
+                    {isRTL ? 'الخصم' : 'Discount'}
+                  </Text>
+                  <Text style={[styles.infoValue, { color: COLORS.text }]}>
+                    {`−${fmtSAR(totals.discount, isRTL)}`}
+                  </Text>
+                </View>
+              )}
               {totals.paid > 0 && (
                 <View style={styles.infoRow}>
                   <MaterialCommunityIcons name="check-circle-outline" size={20} color={COLORS.primary} />
@@ -1435,13 +1469,12 @@ export default function ManageOrderScreen() {
             <Text style={[styles.cardTitle, { color: COLORS.text }]}>
               {isRTL ? 'الصور المرفقة' : 'Attached photos'}
             </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <HorizontalStrip isRTL={isRTL}>
               {resolvedMedia.map((url, index) => (
                 <TouchableOpacity accessibilityLabel={isRTL ? 'عرض الصورة' : 'View photo'}
                   key={index}
                   onPress={() => openPhotoViewer(resolvedMedia, index)}
                   activeOpacity={0.85}
-                  style={{ marginRight: 8 }}
                   accessibilityRole="button"
                 >
                   <Image
@@ -1451,7 +1484,7 @@ export default function ManageOrderScreen() {
                   />
                 </TouchableOpacity>
               ))}
-            </ScrollView>
+            </HorizontalStrip>
           </View>
         )}
         {/* Internal notes — visible to the technician only */}
@@ -1515,7 +1548,7 @@ export default function ManageOrderScreen() {
               <Text style={{ color: COLORS.textSecondary, fontWeight: '700', fontSize: 13, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' }}>
                 {group.label}
               </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+              <HorizontalStrip isRTL={isRTL}>
                 <TouchableOpacity accessibilityLabel={isRTL ? 'إضافة صورة' : 'Add photo'}
                   onPress={() => { setPhotoTarget(group.key); setPhotoSheetOpen(true); }}
                   disabled={uploadingPhotos}
@@ -1528,7 +1561,6 @@ export default function ManageOrderScreen() {
                     borderColor: COLORS.border,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    marginRight: 8,
                   }}
                 >
                   {uploadingPhotos && photoTarget === group.key ? (
@@ -1538,7 +1570,7 @@ export default function ManageOrderScreen() {
                   )}
                 </TouchableOpacity>
                 {group.photos.map((url, i) => (
-                  <View key={i} style={{ marginRight: 8, position: 'relative' }}>
+                  <View key={i} style={{ position: 'relative' }}>
                     <TouchableOpacity accessibilityLabel={isRTL ? 'عرض الصورة' : 'View photo'}
                       activeOpacity={0.85}
                       onPress={() => openPhotoViewer(group.photos, i)}
@@ -1569,7 +1601,7 @@ export default function ManageOrderScreen() {
                     {isRTL ? 'لا توجد صور بعد' : 'No photos yet'}
                   </Text>
                 )}
-              </ScrollView>
+              </HorizontalStrip>
             </View>
           ))}
         </View>
@@ -1717,7 +1749,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     color: '#FFFFFF',
     fontWeight: 'bold',
     fontSize: 16,
-    marginLeft: SPACING.s,
+    marginHorizontal: SPACING.s,
   },
   loadingContainer: {
     flex: 1,
@@ -1775,6 +1807,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     gap: SPACING.m,
   },
   workflowButton: {
+    gap: SPACING.m,
     flexDirection: isRTL ? 'row-reverse' : 'row',
     alignItems: 'center',
     padding: SPACING.m,
@@ -1787,29 +1820,30 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     borderRadius: 20,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: SPACING.m,
   },
   workflowTextContainer: {
     flex: 1,
-    marginRight: SPACING.m,
   },
   workflowTitle: {
     fontSize: 16,
     fontWeight: 'bold',
     marginBottom: 4,
+    textAlign: isRTL ? 'right' : 'left',
   },
   workflowDesc: {
     fontSize: 12,
+    textAlign: isRTL ? 'right' : 'left',
   },
   infoRow: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
     alignItems: 'center',
+    gap: SPACING.s,
     marginBottom: SPACING.m,
   },
   infoLabel: {
-    marginLeft: SPACING.s,
     fontSize: 14,
-    width: 80,
+    width: 130,
+    textAlign: isRTL ? 'right' : 'left',
   },
   infoValue: {
     flex: 1,
@@ -1821,6 +1855,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   locationText: {
     fontSize: 14,
+    textAlign: isRTL ? 'right' : 'left',
     marginBottom: SPACING.m,
   },
   locationButtons: {
@@ -1845,7 +1880,6 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: BORDER_RADIUS.m,
-    marginRight: SPACING.m,
   },
   actionButton: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -1858,7 +1892,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   actionButtonText: {
     color: '#FFFFFF',
     fontWeight: 'bold',
-    marginLeft: SPACING.s,
+    marginHorizontal: SPACING.s,
     fontSize: 16,
   },
 });

@@ -102,6 +102,7 @@ export default function ServiceAvailabilityScreen() {
                   onValueChange={(v) => toggle(s.id, v)}
                   trackColor={{ false: C.border, true: C.primary }}
                   thumbColor="#fff"
+                  style={styles.rowSwitch}
                 />
               )}
             </View>
@@ -168,6 +169,8 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
+    // The native switch pins itself to the top of the row otherwise.
+    rowSwitch: { alignSelf: 'center' },
     rowLabel: { flex: 1, color: C.text, fontSize: 15, fontWeight: '600', textAlign: isRTL ? 'right' : 'left' },
     noteBox: {
       flexDirection: isRTL ? 'row-reverse' : 'row',

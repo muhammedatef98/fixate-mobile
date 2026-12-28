@@ -1,4 +1,5 @@
 import { supabase } from './supabase';
+import { COMPLETION_TIMELINE_SELECT } from '../utils/completionDate';
 import { logger } from '../utils/logger';
 import { subscribeUnique } from '../utils/realtimeChannel';
 import { notifyUsers, notifyAudience } from '../services/notifyService';
@@ -288,7 +289,7 @@ export const requests = {
 
     const { data, error } = await supabase
       .from('orders')
-      .select('*')
+      .select(`*, ${COMPLETION_TIMELINE_SELECT}`)
       .eq('technician_id', user.id)
       .order('created_at', { ascending: false });
     if (error) throw error;

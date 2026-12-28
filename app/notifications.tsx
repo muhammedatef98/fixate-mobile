@@ -239,7 +239,7 @@ export default function NotificationsScreen() {
           >
             <Ionicons name="checkmark-done" size={16} color={COLORS.primary} />
             <Text style={styles.markAllText} numberOfLines={1}>
-              {isRTL ? 'تحديد الكل' : 'Mark all'}
+              {isRTL ? 'قراءة الكل' : 'Mark all'}
             </Text>
           </TouchableOpacity>
         ) : (

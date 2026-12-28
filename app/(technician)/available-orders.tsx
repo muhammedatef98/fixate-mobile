@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import HorizontalStrip from '../../components/HorizontalStrip';
 import {
   View,
   Text,
@@ -375,11 +376,10 @@ export default function AvailableOrdersScreen() {
   });
 
   const renderCategoryFilters = () => (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
+    <HorizontalStrip
+      isRTL={isRTL}
       style={styles.categoryScroll}
-      contentContainerStyle={styles.categoryContent}
+      contentStyle={styles.categoryContent}
     >
       {ISSUE_CATEGORIES.map((category) => (
         <TouchableOpacity
@@ -407,7 +407,7 @@ export default function AvailableOrdersScreen() {
           </Text>
         </TouchableOpacity>
       ))}
-    </ScrollView>
+    </HorizontalStrip>
   );
 
   const renderOrderCard = (order: any) => {
@@ -468,7 +468,7 @@ export default function AvailableOrdersScreen() {
         )}
 
         {order.media_urls && order.media_urls.length > 0 && (
-          <ScrollView horizontal style={styles.mediaPreview} showsHorizontalScrollIndicator={false}>
+          <HorizontalStrip isRTL={isRTL} style={styles.mediaPreview}>
             {order.media_urls.map((url: string, index: number) => (
               <Image
                 key={index}
@@ -476,7 +476,7 @@ export default function AvailableOrdersScreen() {
                 style={styles.mediaThumb}
               />
             ))}
-          </ScrollView>
+          </HorizontalStrip>
         )}
 
         {/* Customer declined my previous offer — say so explicitly (this is
@@ -790,7 +790,8 @@ const makeStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.cre
     color: COLORS.text,
   },
   categoryScroll: {
-    maxHeight: 50,
+    flexGrow: 0,
+    maxHeight: 60,
   },
   categoryContent: {
     paddingHorizontal: SPACING.lg,
@@ -802,12 +803,11 @@ const makeStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.cre
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     borderRadius: 20,
-    marginEnd: SPACING.sm,
+    gap: SPACING.xs,
     backgroundColor: COLORS.cardAlt,
   },
   categoryText: {
     fontSize: 14,
-    marginStart: SPACING.xs,
     color: COLORS.textSecondary,
   },
   categoryTextActive: {
@@ -996,6 +996,5 @@ const makeStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.cre
     width: 80,
     height: 80,
     borderRadius: BORDER_RADIUS.md,
-    marginRight: SPACING.xs,
   },
 });

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
+import { completionDate } from '../../utils/completionDate';
 import {
   View,
   Text,
@@ -232,7 +233,7 @@ export default function TechnicianHomeScreen() {
     startOfDay.setHours(0, 0, 0, 0);
     return myOrders.reduce((sum, o) => {
       if (o.status !== 'completed') return sum;
-      const ts = o.updated_at ?? o.created_at;
+      const ts = completionDate(o);
       if (!ts) return sum;
       const t = new Date(ts).getTime();
       if (!Number.isFinite(t) || t < startOfDay.getTime()) return sum;
@@ -461,7 +462,7 @@ export default function TechnicianHomeScreen() {
         <View style={styles.headerLeft}>
           <MaterialCommunityIcons name="wrench" size={28} color={COLORS.primary} />
           <View style={styles.headerTextContainer}>
-            <Text style={[styles.headerTitle, { color: COLORS.text }]}>
+            <Text style={[styles.headerTitle, { color: COLORS.text }]} numberOfLines={1} adjustsFontSizeToFit>
               {greeting}
             </Text>
             <Text style={[styles.headerSubtitle, { color: COLORS.textSecondary }]} numberOfLines={1}>
@@ -694,13 +695,16 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
     justifyContent: 'space-between',
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.md,
+    gap: SPACING.sm,
   },
   headerLeft: {
+    flex: 1,
     flexDirection: isRTL ? 'row-reverse' : 'row',
     alignItems: 'center',
     gap: SPACING.sm,
   },
   headerTextContainer: {
+    flex: 1,
     alignItems: isRTL ? 'flex-end' : 'flex-start',
   },
   headerTitle: {
@@ -727,10 +731,9 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
   },
   statCard: {
     flex: 1,
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
+    alignItems: isRTL ? 'flex-end' : 'flex-start',
     backgroundColor: COLORS.card,
-    padding: SPACING.sm + 2,
+    padding: SPACING.md,
     borderRadius: BORDER_RADIUS.lg,
     gap: SPACING.sm,
     borderWidth: 1,
@@ -744,7 +747,7 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
     justifyContent: 'center',
   },
   statInfo: {
-    flex: 1,
+    alignSelf: 'stretch',
     alignItems: isRTL ? 'flex-end' : 'flex-start',
   },
   statValue: {
@@ -756,6 +759,7 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
     fontSize: 11,
     marginTop: 2,
     fontWeight: '600',
+    textAlign: isRTL ? 'right' : 'left',
   },
   newBadge: {
     flexDirection: isRTL ? 'row-reverse' : 'row',

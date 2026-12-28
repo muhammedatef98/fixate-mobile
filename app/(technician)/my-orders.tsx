@@ -206,10 +206,10 @@ export default function MyOrdersScreen() {
               router.push({ pathname: '/(technician)/manage-order', params: { id: order.id } })
             }
           >
-            <RTLMaterialIcon name="arrow-forward" size={20} color="#FFFFFF" />
             <Text style={styles.actionButtonText}>
               {language === 'ar' ? 'متابعة الطلب' : 'Manage Order'}
             </Text>
+            <RTLMaterialIcon name="arrow-forward" size={20} color="#FFFFFF" />
           </TouchableOpacity>
         )}
 
@@ -333,15 +333,17 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     fontSize: 16,
     fontWeight: 'bold',
     marginBottom: SPACING.xs,
+    textAlign: isRTL ? 'right' : 'left',
   },
   orderIssue: {
     fontSize: 14,
+    textAlign: isRTL ? 'right' : 'left',
   },
   statusBadge: {
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
     borderRadius: BORDER_RADIUS.md,
-    height: 'fit-content' as any,
+    alignSelf: 'flex-start',
   },
   statusText: {
     fontSize: 12,
@@ -359,6 +361,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   orderDetailText: {
     fontSize: 13,
     flex: 1,
+    textAlign: isRTL ? 'right' : 'left',
   },
   priceText: {
     fontSize: 14,

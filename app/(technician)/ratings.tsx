@@ -218,7 +218,7 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 6,
   },
-  reviewName: { color: C.text, fontWeight: '700', fontSize: 13, flex: 1 },
+  reviewName: { color: C.text, fontWeight: '700', fontSize: 13, flex: 1, textAlign: isRTL ? 'right' : 'left' },
   reviewStars: { flexDirection: 'row' },
   reviewComment: {
     color: C.text,

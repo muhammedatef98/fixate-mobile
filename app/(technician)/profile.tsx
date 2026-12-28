@@ -414,7 +414,7 @@ export default function TechnicianProfile() {
               courier side of the same account from the role hub. */}
           <PressableScale
             to={0.985}
-            style={[styles.logoutButton, { marginBottom: SPACING.s }]}
+            style={[styles.logoutButton, { backgroundColor: C.primarySoft }]}
             onPress={() => router.replace('/role-selection')}
           >
             <MaterialCommunityIcons name="swap-horizontal" size={22} color={C.primary} />
