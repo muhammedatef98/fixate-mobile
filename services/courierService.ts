@@ -8,6 +8,7 @@
  */
 import { supabase } from './supabaseClient';
 import { logger } from '../utils/logger';
+import { cashDueOnReturn } from '../utils/orderMoney';
 import { subscribeUnique } from '../utils/realtimeChannel';
 import { notifyUsers } from './notifyService';
 
@@ -284,6 +285,25 @@ export const getDeliveryTaskById = async (
     return null;
   }
   return data;
+};
+
+/** Cash the courier must collect for this task (0 when nothing is due). */
+export const getCashToCollect = async (
+  task: Pick<DeliveryTask, 'order_id' | 'task_type'>
+): Promise<number> => {
+  if (task.task_type !== 'return') return 0;
+  const { data, error } = await supabase
+    .from('orders')
+    .select(
+      'payment_method, accepted_offer_amount, final_price, estimated_price, delivery_fee, discount_amount, accessories, protection_addons, amount_paid'
+    )
+    .eq('id', task.order_id)
+    .single();
+  if (error) {
+    logger.warn('getCashToCollect failed', error);
+    throw error;
+  }
+  return cashDueOnReturn(data, task.task_type);
 };
 
 /** Tasks attached to an order — used by order-details / admin views. */

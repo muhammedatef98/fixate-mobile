@@ -18,6 +18,7 @@ import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../../../constant
 import { RTLIonicon } from '../../../components/RTLIcon';
 import {
   getDeliveryTaskById,
+  getCashToCollect,
   advanceDeliveryTask,
   nextDeliveryAction,
   deliveryLegLabel,
@@ -38,6 +39,7 @@ import {
 import { useAuth } from '../../../contexts/AuthContext';
 import { getFriendlyError } from '../../../utils/errorMessages';
 import { logger } from '../../../utils/logger';
+import { fmtSAR } from '../../../utils/orderMoney';
 import GearLoader from '../../../components/GearLoader';
 
 const STEPS: DeliveryTaskStatus[] = ['accepted', 'picked_up', 'delivered', 'completed'];
@@ -73,6 +75,7 @@ export default function CourierTaskDetailScreen() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [updating, setUpdating] = useState(false);
+  const [cashDue, setCashDue] = useState(0);
   // Technician live position — RLS only serves it during the exact window
   // where the technician is this courier's target stop, so subscribing here
   // is safe and simply yields nothing outside that window.
@@ -103,6 +106,10 @@ export default function CourierTaskDetailScreen() {
     const t = await getDeliveryTaskById(String(id));
     setTask(t);
     setLoading(false);
+    if (t) {
+      // Display only; handleAdvance re-reads the amount before handing over.
+      getCashToCollect(t).then(setCashDue).catch(() => {});
+    }
   }, [id]);
 
   useEffect(() => {
@@ -122,14 +129,35 @@ export default function CourierTaskDetailScreen() {
     setRefreshing(false);
   };
 
+  const confirmCashCollected = (amount: number): Promise<boolean> =>
+    new Promise((resolve) => {
+      Alert.alert(
+        isRTL ? 'تأكيد استلام الكاش' : 'Confirm cash received',
+        isRTL
+          ? `هل استلمت ${fmtSAR(amount, isRTL)} نقداً من العميل؟ سيُسجَّل المبلغ باسمك.`
+          : `Did you receive ${fmtSAR(amount, isRTL)} in cash from the customer? It will be recorded under your name.`,
+        [
+          { text: isRTL ? 'لم أستلم بعد' : 'Not yet', style: 'cancel', onPress: () => resolve(false) },
+          { text: isRTL ? 'نعم، استلمت' : 'Yes, received', onPress: () => resolve(true) },
+        ],
+        { cancelable: false }
+      );
+    });
+
   const handleAdvance = async () => {
     if (!task) return;
     const action = nextDeliveryAction(task.status, task.task_type);
     if (!action) return;
     setUpdating(true);
     try {
+      if (action.next === 'delivered') {
+        const due = await getCashToCollect(task);
+        setCashDue(due);
+        if (due > 0 && !(await confirmCashCollected(due))) return;
+      }
       const updated = await advanceDeliveryTask(task.id, action.next);
       setTask(updated);
+      if (action.next === 'delivered') setCashDue(0);
     } catch (e) {
       logger.warn('advance task failed', e);
       Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, language));
@@ -314,6 +342,16 @@ export default function CourierTaskDetailScreen() {
               </View>
             );
           })()}
+          {!isDone && cashDue > 0 && (
+            <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, marginTop: 12 }}>
+              <MaterialCommunityIcons name="cash-multiple" size={18} color={COLORS.primary} />
+              <Text style={{ flex: 1, color: COLORS.text, fontSize: 14, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' }}>
+                {isRTL
+                  ? `حصّل من العميل نقداً: ${fmtSAR(cashDue, isRTL)}`
+                  : `Collect cash from customer: ${fmtSAR(cashDue, isRTL)}`}
+              </Text>
+            </View>
+          )}
           {task.courier_fee != null && Number(task.courier_fee) > 0 && (
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, marginTop: 12 }}>
               <MaterialCommunityIcons name="cash" size={16} color={COLORS.primary} />
