@@ -5,6 +5,7 @@ export type WalletEntryKind =
   | 'job_earning'
   | 'inspection_fee'
   | 'platform_commission'
+  | 'platform_fees'
   | 'withdrawal'
   | 'adjustment';
 
