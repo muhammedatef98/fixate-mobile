@@ -1,4 +1,4 @@
--- Local test for 20261228090000_content_authorization_hardening.sql.
+-- Local test for 20261228122241_content_authorization_hardening.sql.
 -- Run with supabase/tests/run.sh (throwaway Postgres, never the live project).
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -93,9 +93,9 @@ create policy a on public.technician_withdrawals for insert
 grant usage on schema public, auth, storage to anon, authenticated;
 grant all on all tables in schema public, storage to anon, authenticated;
 
-\ir ../migrations/20261228090000_content_authorization_hardening.sql
+\ir ../migrations/20261228122241_content_authorization_hardening.sql
 -- The migration must be safe to run twice.
-\ir ../migrations/20261228090000_content_authorization_hardening.sql
+\ir ../migrations/20261228122241_content_authorization_hardening.sql
 
 -- ── Fixtures: 1 customer, 2 technician, 3 stranger, 4 support agent, 5 admin, 6 courier
 create function pg_temp.u(n int) returns uuid language sql immutable as
