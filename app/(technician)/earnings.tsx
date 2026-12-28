@@ -8,6 +8,7 @@ import { requests, auth } from '../../lib/supabase-api';
 import { useApp } from '../../contexts/AppContext';
 import { logger } from '../../utils/logger';
 import * as walletService from '../../services/walletService';
+import { describeWallet } from '../../utils/walletDisplay';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatAppDate } from '../../lib/formatDate';
 import { Riyal } from '../../components/Riyal';
@@ -37,6 +38,8 @@ export default function EarningsScreen() {
   const styles = makeStyles(isRTL);
   const localStyles = makeLocalStyles(isRTL);
   const [wallet, setWallet] = useState<{ balance: number; pendingBackend: boolean }>({ balance: 0, pendingBackend: true });
+
+  const walletView = describeWallet(wallet.balance, isRTL);
 
   const load = useCallback(async () => {
     try {
@@ -144,10 +147,10 @@ export default function EarningsScreen() {
           <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between' }}>
             <View style={{ alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
               <Text style={[localStyles.walletLabel, { color: COLORS.textSecondary }]}>
-                {isRTL ? 'رصيد المحفظة' : 'Wallet balance'}
+                {walletView.label}
               </Text>
               <Text style={[localStyles.walletAmount, { color: COLORS.primary }]}>
-                {'\u2066'}<Riyal /> {wallet.balance.toFixed(2)}{'\u2069'}
+                {'\u2066'}<Riyal /> {walletView.amount.toFixed(2)}{'\u2069'}
               </Text>
             </View>
             <MaterialCommunityIcons name="wallet-outline" size={36} color={COLORS.primary} />

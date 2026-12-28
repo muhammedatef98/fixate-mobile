@@ -13,6 +13,7 @@ import { PressableScale } from '../../components/ui/PressableScale';
 import { supabase } from '../../services/supabaseClient';
 import { getTechnicianRating, listTechnicianReviews, type TechnicianReview } from '../../services/reviewService';
 import { getWalletBalance } from '../../services/walletService';
+import { describeWallet } from '../../utils/walletDisplay';
 import Avatar from '../../components/Avatar';
 import { logger } from '../../utils/logger';
 import { TECH_NAV_HEIGHT } from '../../components/BottomNavTech';
@@ -54,6 +55,7 @@ export default function TechnicianProfile() {
   }>({ total: 0, completed: 0, cancelled: 0, rating: 0, ratingCount: 0, years: 0 });
   const [reviews, setReviews] = useState<TechnicianReview[]>([]);
   const [wallet, setWallet] = useState<{ balance: number; pendingBackend: boolean }>({ balance: 0, pendingBackend: true });
+  const walletView = describeWallet(wallet.balance, isRTL);
   const [isAvailable, setIsAvailable] = useState(true);
   const [togglingAvailability, setTogglingAvailability] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -330,13 +332,13 @@ export default function TechnicianProfile() {
           >
             <View style={{ flex: 1 }}>
               <Text style={styles.earningsLabel}>
-                {isRTL ? 'إجمالي الأرباح' : 'Total earnings'}
+                {walletView.label}
               </Text>
               {loading ? (
                 <ActivityIndicator color="#fff" style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start', marginTop: 6 }} />
               ) : (
                 <Text style={styles.earningsValue}>
-                  {'\u2066'}<Riyal /> {fmt(wallet.balance)}{'\u2069'}
+                  {'\u2066'}<Riyal /> {fmt(walletView.amount)}{'\u2069'}
                 </Text>
               )}
               <Text style={styles.earningsHint}>

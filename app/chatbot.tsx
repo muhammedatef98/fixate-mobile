@@ -468,8 +468,8 @@ const FAQS: Faq[] = [
     cat: 'technician',
     q_ar: 'كيف أرى أرباحي كفني؟',
     q_en: 'How do I see my earnings?',
-    a_ar: 'من قسم «الأرباح» في حسابك تتابع أرباح طلباتك المكتملة، وتُضاف إلى محفظتك داخل التطبيق.',
-    a_en: 'From the "Earnings" section in your account you track the earnings of your completed orders, added to your in-app wallet.',
+    a_ar: 'من قسم «الأرباح» في حسابك تتابع أرباح طلباتك المكتملة. في الطلبات النقدية يبقى المبلغ معك، وتظهر في المحفظة عمولة المنصة المستحقة عليك.',
+    a_en: 'From the "Earnings" section in your account you track the earnings of your completed orders. On cash jobs you keep the cash, and the wallet shows the platform commission you owe.',
     keywords: ['earnings', 'income', 'money', 'payout', 'أرباح', 'دخل', 'مكسب', 'فلوس'],
   },
   {
@@ -848,8 +848,8 @@ const FAQS: Faq[] = [
     cat: 'technician',
     q_ar: 'كيف أسحب أرباحي من المحفظة؟',
     q_en: 'How do I withdraw my earnings?',
-    a_ar: 'من شاشة الأرباح اطلب سحب رصيد محفظتك. يُرسل الطلب للإدارة ويتم التحويل عادة خلال 1-3 أيام عمل.',
-    a_en: 'From the Earnings screen request a withdrawal of your wallet balance. The request goes to the admin team and the transfer usually completes within 1–3 business days.',
+    a_ar: 'في الطلبات النقدية المبلغ معك بالفعل، وتظهر في المحفظة عمولة المنصة فقط. إذا كان لك رصيد مستحق من المنصة، تواصل مع الدعم لترتيب التحويل.',
+    a_en: 'On cash jobs you already have the money, and the wallet only shows the platform commission. If Fixate owes you a balance, contact support to arrange the transfer.',
     keywords: ['withdraw', 'payout', 'cash out', 'سحب', 'أسحب أرباحي', 'تحويل', 'سحب الرصيد'],
   },
   {
