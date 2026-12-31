@@ -7,6 +7,8 @@ interface OtpBoxesProps {
   value: string;
   onChange: (code: string) => void;
   length: number;
+  /** Fires once when the last digit goes in, typed or auto-filled from the SMS. */
+  onComplete?: (code: string) => void;
   hasError?: boolean;
   inputRef: React.RefObject<TextInput | null>;
 }
@@ -15,9 +17,16 @@ interface OtpBoxesProps {
  * One box per digit, driven by a hidden input. Codes always read left to right,
  * in Arabic too, so the first digit typed lands in the left box.
  */
-export default function OtpBoxes({ value, onChange, length, hasError = false, inputRef }: OtpBoxesProps) {
+export default function OtpBoxes({ value, onChange, onComplete, length, hasError = false, inputRef }: OtpBoxesProps) {
   const { language, isDark } = useApp();
   const COLORS = getColors(isDark);
+
+  const handleChange = (text: string) => {
+    const next = text.replace(/\D/g, '').slice(0, length);
+    if (next === value) return;
+    onChange(next);
+    if (next.length === length) onComplete?.(next);
+  };
 
   const borderFor = (index: number) => {
     if (hasError) return COLORS.error;
@@ -51,7 +60,7 @@ export default function OtpBoxes({ value, onChange, length, hasError = false, in
       <TextInput
         ref={inputRef}
         value={value}
-        onChangeText={(text) => onChange(text.replace(/\D/g, '').slice(0, length))}
+        onChangeText={handleChange}
         keyboardType="number-pad"
         style={styles.hidden}
         autoFocus

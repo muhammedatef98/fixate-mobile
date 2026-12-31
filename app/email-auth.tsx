@@ -147,9 +147,10 @@ export default function EmailAuthScreen() {
     }
   };
 
-  const verifyCodeEmail = async () => {
+  const verifyCodeEmail = async (entered: string = code) => {
+    if (loading) return;
     setError(null);
-    if (code.length !== OTP_LENGTH) {
+    if (entered.length !== OTP_LENGTH) {
       setError(isRTL ? `الكود يجب أن يكون ${OTP_LENGTH} أرقام` : `Code must be ${OTP_LENGTH} digits`);
       runShake();
       return;
@@ -161,7 +162,7 @@ export default function EmailAuthScreen() {
     }
     setLoading(true);
     try {
-      await verifyOtp(email.trim().toLowerCase(), code, 'login');
+      await verifyOtp(email.trim().toLowerCase(), entered, 'login');
       await finishAndRouteCustomer();
     } catch (e: any) {
       setError(getFriendlyError(e, language));
@@ -332,6 +333,7 @@ export default function EmailAuthScreen() {
               <OtpBoxes
                 value={code}
                 onChange={(v) => { setError(null); setCode(v); }}
+                onComplete={(entered) => { void verifyCodeEmail(entered); }}
                 length={OTP_LENGTH}
                 hasError={!!error}
                 inputRef={hiddenOtpRef}
@@ -347,7 +349,7 @@ export default function EmailAuthScreen() {
 
               <Button
                 title={isRTL ? 'تأكيد ودخول' : 'Verify and sign in'}
-                onPress={verifyCodeEmail}
+                onPress={() => verifyCodeEmail()}
                 disabled={code.length !== OTP_LENGTH || expiresIn <= 0}
                 loading={loading}
                 size="large"

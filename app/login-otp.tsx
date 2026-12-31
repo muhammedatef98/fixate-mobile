@@ -130,9 +130,10 @@ export default function LoginOtpScreen() {
     }
   };
 
-  const verify = async () => {
+  const verify = async (entered: string = code) => {
+    if (loading) return;
     setError(null);
-    if (code.length !== OTP_LENGTH) {
+    if (entered.length !== OTP_LENGTH) {
       setError(isRTL ? `الكود يجب أن يكون ${OTP_LENGTH} أرقام` : `Code must be ${OTP_LENGTH} digits`);
       runShake();
       return;
@@ -144,7 +145,7 @@ export default function LoginOtpScreen() {
     }
     setLoading(true);
     try {
-      await verifyPhoneOtp(phone, code, language);
+      await verifyPhoneOtp(phone, entered, language);
       success();
       // Multi-role: one account may hold several roles, so a technician or
       // courier signing in here simply enters the CUSTOMER flow of the same
@@ -189,7 +190,11 @@ export default function LoginOtpScreen() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
-        await supabase.from('users').update({ name: trimmed }).eq('id', user.id);
+        const { error: saveError } = await supabase
+          .from('users')
+          .update({ name: trimmed })
+          .eq('id', user.id);
+        if (saveError) throw saveError;
       }
       success();
       router.replace('/(customer)');
@@ -320,6 +325,7 @@ export default function LoginOtpScreen() {
               <OtpBoxes
                 value={code}
                 onChange={(v) => { setError(null); setCode(v); }}
+                onComplete={(entered) => { void verify(entered); }}
                 length={OTP_LENGTH}
                 hasError={!!error}
                 inputRef={hiddenOtpRef}
@@ -342,7 +348,7 @@ export default function LoginOtpScreen() {
 
               <Button
                 title={isRTL ? 'تأكيد ودخول' : 'Verify and sign in'}
-                onPress={verify}
+                onPress={() => verify()}
                 disabled={code.length !== OTP_LENGTH || expiresIn <= 0}
                 loading={loading}
                 size="large"
