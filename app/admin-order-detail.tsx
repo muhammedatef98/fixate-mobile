@@ -512,7 +512,6 @@ function Section({ title, icon, children, COLORS, isRTL }: any) {
           color: COLORS.textSecondary,
           fontSize: 12,
           fontWeight: '700',
-          textTransform: 'uppercase',
         }}>
           {title}
         </Text>

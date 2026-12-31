@@ -21,6 +21,7 @@ import HeroCard from '../../components/ui/HeroCard';
 import { Riyal, formatAmount } from '../../components/Riyal';
 import { logger } from '../../utils/logger';
 import { getFriendlyError } from '../../utils/errorMessages';
+import ScreenHeader from '../../components/ui/ScreenHeader';
 
 const VEHICLE_LABELS: Record<string, { ar: string; en: string; icon: string }> = {
   car: { ar: 'سيارة', en: 'Car', icon: 'car' },
@@ -136,9 +137,10 @@ export default function CourierProfileScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }} edges={['top']}>
+      <ScreenHeader title={isRTL ? 'حسابي' : 'My account'} />
       <ScrollView
         contentContainerStyle={{
-          padding: SPACING.lg,
+          padding: SPACING.md,
           paddingBottom: COURIER_NAV_HEIGHT + SPACING.lg,
           gap: SPACING.lg,
         }}

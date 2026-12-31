@@ -936,7 +936,6 @@ function SectionTitle({ icon, text, COLORS, isRTL }: any) {
         color: COLORS.text,
         fontSize: 13,
         fontWeight: '700',
-        textTransform: 'uppercase',
         flex: 1,
         textAlign: isRTL ? 'right' : 'left',
       }}>

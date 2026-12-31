@@ -107,7 +107,7 @@ export default function CourierMyTasksScreen() {
       ) : (
         <ScrollView
           contentContainerStyle={{
-            padding: SPACING.lg,
+            padding: SPACING.md,
             paddingTop: SPACING.sm,
             paddingBottom: COURIER_NAV_HEIGHT + SPACING.lg,
             gap: SPACING.md,

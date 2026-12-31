@@ -415,7 +415,6 @@ const sl = StyleSheet.create({
   text: {
     fontSize: 13,
     fontWeight: '700',
-    textTransform: 'uppercase',
     flex: 1,
   },
   hint: { fontSize: 11, fontWeight: '600' },
@@ -667,7 +666,7 @@ export function AdminQuickAction({ icon, label, badge, color, onPress }: AdminQu
           </View>
         ) : null}
       </View>
-      <Text style={[qa.label, { color: COLORS.textSecondary }]} numberOfLines={2}>
+      <Text style={[qa.label, { color: COLORS.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit>
         {label}
       </Text>
     </TouchableOpacity>

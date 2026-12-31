@@ -282,7 +282,7 @@ export default function CourierTaskDetailScreen() {
       />
 
       <ScrollView
-        contentContainerStyle={{ padding: SPACING.lg, gap: SPACING.md, paddingBottom: 40 }}
+        contentContainerStyle={{ padding: SPACING.md, gap: SPACING.md, paddingBottom: 40 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={COLORS.primary} />
         }
@@ -645,7 +645,7 @@ const styles = StyleSheet.create({
     padding: 18,
   },
   moneyCard: { alignItems: 'center', gap: 12, borderRadius: BORDER_RADIUS.lg, padding: 16 },
-  footer: { paddingHorizontal: SPACING.lg, paddingTop: 12, paddingBottom: 8 },
+  footer: { paddingHorizontal: SPACING.md, paddingTop: 12, paddingBottom: 8 },
   smallBtn: {
     alignItems: 'center',
     justifyContent: 'center',

@@ -187,7 +187,7 @@ export default function CourierAvailableScreen() {
       ) : (
         <ScrollView
           contentContainerStyle={{
-            padding: SPACING.lg,
+            padding: SPACING.md,
             paddingBottom: COURIER_NAV_HEIGHT + SPACING.lg,
             gap: SPACING.md,
           }}
@@ -277,7 +277,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 8,
   },
-  hero: { marginHorizontal: SPACING.lg, marginBottom: SPACING.sm },
+  hero: { marginHorizontal: SPACING.md, marginBottom: SPACING.sm },
   heroIcon: {
     width: 46,
     height: 46,

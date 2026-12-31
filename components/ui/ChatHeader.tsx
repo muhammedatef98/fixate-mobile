@@ -54,7 +54,7 @@ export default function ChatHeader({
   );
 
   return (
-    <View style={[styles.row, { flexDirection, borderBottomColor: COLORS.border }]}>
+    <View style={[styles.row, { flexDirection }]}>
       <AnimatedBackButton
         onPress={onBack}
         color={COLORS.text}
@@ -88,7 +88,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.md,
     paddingTop: SPACING.sm,
     paddingBottom: SPACING.sm + 4,
-    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   person: { flex: 1, alignItems: 'center', gap: 10 },
   text: { flex: 1 },
