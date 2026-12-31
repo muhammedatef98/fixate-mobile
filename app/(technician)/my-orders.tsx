@@ -17,6 +17,7 @@ import ErrorState from '../../components/ErrorState';
 import { SkeletonOrderCard } from '../../components/SkeletonLoader';
 import { getFriendlyError } from '../../utils/errorMessages';
 import ScreenHeader from '../../components/ui/ScreenHeader';
+import EmptyState from '../../components/ui/EmptyState';
 
 // Status filter chips — same pill-chip style as the customer orders screen
 // (reuses AdminFilterChips). RTL order: الكل · مكتملة · قيد التنفيذ · مقبولة ·
@@ -259,14 +260,19 @@ export default function MyOrdersScreen() {
         ) : errorMessage && orders.length === 0 ? (
           <ErrorState message={errorMessage} onRetry={() => { setLoading(true); void loadOrders(); }} />
         ) : visibleOrders.length === 0 ? (
-          <View style={[styles.emptyState, { backgroundColor: COLORS.card }, SHADOWS.small]}>
-            <MaterialCommunityIcons name="inbox" size={48} color={COLORS.textSecondary} />
-            <Text style={[styles.emptyStateText, { color: COLORS.textSecondary }]}>
-              {orders.length === 0
-                ? isRTL ? 'لا توجد أعمال بعد. قدّم عرضك على الطلبات المتاحة لتبدأ.' : 'No jobs yet. Send an offer on an available request to start.'
-                : isRTL ? 'لا توجد طلبات بهذه الحالة' : 'No orders with this status'}
-            </Text>
-          </View>
+          <EmptyState
+            icon="briefcase-outline"
+            title={
+              orders.length === 0
+                ? isRTL ? 'لا توجد أعمال بعد' : 'No jobs yet'
+                : isRTL ? 'لا توجد طلبات بهذه الحالة' : 'No orders with this status'
+            }
+            description={
+              orders.length === 0
+                ? isRTL ? 'قدّم عرضك على الطلبات المتاحة لتبدأ' : 'Send an offer on an available request to start'
+                : undefined
+            }
+          />
         ) : (
           visibleOrders.map(renderOrderCard)
         )}
@@ -368,16 +374,5 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 14,
     fontWeight: '700',
-  },
-  emptyState: {
-    padding: SPACING.xl * 2,
-    borderRadius: BORDER_RADIUS.lg,
-    alignItems: 'center',
-    gap: SPACING.md,
-    marginTop: SPACING.xl,
-  },
-  emptyStateText: {
-    fontSize: 14,
-    textAlign: 'center',
   },
 });

@@ -46,6 +46,7 @@ import {
 import { PERMISSION_GROUPS, type PermissionKey } from '../constants/permissions';
 import { getFriendlyError } from '../utils/errorMessages';
 import GearLoader from '../components/GearLoader';
+import SegmentedTabs from '../components/ui/SegmentedTabs';
 
 type Tab = 'staff' | 'audit';
 
@@ -115,19 +116,15 @@ export default function AdminTeamScreen() {
       />
 
       {/* Tabs */}
-      <View style={[styles.tabsRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-        {(['staff', 'audit'] as Tab[]).map((t) => (
-          <TouchableOpacity
-            key={t}
-            onPress={() => setTab(t)}
-            style={[styles.tab, tab === t && { borderBottomColor: COLORS.primary }]}
-          >
-            <Text style={[styles.tabText, { color: tab === t ? COLORS.primary : COLORS.textSecondary }]}>
-              {t === 'staff' ? (isRTL ? 'الأعضاء' : 'Members') : (isRTL ? 'السجل' : 'Audit log')}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <SegmentedTabs
+        tabs={[
+          { key: 'staff', label: isRTL ? 'الأعضاء' : 'Members' },
+          { key: 'audit', label: isRTL ? 'السجل' : 'Audit log' },
+        ]}
+        value={tab}
+        onChange={setTab}
+        style={styles.segments}
+      />
 
       <ScrollView
         contentContainerStyle={{ padding: SPACING.lg, paddingBottom: 60 }}
@@ -541,9 +538,7 @@ function EditStaffModal({ member, roles, catalog, isRTL, COLORS, styles, onClose
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: C.background },
-    tabsRow: { borderBottomWidth: 1, borderBottomColor: C.border, backgroundColor: C.card },
-    tab: { flex: 1, paddingVertical: 12, alignItems: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
-    tabText: { fontSize: 14, fontWeight: '700' },
+    segments: { marginHorizontal: SPACING.lg, marginTop: 6 },
     card: { backgroundColor: C.card, borderRadius: BORDER_RADIUS.lg ?? 14, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: C.border },
     cardTop: { alignItems: 'center', gap: 10 },
     name: { color: C.text, fontSize: 15, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
@@ -568,7 +563,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     primaryBtn: { backgroundColor: C.primary, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 20 },
     primaryBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
     groupLabel: { color: C.textSecondary, fontSize: 12, fontWeight: '700', marginTop: 6, marginBottom: 4, textAlign: isRTL ? 'right' : 'left' },
-    permRow: { alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.border },
+    permRow: { alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
     permCheck: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
     permLabel: { color: C.text, fontSize: 14, fontWeight: '600', textAlign: isRTL ? 'right' : 'left' },
     permBadge: { fontSize: 11, fontWeight: '700' },
@@ -576,7 +571,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     superNoteText: { fontSize: 13, fontWeight: '700', flex: 1, textAlign: isRTL ? 'right' : 'left' },
     removeBtn: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 22, paddingVertical: 12, borderRadius: 14, borderWidth: 1, borderColor: '#DC2626' },
     removeText: { color: '#DC2626', fontSize: 14, fontWeight: '700' },
-    auditRow: { alignItems: 'flex-start', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.border },
+    auditRow: { alignItems: 'flex-start', gap: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
     auditDot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
     auditTitle: { color: C.text, fontSize: 14, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     auditMeta: { color: C.textSecondary, fontSize: 12, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },

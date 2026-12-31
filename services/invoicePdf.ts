@@ -18,7 +18,7 @@ const money = (n: number, isRTL: boolean, currency = 'SAR'): string => {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return isRTL ? `${v} ر.س` : `${v} ${currency}`;
+  return isRTL ? `${v} ريال` : `${v} ${currency}`;
 };
 
 /**

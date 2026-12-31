@@ -41,6 +41,7 @@ import {
 import { generateAndShareInvoicePdf, buildInvoiceHtml, formatInvoiceDate } from '../services/invoicePdf';
 import { getFriendlyError } from '../utils/errorMessages';
 import GearLoader from '../components/GearLoader';
+import SegmentedTabs from '../components/ui/SegmentedTabs';
 
 // Lazy-require react-native-webview exactly as InvoiceViewerModal does:
 // avoids a crash on dev clients built before the native module was added.
@@ -66,7 +67,7 @@ const statusTone = (s: InvoiceStatus): { tone: StatusTone; icon: string } => {
 };
 
 const money = (n: number, isRTL: boolean) =>
-  `${(Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${isRTL ? 'ر.س' : 'SAR'}`;
+  `${(Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${isRTL ? 'ريال' : 'SAR'}`;
 
 export default function AdminBillingScreen() {
   const { language, isDark } = useApp();
@@ -145,15 +146,15 @@ export default function AdminBillingScreen() {
         subtitle={isRTL ? `${money(totalCollected, isRTL)} محصّلة` : `${money(totalCollected, isRTL)} collected`}
       />
 
-      <View style={[styles.tabsRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-        {(['invoices', 'settings'] as Tab[]).map((t) => (
-          <TouchableOpacity key={t} onPress={() => setTab(t)} style={[styles.tab, tab === t && { borderBottomColor: COLORS.primary }]}>
-            <Text style={[styles.tabText, { color: tab === t ? COLORS.primary : COLORS.textSecondary }]}>
-              {t === 'invoices' ? (isRTL ? 'الفواتير' : 'Invoices') : (isRTL ? 'إعدادات الفوترة' : 'Invoice settings')}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <SegmentedTabs
+        tabs={[
+          { key: 'invoices', label: isRTL ? 'الفواتير' : 'Invoices' },
+          { key: 'settings', label: isRTL ? 'إعدادات الفوترة' : 'Invoice settings' },
+        ]}
+        value={tab}
+        onChange={setTab}
+        style={styles.segments}
+      />
 
       {tab === 'invoices' ? (
         <>
@@ -512,9 +513,7 @@ function SettingsForm({ settings, isRTL, COLORS, styles, onSaved }: any) {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: C.background },
-    tabsRow: { borderBottomWidth: 1, borderBottomColor: C.border, backgroundColor: C.card },
-    tab: { flex: 1, paddingVertical: 12, alignItems: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
-    tabText: { fontSize: 14, fontWeight: '700' },
+    segments: { marginHorizontal: SPACING.lg, marginTop: 6 },
     row: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: BORDER_RADIUS.lg ?? 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: C.border, gap: 10 },
     invNo: { color: C.text, fontSize: 15, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     invSub: { color: C.textSecondary, fontSize: 12, marginTop: 3, textAlign: isRTL ? 'right' : 'left' },
@@ -526,14 +525,14 @@ const createStyles = (C: any, isRTL: boolean) =>
     dRow: { justifyContent: 'space-between', paddingVertical: 6, gap: 10 },
     dLabel: { color: C.textSecondary, fontSize: 13 },
     dValue: { color: C.text, fontSize: 13, fontWeight: '700', flexShrink: 1, textAlign: isRTL ? 'left' : 'right' },
-    lineHead: { flexDirection: isRTL ? 'row-reverse' : 'row', marginTop: 16, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: C.border },
+    lineHead: { flexDirection: isRTL ? 'row-reverse' : 'row', marginTop: 16, paddingBottom: 6, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
     lineHeadText: { color: C.textSecondary, fontSize: 11, fontWeight: '700' },
-    lineRow: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.border, gap: 10 },
+    lineRow: { paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border, gap: 10 },
     lineLabel: { color: C.text, fontSize: 13, textAlign: isRTL ? 'right' : 'left' },
     lineAmt: { color: C.text, fontSize: 13, fontWeight: '700' },
     totalsBox: { marginTop: 12, backgroundColor: C.card, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: C.border },
     tRow: { justifyContent: 'space-between', paddingVertical: 4 },
-    tRowGrand: { borderTopWidth: 1, borderTopColor: C.border, marginTop: 6, paddingTop: 8 },
+    tRowGrand: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: C.border, marginTop: 6, paddingTop: 8 },
     tLabel: { color: C.textSecondary, fontSize: 13 },
     tLabelGrand: { color: C.text, fontSize: 16, fontWeight: '700' },
     tValue: { color: C.text, fontSize: 13, fontWeight: '700' },

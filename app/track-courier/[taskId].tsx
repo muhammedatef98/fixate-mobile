@@ -175,8 +175,9 @@ const makeStyles = (COLORS: any, isRTL: boolean) =>
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     card: {
       backgroundColor: COLORS.card,
-      borderTopWidth: 1,
-      borderTopColor: COLORS.border,
+      borderTopLeftRadius: 28,
+      borderTopRightRadius: 28,
+      marginTop: -28,
       padding: SPACING.m,
       paddingBottom: SPACING.l,
     },

@@ -92,4 +92,4 @@ export const cashDueOnReturn = (
 
 /** Format a SAR amount for the active locale. */
 export const fmtSAR = (amount: number, isRTL: boolean): string =>
-  `${amount.toLocaleString('en-US')} ${isRTL ? 'ر.س' : 'SAR'}`;
+  `${amount.toLocaleString('en-US')} ${isRTL ? 'ريال' : 'SAR'}`;

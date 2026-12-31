@@ -200,7 +200,7 @@ export default function AdminOrderDetailScreen() {
   }
 
   const fmt = (n: any) => fmtAdminNumber(n, isRTL);
-  const sar = isRTL ? 'ر.س' : 'SAR';
+  const sar = isRTL ? 'ريال' : 'SAR';
   const dt = (v: string | null | undefined) => fmtAdminDateTime(v, isRTL);
 
   const status = order ? STATUS_META(order.status, isRTL) : null;

@@ -428,7 +428,7 @@ export default function AdminReportsScreen() {
   }
 
   const fmt = (n: number) => Number(n).toLocaleString('en-US');
-  const sar = isRTL ? 'ر.س' : 'SAR';
+  const sar = isRTL ? 'ريال' : 'SAR';
 
   return (
     <SafeAreaView style={styles.container}>

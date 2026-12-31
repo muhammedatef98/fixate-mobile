@@ -93,7 +93,7 @@ export default function AdminAccountingScreen() {
     (n: number) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 }),
     [isRTL]
   );
-  const sar = isRTL ? 'ر.س' : 'SAR';
+  const sar = isRTL ? 'ريال' : 'SAR';
 
   const load = useCallback(async () => {
     try {
@@ -462,7 +462,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     barTrack: { width: '70%', flex: 1, justifyContent: 'flex-end', backgroundColor: C.border + '55', borderRadius: 6, overflow: 'hidden' },
     barFill: { width: '100%', borderRadius: 6 },
     barLabel: { color: C.textSecondary, fontSize: 10, marginTop: 6 },
-    tableHead: { borderBottomWidth: 1, borderBottomColor: C.border, paddingBottom: 8, marginBottom: 6 },
+    tableHead: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border, paddingBottom: 8, marginBottom: 6 },
     thName: { flex: 1, color: C.textSecondary, fontSize: 12, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     thNum: { width: 64, color: C.textSecondary, fontSize: 12, fontWeight: '700', textAlign: 'center' },
     tableRow: { alignItems: 'center', paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },

@@ -98,7 +98,7 @@ export const exportReportXlsx = async (payload: ExportPayload): Promise<void> =>
   }
 
   const { isRTL, summary, orders, technicians, market } = payload;
-  const sar = isRTL ? 'ر.س' : 'SAR';
+  const sar = isRTL ? 'ريال' : 'SAR';
   const wb = XLSX.utils.book_new();
 
   // 1) Summary

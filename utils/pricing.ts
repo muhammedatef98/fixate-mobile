@@ -21,12 +21,12 @@ export interface PriceRange {
 }
 
 const sar = (n: number, lang: 'ar' | 'en' = 'ar') =>
-  `${Math.round(n)} ${lang === 'ar' ? 'ر.س' : 'SAR'}`;
+  `${Math.round(n)} ${lang === 'ar' ? 'ريال' : 'SAR'}`;
 
 /**
  * Format a price for display. Picks the right phrase shape:
- *  - exact estimate available → "تبدأ من 250 ر.س" / "From 250 SAR"
- *  - range available          → "من 250 إلى 800 ر.س" / "250 – 800 SAR"
+ *  - exact estimate available → "تبدأ من 250 ريال" / "From 250 SAR"
+ *  - range available          → "من 250 إلى 800 ريال" / "250 – 800 SAR"
  *  - quote-on-inspection      → "حسب الفحص"
  */
 export const formatPrice = (
@@ -40,11 +40,11 @@ export const formatPrice = (
   }
   if (range && range.max > range.min) {
     return lang === 'ar'
-      ? `من ${range.min} إلى ${range.max} ر.س`
+      ? `من ${range.min} إلى ${range.max} ريال`
       : `${range.min} – ${range.max} SAR`;
   }
   if (estimatedPrice && estimatedPrice > 0) {
-    return lang === 'ar' ? `تبدأ من ${estimatedPrice} ر.س` : `From ${sar(estimatedPrice, lang)}`;
+    return lang === 'ar' ? `تبدأ من ${estimatedPrice} ريال` : `From ${sar(estimatedPrice, lang)}`;
   }
   return lang === 'ar' ? 'حسب الفحص' : 'Quote on inspection';
 };

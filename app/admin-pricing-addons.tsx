@@ -341,7 +341,7 @@ export default function AdminPricingAddonsScreen() {
               )}
               <Field label={isRTL ? 'الاسم بالعربية' : 'Name (Arabic)'} value={nameAr} onChange={setNameAr} styles={styles} />
               <Field label={isRTL ? 'الاسم بالإنجليزية' : 'Name (English)'} value={nameEn} onChange={setNameEn} styles={styles} />
-              <Field label={isRTL ? 'السعر (ر.س)' : 'Price (SAR)'} value={price} onChange={(v) => setPrice(v.replace(/[^0-9.]/g, ''))} styles={styles} keyboardType="numeric" />
+              <Field label={isRTL ? 'السعر (ريال)' : 'Price (SAR)'} value={price} onChange={(v) => setPrice(v.replace(/[^0-9.]/g, ''))} styles={styles} keyboardType="numeric" />
               <Field label={isRTL ? 'الترتيب' : 'Sort'} value={sort} onChange={(v) => setSort(v.replace(/[^0-9]/g, ''))} styles={styles} keyboardType="numeric" />
 
               <View style={styles.switchRow}>

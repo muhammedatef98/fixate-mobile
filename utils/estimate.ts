@@ -128,11 +128,11 @@ export function formatEstimate(
   }
   if (result.max > result.min) {
     return lang === 'ar'
-      ? `تقديرياً من ${result.min} إلى ${result.max} ر.س`
+      ? `تقديرياً من ${result.min} إلى ${result.max} ريال`
       : `Est. ${result.min} – ${result.max} SAR`;
   }
   return lang === 'ar'
-    ? `يبدأ تقديرياً من ${result.typical} ر.س`
+    ? `يبدأ تقديرياً من ${result.typical} ريال`
     : `Est. from ${result.typical} SAR`;
 }
 

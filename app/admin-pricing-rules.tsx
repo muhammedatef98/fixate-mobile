@@ -308,7 +308,7 @@ export default function AdminPricingRulesScreen() {
                 isRTL={isRTL}
               />
               <View style={{ height: 12 }} />
-              <Field label={isRTL ? 'السعر (ر.س)' : 'Price (SAR)'} value={price} onChange={(v) => setPrice(v.replace(/[^0-9.]/g, ''))} styles={styles} keyboardType="numeric" />
+              <Field label={isRTL ? 'السعر (ريال)' : 'Price (SAR)'} value={price} onChange={(v) => setPrice(v.replace(/[^0-9.]/g, ''))} styles={styles} keyboardType="numeric" />
               <Field label={isRTL ? 'ملاحظة (اختياري)' : 'Note (optional)'} value={note} onChange={setNote} styles={styles} />
 
               <View style={styles.switchRow}>

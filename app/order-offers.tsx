@@ -88,7 +88,7 @@ export default function OrderOffersScreen() {
     Alert.alert(
       isRTL ? 'قبول العرض' : 'Accept offer',
       isRTL
-        ? `سيتم إسناد الطلب لهذا الفني بسعر ${Math.round(offer.amount)} ر.س وإغلاق باقي العروض، ثم تنتقل مباشرة لتأكيد الدفع. متابعة؟`
+        ? `سيتم إسناد الطلب لهذا الفني بسعر ${Math.round(offer.amount)} ريال وإغلاق باقي العروض، ثم تنتقل مباشرة لتأكيد الدفع. متابعة؟`
         : `The request will be assigned to this technician at ${Math.round(offer.amount)} SAR, the other offers will close, and you'll go straight to payment. Continue?`,
       [
         { text: isRTL ? 'إلغاء' : 'Cancel', style: 'cancel' },

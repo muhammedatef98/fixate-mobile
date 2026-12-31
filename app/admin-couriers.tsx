@@ -749,7 +749,7 @@ export default function AdminCouriersScreen() {
       <Modal visible={!!docsFor} transparent animationType="slide" onRequestClose={() => setDocsFor(null)}>
         <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#00000066' }}>
           <View style={{ backgroundColor: COLORS.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '88%', paddingBottom: 24 }}>
-            <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', padding: SPACING.md, borderBottomWidth: 1, borderBottomColor: COLORS.border }}>
+            <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', padding: SPACING.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: COLORS.border }}>
               <Text style={{ color: COLORS.text, fontSize: 16, fontWeight: '700' }}>
                 {isRTL ? 'مستندات التحقق' : 'Verification documents'}
               </Text>
@@ -813,7 +813,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: SPACING.md,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   section: {
     borderRadius: BORDER_RADIUS.lg,

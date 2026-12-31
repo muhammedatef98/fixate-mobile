@@ -4,12 +4,10 @@ import {
   Animated, StatusBar, Alert, Switch, ActivityIndicator, RefreshControl,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { MaterialIcons, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { MaterialIcons } from '@expo/vector-icons';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { RTLIonicon } from '../../components/RTLIcon';
-import { getColors, getShadows, BORDER_RADIUS } from '../../constants/theme';
-import { PressableScale } from '../../components/ui/PressableScale';
+import { getColors, getShadows, SPACING } from '../../constants/theme';
 import { supabase } from '../../services/supabaseClient';
 import { getTechnicianRating, listTechnicianReviews, type TechnicianReview } from '../../services/reviewService';
 import { getWalletBalance } from '../../services/walletService';
@@ -20,6 +18,10 @@ import { TECH_NAV_HEIGHT } from '../../components/BottomNavTech';
 import { Riyal } from '../../components/Riyal';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import HeaderAction from '../../components/ui/HeaderAction';
+import HeroCard from '../../components/ui/HeroCard';
+import HeroSwitch from '../../components/ui/HeroSwitch';
+import { ListGroup, ListRow } from '../../components/ui/ListGroup';
+import MiniStat from '../../components/ui/MiniStat';
 
 /**
  * Technician profile — the "me" hub.
@@ -163,16 +165,7 @@ export default function TechnicianProfile() {
     ? `★ ${stats.rating.toFixed(1)}${stats.ratingCount > 0 ? ` · ${stats.ratingCount}` : ''}`
     : (isRTL ? 'لا يوجد' : 'None yet');
 
-  const MENU_ITEMS = [
-    { id: 'ratings',       icon: 'star-outline',          labelAr: 'التقييمات والمراجعات', labelEn: 'Ratings & Reviews', hint: ratingHint },
-    { id: 'my-orders',     icon: 'clipboard-outline',     labelAr: 'طلباتي المكتملة',     labelEn: 'Completed Jobs' },
-    { id: 'availability',  icon: 'toggle-outline',        labelAr: 'الخدمات المتاحة',     labelEn: 'Service Availability' },
-    { id: 'earnings',      icon: 'wallet-outline',        labelAr: 'سجل الأرباح الكامل', labelEn: 'Full Earnings History' },
-    { id: 'skills',        icon: 'construct-outline',     labelAr: 'المهارات والخبرات',  labelEn: 'Skills & Experience' },
-    { id: 'notifications', icon: 'notifications-outline', labelAr: 'الإشعارات',          labelEn: 'Notifications' },
-    { id: 'settings',      icon: 'settings-outline',      labelAr: 'الإعدادات',           labelEn: 'Settings' },
-    { id: 'help',          icon: 'help-circle-outline',   labelAr: 'الدعم الفني',        labelEn: 'Tech Support' },
-  ];
+  const isVerified = Boolean((userProfile as { is_verified?: boolean } | null)?.is_verified);
 
   const fmt = (n: number) => n.toLocaleString('en-US', { maximumFractionDigits: 0 });
 
@@ -198,284 +191,125 @@ export default function TechnicianProfile() {
       >
         <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
 
-          {/* ── Identity card with status toggle ─────────────────── */}
-          <View style={styles.profileCard}>
-            <View style={styles.avatarContainer}>
-              <Avatar
-                name={userProfile?.name}
-                uri={userProfile?.avatar_url}
-                size={96}
-                style={styles.avatar}
-              />
-              {(userProfile as any)?.is_verified ? (
-                <View style={styles.verifiedBadge}>
-                  <MaterialIcons name="verified" size={16} color="#fff" />
-                </View>
-              ) : null}
-            </View>
-            <Text style={styles.userName}>
-              {userProfile?.name || (isRTL ? 'فني معتمد' : 'Certified Tech')}
-            </Text>
-            <Text style={styles.userEmail}>
-              {userProfile?.email || authUser?.email || (isRTL ? 'فني صيانة' : 'Repair Technician')}
-            </Text>
-            {!(userProfile as any)?.is_verified ? (
-              <TouchableOpacity
-                accessibilityRole="button"
-                activeOpacity={0.85}
-                onPress={() => router.push('/verify-identity' as any)}
-                style={{
-                  flexDirection: isRTL ? 'row-reverse' : 'row',
-                  alignItems: 'center',
-                  alignSelf: 'center',
-                  gap: 6,
-                  marginTop: 10,
-                  paddingHorizontal: 14,
-                  paddingVertical: 7,
-                  borderRadius: 999,
-                  backgroundColor: C.primary + '18',
-                  borderWidth: 1,
-                  borderColor: C.primary + '40',
-                }}
-              >
-                <MaterialIcons name="shield" size={14} color={C.primary} />
-                <Text style={{ color: C.primary, fontSize: 12, fontWeight: '700' }}>
-                  {isRTL ? 'احصل على علامة التوثيق' : 'Get verified'}
+          <HeroCard watermark="account-wrench-outline" muted={!isAvailable} style={styles.hero}>
+            <View style={styles.identity}>
+              <Avatar name={userProfile?.name} uri={userProfile?.avatar_url} size={68} style={styles.avatar} />
+              <View style={{ flex: 1 }}>
+                <Text style={styles.userName} numberOfLines={1}>
+                  {userProfile?.name || (isRTL ? 'فني معتمد' : 'Certified Tech')}
                 </Text>
-              </TouchableOpacity>
-            ) : null}
+                <Text style={styles.userEmail} numberOfLines={1}>
+                  {userProfile?.email || authUser?.email || (isRTL ? 'فني صيانة' : 'Repair Technician')}
+                </Text>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  disabled={isVerified}
+                  onPress={() => router.push('/verify-identity' as any)}
+                  hitSlop={8}
+                  style={styles.verifyChip}
+                >
+                  <MaterialIcons name={isVerified ? 'verified' : 'shield'} size={14} color="#fff" />
+                  <Text style={styles.verifyText}>
+                    {isVerified
+                      ? (isRTL ? 'حساب موثّق' : 'Verified account')
+                      : (isRTL ? 'احصل على علامة التوثيق' : 'Get verified')}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            </View>
 
-            {/* Availability toggle — single source of truth for the technician's
-                "open for work" status. Same write as the Home dashboard so the
-                two stay in sync. */}
+            {/* Availability: same write as the Home dashboard, so the two
+                stay in sync. */}
             <View style={styles.statusRow}>
-              <View
-                style={[
-                  styles.statusDot,
-                  { backgroundColor: isAvailable ? C.success : C.textLight },
-                ]}
-              />
-              <Text style={[styles.statusLabel, { color: isAvailable ? C.success : C.textSecondary }]}>
+              <Text style={styles.statusLabel}>
                 {isAvailable
                   ? (isRTL ? 'متاح لاستلام طلبات' : 'Available for work')
                   : (isRTL ? 'غير متاح حالياً' : 'Off duty')}
               </Text>
-              <View style={{ flex: 1 }} />
-              <Switch
+              <HeroSwitch
                 value={isAvailable}
                 onValueChange={toggleAvailability}
                 disabled={togglingAvailability}
-                trackColor={{ false: C.border, true: C.primarySoft }}
-                thumbColor={isAvailable ? C.primary : C.card}
+                accessibilityLabel={isRTL ? 'متاح لاستلام طلبات' : 'Available for work'}
               />
             </View>
+          </HeroCard>
 
-            {/* Stats row — includes the live rating so the technician can
-                track it at a glance; the full breakdown stays in Ratings &
-                Reviews below. */}
-            <View style={styles.statsRow}>
-              <View style={styles.statItem}>
-                <Text style={styles.statValue}>{stats.completed}</Text>
-                <Text style={styles.statLabel}>{isRTL ? 'مكتملة' : 'Completed'}</Text>
-              </View>
-              <View style={styles.statDivider} />
-              <TouchableOpacity
-                style={styles.statItem}
-                onPress={() => router.push('/(technician)/ratings' as any)}
-                accessibilityRole="button"
-                accessibilityLabel={isRTL ? 'التقييم' : 'Rating'}
-              >
-                <Text style={[styles.statValue, { color: '#F59E0B' }]}>
-                  {stats.rating > 0 ? `★ ${stats.rating.toFixed(1)}` : '★ —'}
-                </Text>
-                <Text style={styles.statLabel}>
-                  {stats.ratingCount > 0
-                    ? (isRTL ? `التقييم (${stats.ratingCount})` : `Rating (${stats.ratingCount})`)
-                    : (isRTL ? 'التقييم' : 'Rating')}
-                </Text>
-              </TouchableOpacity>
-              <View style={styles.statDivider} />
-              <View style={styles.statItem}>
-                <Text style={styles.statValue}>
-                  {stats.years > 0 ? `+${stats.years}` : '—'}
-                </Text>
-                <Text style={styles.statLabel}>{isRTL ? 'سنة' : 'Years'}</Text>
-              </View>
-            </View>
+          <View style={styles.statsRow}>
+            <MiniStat icon="check-circle-outline" color="#10B981" value={String(stats.completed)} label={isRTL ? 'مكتملة' : 'Completed'} />
+            <MiniStat
+              icon="star-outline"
+              color="#F59E0B"
+              value={stats.rating > 0 ? stats.rating.toFixed(1) : '—'}
+              label={isRTL ? 'التقييم' : 'Rating'}
+            />
+            <MiniStat icon="briefcase-outline" color="#3B82F6" value={stats.years > 0 ? `+${stats.years}` : '—'} label={isRTL ? 'سنوات الخبرة' : 'Years'} />
           </View>
 
-          {/* ── Earnings (simple) ───────────────────────────────────
-              Per the latest direction the technician profile no longer
-              surfaces commission percentages, gross/net splits, or
-              withdrawal-request flows. A single quiet card states the
-              earnings total; the underlying earnings page still exists
-              as a read-only history but is reached through the menu, not
-              promoted with financial-admin chrome. */}
-          <SectionLabel
-            icon="cash-multiple"
-            text={isRTL ? 'الأرباح' : 'Earnings'}
-            COLORS={C}
-            isRTL={isRTL}
-            actionLabel={isRTL ? 'السجل' : 'History'}
-            onAction={() => router.push('/(technician)/earnings')}
-          />
-          <TouchableOpacity
-            onPress={() => router.push('/(technician)/earnings')}
-            activeOpacity={0.9}
-            style={styles.earningsCard}
-            accessibilityRole="button"
-          >
-            <View style={{ flex: 1 }}>
-              <Text style={styles.earningsLabel}>
-                {walletView.label}
-              </Text>
-              {loading ? (
-                <ActivityIndicator color="#fff" style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start', marginTop: 6 }} />
-              ) : (
-                <Text style={styles.earningsValue}>
-                  {'\u2066'}<Riyal /> {walletView.amount === null ? '—' : fmt(walletView.amount)}{'\u2069'}
-                </Text>
-              )}
-              <Text style={styles.earningsHint}>
-                {isRTL ? 'اضغط لعرض السجل' : 'Tap to view history'}
-              </Text>
-            </View>
-            <MaterialCommunityIcons name="cash-multiple" size={38} color="rgba(255,255,255,0.35)" />
-          </TouchableOpacity>
+          <ListGroup title={isRTL ? 'شغلي' : 'My work'}>
+            {/* The profile states the total only; the breakdown is on the
+                earnings screen. */}
+            <ListRow
+              icon="wallet-outline"
+              label={isRTL ? 'الأرباح' : 'Earnings'}
+              caption={walletView.label}
+              onPress={() => router.push('/(technician)/earnings')}
+              trailing={
+                loading ? (
+                  <ActivityIndicator color={C.primary} />
+                ) : (
+                  <Text style={styles.earnings}>
+                    {'\u2066'}<Riyal /> {walletView.amount === null ? '—' : fmt(walletView.amount)}{'\u2069'}
+                  </Text>
+                )
+              }
+            />
+            <ListRow
+              icon="clipboard-check-outline"
+              label={isRTL ? 'طلباتي المكتملة' : 'Completed jobs'}
+              onPress={() => router.push('/(technician)/my-orders')}
+            />
+            <ListRow
+              icon="star-outline"
+              label={isRTL ? 'التقييمات والمراجعات' : 'Ratings & reviews'}
+              caption={ratingHint}
+              onPress={() => router.push('/(technician)/ratings' as any)}
+            />
+            <ListRow
+              icon="toggle-switch-outline"
+              label={isRTL ? 'الخدمات المتاحة' : 'Service availability'}
+              onPress={() => router.push('/(technician)/service-availability')}
+            />
+            <ListRow
+              icon="tools"
+              label={isRTL ? 'المهارات والخبرات' : 'Skills & experience'}
+              onPress={() => router.push('/(technician)/skills')}
+            />
+          </ListGroup>
 
-          {/* ── Menu items ────────────────────────────────────────── */}
-          <SectionLabel
-            icon="cog-outline"
-            text={isRTL ? 'الحساب والإعدادات' : 'Account & Settings'}
-            COLORS={C}
-            isRTL={isRTL}
-          />
-          <View style={styles.menuSection}>
-            {/* Quick dark-mode toggle — no need to dig into Settings. */}
-            <View style={styles.menuItem}>
-              <View style={styles.menuItemLeft}>
-                <View style={styles.menuIconContainer}>
-                  <Ionicons name={isDark ? 'moon' : 'sunny-outline'} size={20} color={C.text} />
-                </View>
-                <Text style={styles.menuLabel}>{isRTL ? 'الوضع الداكن' : 'Dark mode'}</Text>
-              </View>
-              <Switch
-                value={isDark}
-                onValueChange={toggleTheme}
-                trackColor={{ false: C.border, true: C.primary }}
-                thumbColor="#fff"
-                accessibilityLabel={isRTL ? 'تبديل الوضع الداكن' : 'Toggle dark mode'}
-              />
-            </View>
-            {MENU_ITEMS.map((item, idx) => (
-              <PressableScale
-                key={item.id}
-                to={0.985}
-                style={
-                  idx === MENU_ITEMS.length - 1
-                    ? [styles.menuItem, { borderBottomWidth: 0 }]
-                    : styles.menuItem
-                }
-                onPress={() => {
-                  if (item.id === 'ratings') router.push('/(technician)/ratings' as any);
-                  else if (item.id === 'availability') router.push('/(technician)/service-availability');
-                  else if (item.id === 'earnings') router.push('/(technician)/earnings');
-                  else if (item.id === 'my-orders') router.push('/(technician)/my-orders');
-                  else if (item.id === 'notifications') router.push('/notifications-settings');
-                  else if (item.id === 'settings') router.push('/settings');
-                  else if (item.id === 'help') router.push('/contact');
-                  else if (item.id === 'skills') router.push('/(technician)/skills');
-                }}
-              >
-                <View style={styles.menuItemLeft}>
-                  <View style={styles.menuIconContainer}>
-                    <Ionicons name={item.icon as any} size={20} color={C.text} />
-                  </View>
-                  <Text style={styles.menuLabel}>{isRTL ? item.labelAr : item.labelEn}</Text>
-                </View>
-                <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
-                  {(item as any).hint ? (
-                    <Text style={{ color: C.textSecondary, fontSize: 12, fontWeight: '700' }}>
-                      {(item as any).hint}
-                    </Text>
-                  ) : null}
-                  <RTLIonicon name="chevron-forward" size={18} color={C.textSecondary} />
-                </View>
-              </PressableScale>
-            ))}
-          </View>
-
-          {/* Switch role — multi-role accounts can hop to the customer or
-              courier side of the same account from the role hub. */}
-          <PressableScale
-            to={0.985}
-            style={[styles.logoutButton, { backgroundColor: C.primarySoft }]}
-            onPress={() => router.replace('/role-selection')}
-          >
-            <MaterialCommunityIcons name="swap-horizontal" size={22} color={C.primary} />
-            <Text style={[styles.logoutText, { color: C.primary }]}>
-              {isRTL ? 'تبديل الدور' : 'Switch role'}
-            </Text>
-          </PressableScale>
-
-          {/* Logout */}
-          <PressableScale to={0.985} style={styles.logoutButton} onPress={handleLogout}>
-            <Ionicons name="log-out-outline" size={22} color={C.error} />
-            <Text style={styles.logoutText}>{isRTL ? 'تسجيل الخروج' : 'Logout'}</Text>
-          </PressableScale>
+          <ListGroup title={isRTL ? 'الحساب والإعدادات' : 'Account & settings'} style={styles.group}>
+            <ListRow
+              icon={isDark ? 'weather-night' : 'white-balance-sunny'}
+              label={isRTL ? 'الوضع الداكن' : 'Dark mode'}
+              trailing={
+                <Switch
+                  value={isDark}
+                  onValueChange={toggleTheme}
+                  style={{ alignSelf: 'center' }}
+                  trackColor={{ false: C.border, true: C.primary }}
+                  thumbColor="#fff"
+                  accessibilityLabel={isRTL ? 'تبديل الوضع الداكن' : 'Toggle dark mode'}
+                />
+              }
+            />
+            <ListRow icon="bell-outline" label={isRTL ? 'الإشعارات' : 'Notifications'} onPress={() => router.push('/notifications-settings')} />
+            <ListRow icon="lifebuoy" label={isRTL ? 'الدعم الفني' : 'Support'} onPress={() => router.push('/contact')} />
+            <ListRow icon="swap-horizontal" label={isRTL ? 'تبديل الدور' : 'Switch role'} onPress={() => router.replace('/role-selection')} />
+            <ListRow icon="logout" label={isRTL ? 'تسجيل الخروج' : 'Sign out'} danger onPress={handleLogout} />
+          </ListGroup>
         </Animated.View>
       </ScrollView>
     </SafeAreaView>
-  );
-}
-
-/* ─────────────────────────────────────────────────────── section label */
-function SectionLabel({
-  icon, text, COLORS, isRTL, hint, actionLabel, onAction,
-}: any) {
-  return (
-    <View
-      style={{
-        flexDirection: isRTL ? 'row-reverse' : 'row',
-        alignItems: 'center',
-        gap: 8,
-        marginTop: 22,
-        marginBottom: 10,
-      }}
-    >
-      <MaterialCommunityIcons name={icon} size={16} color={COLORS.textSecondary} />
-      <Text
-        style={{
-          flex: 1,
-          color: COLORS.textSecondary,
-          fontSize: isRTL ? 13 : 12,
-          fontWeight: '700',
-          textTransform: isRTL ? 'none' : 'uppercase',
-          textAlign: isRTL ? 'right' : 'left',
-        }}
-      >
-        {text}
-      </Text>
-      {hint ? (
-        <View
-          style={{
-            paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999,
-            backgroundColor: COLORS.cardAlt,
-          }}
-        >
-          <Text style={{ color: COLORS.textSecondary, fontSize: 10, fontWeight: '700' }}>
-            {hint}
-          </Text>
-        </View>
-      ) : null}
-      {actionLabel ? (
-        <TouchableOpacity onPress={onAction} hitSlop={8}>
-          <Text style={{ color: COLORS.primary, fontSize: 12, fontWeight: '700' }}>
-            {actionLabel}
-          </Text>
-        </TouchableOpacity>
-      ) : null}
-    </View>
   );
 }
 
@@ -483,102 +317,19 @@ const createStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
     scrollContent: { padding: 16 },
+    hero: { marginBottom: 12 },
+    group: { marginTop: SPACING.lg },
+    identity: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 14 },
+    verifyChip: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', alignSelf: isRTL ? 'flex-end' : 'flex-start', gap: 5, marginTop: 6, paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999, backgroundColor: '#ffffff33' },
+    verifyText: { color: '#fff', fontSize: 12, fontWeight: '600' },
+    earnings: { color: C.primary, fontSize: 16, fontWeight: '700' },
+    avatar: { borderWidth: 3, borderColor: 'rgba(255,255,255,0.3)' },
+    userName: { color: '#fff', fontSize: 20, lineHeight: 30, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
+    userEmail: { color: '#ffffffd9', fontSize: 13, lineHeight: 20, textAlign: isRTL ? 'right' : 'left' },
 
-    /* Identity card */
-    profileCard: {
-      backgroundColor: C.card,
-      borderRadius: BORDER_RADIUS.xxl,
-      padding: 22,
-      alignItems: 'center',
-      borderWidth: 1, borderColor: C.border,
-      ...SHADOWS.small,
-    },
-    avatarContainer: { position: 'relative', marginBottom: 14 },
-    avatar: { borderWidth: 4, borderColor: C.primarySoft },
-    verifiedBadge: {
-      position: 'absolute', bottom: 0,
-      right: isRTL ? undefined : 0, left: isRTL ? 0 : undefined,
-      width: 28, height: 28, borderRadius: 14,
-      backgroundColor: C.primary,
-      justifyContent: 'center', alignItems: 'center',
-      borderWidth: 2, borderColor: C.card,
-    },
-    userName: { fontSize: 22, fontWeight: '700', color: C.text, },
-    userEmail: { fontSize: 13, color: C.textSecondary, marginTop: 3 },
+    statusRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 18, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#ffffff4d' },
+    statusLabel: { color: '#fff', fontSize: 15, fontWeight: '600' },
 
-    statusRow: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center', gap: 8,
-      marginTop: 16, paddingTop: 14,
-      width: '100%',
-      borderTopWidth: 1, borderTopColor: C.border,
-    },
-    statusDot: { width: 8, height: 8, borderRadius: 4 },
-    statusLabel: { fontSize: 13, fontWeight: '700' },
-
-    statsRow: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      marginTop: 14, width: '100%',
-      justifyContent: 'space-around',
-      paddingTop: 14,
-      borderTopWidth: 1, borderTopColor: C.border,
-    },
-    statItem: { alignItems: 'center' },
-    statValue: { fontSize: 20, fontWeight: '700', color: C.primary, },
-    statLabel: { fontSize: 12, color: C.textSecondary, marginTop: 4, fontWeight: '600' },
-    statDivider: { width: 1, height: 30, backgroundColor: C.border },
-
-    /* Earnings */
-    earningsCard: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 12,
-      backgroundColor: C.primary,
-      borderRadius: BORDER_RADIUS.lg,
-      padding: 18,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.18,
-      shadowRadius: 14,
-      elevation: 4,
-    },
-    earningsLabel: { color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '700',
-      textAlign: isRTL ? 'right' : 'left' },
-    earningsValue: { color: '#fff', fontSize: 26, fontWeight: '700', marginTop: 3,
-      textAlign: isRTL ? 'right' : 'left' },
-    earningsHint: { color: 'rgba(255,255,255,0.7)', fontSize: 11, marginTop: 4, fontWeight: '600',
-      textAlign: isRTL ? 'right' : 'left' },
+    statsRow: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 10, marginBottom: SPACING.lg },
     ratingCount: { color: C.textSecondary, fontSize: 12, fontWeight: '700' },
-
-    /* Menu */
-    menuSection: {
-      backgroundColor: C.card,
-      borderRadius: BORDER_RADIUS.md,
-      paddingHorizontal: 6,
-      borderWidth: 1, borderColor: C.border,
-      ...SHADOWS.small,
-    },
-    menuItem: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center', justifyContent: 'space-between',
-      paddingVertical: 14, paddingHorizontal: 10,
-      borderBottomWidth: 1, borderBottomColor: C.border,
-    },
-    menuItemLeft: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 14 },
-    menuIconContainer: {
-      width: 38, height: 38, borderRadius: 11,
-      backgroundColor: C.cardAlt,
-      justifyContent: 'center', alignItems: 'center',
-    },
-    menuLabel: { fontSize: 15, fontWeight: '700', color: C.text },
-
-    logoutButton: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center', justifyContent: 'center', gap: 12,
-      minHeight: 52,
-      backgroundColor: C.errorSoft,
-      borderRadius: BORDER_RADIUS.md,
-      marginTop: 22,
-    },
-    logoutText: { fontSize: 15, fontWeight: '700', color: C.error },
   });

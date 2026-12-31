@@ -249,7 +249,7 @@ export default function TechnicianSkillsScreen() {
               maxLength={2}
               placeholder="5"
               placeholderTextColor={C.textSecondary}
-              style={[styles.input, { maxWidth: 120 }]}
+              style={[styles.input, { width: 120, alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}
             />
 
             {/* Bio */}

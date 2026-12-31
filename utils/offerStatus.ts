@@ -147,7 +147,7 @@ export const customerEstimateDisplay = (
   }
   return {
     label,
-    value: isRTL ? `≈ ${n} ر.س` : `≈ ${n} SAR`,
+    value: isRTL ? `≈ ${n} ريال` : `≈ ${n} SAR`,
     isEstimate: true,
   };
 };

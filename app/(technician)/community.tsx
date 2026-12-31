@@ -955,9 +955,9 @@ const makeStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    tagChipActive: { borderColor: C.primary, backgroundColor: C.primary + '15' },
+    tagChipActive: { borderColor: C.text, backgroundColor: C.text },
     tagChipText: { color: C.textSecondary, fontWeight: '700', fontSize: 13 },
-    tagChipTextActive: { color: C.primary, fontWeight: '700' },
+    tagChipTextActive: { color: C.background },
 
     authorRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 },
     postTagPill: {

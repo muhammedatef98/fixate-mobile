@@ -657,7 +657,6 @@ const makeStyles = (C: any, isRTL: boolean) =>
       gap: 8,
       paddingVertical: 16,
       paddingHorizontal: 16,
-      borderTopWidth: 1,
     },
     lockedBannerText: {
       fontSize: 14,

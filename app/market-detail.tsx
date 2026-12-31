@@ -832,7 +832,7 @@ export default function MarketDetailScreen() {
           </ScrollView>
 
           {/* Comment composer (sticky bottom) */}
-          <View style={[styles.composer, { backgroundColor: COLORS.card, borderTopColor: COLORS.border }]}>
+          <View style={[styles.composer, { backgroundColor: COLORS.background }]}>
             {replyTo && (
               <View style={styles.replyBanner}>
                 <Text style={[styles.replyBannerText, { color: COLORS.textSecondary }]} numberOfLines={1}>
@@ -1405,7 +1405,7 @@ const createStyles = (C: any, isRTL: boolean) =>
 
     section: { marginTop: 22, gap: 6 },
     commentsSection: {
-      borderTopWidth: 1,
+      borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: C.border,
       paddingTop: 18,
     },
@@ -1417,7 +1417,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       flexDirection: isRTL ? 'row-reverse' : 'row',
       gap: 10,
       paddingVertical: 12,
-      borderBottomWidth: 1,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: C.border,
     },
     // Nested-reply thread line (mirrors the community threaded comments).
@@ -1449,7 +1449,6 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingHorizontal: 10,
       paddingTop: 8,
       paddingBottom: Platform.OS === 'ios' ? 18 : 10,
-      borderTopWidth: 1,
     },
     replyBanner: {
       flexDirection: isRTL ? 'row-reverse' : 'row',

@@ -18,6 +18,7 @@ import { SERVICE_CATALOG } from '../../constants/serviceCatalog';
 import * as availabilityService from '../../services/serviceAvailabilityService';
 import type { AvailabilityMap } from '../../services/serviceAvailabilityService';
 import ScreenHeader from '../../components/ui/ScreenHeader';
+import { ListGroup, ListRow } from '../../components/ui/ListGroup';
 
 export default function ServiceAvailabilityScreen() {
   const router = useRouter();
@@ -68,7 +69,7 @@ export default function ServiceAvailabilityScreen() {
           <ActivityIndicator color={C.primary} />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: SPACING.lg, paddingBottom: 60 }}>
+        <ScrollView contentContainerStyle={{ padding: SPACING.md, paddingBottom: 60 }}>
           <Text style={styles.intro}>
             {isRTL
               ? 'فعّل أو أوقف الخدمات حسب توفرك الحالي. الخدمات الموقوفة لن تظهر للعملاء الجدد.'
@@ -84,25 +85,29 @@ export default function ServiceAvailabilityScreen() {
             </Text>
           </View>
 
-          {SERVICE_CATALOG.map((s) => (
-            <View key={s.id} style={styles.row}>
-              <View style={styles.rowIcon}>
-                <MaterialCommunityIcons name={s.icon as any} size={22} color={C.primary} />
-              </View>
-              <Text style={styles.rowLabel}>{isRTL ? s.nameAr : s.nameEn}</Text>
-              {savingId === s.id ? (
-                <ActivityIndicator color={C.primary} size="small" />
-              ) : (
-                <Switch
-                  value={!!map[s.id]}
-                  onValueChange={(v) => toggle(s.id, v)}
-                  trackColor={{ false: C.border, true: C.primary }}
-                  thumbColor="#fff"
-                  style={styles.rowSwitch}
-                />
-              )}
-            </View>
-          ))}
+          <ListGroup>
+            {SERVICE_CATALOG.map((service) => (
+              <ListRow
+                key={service.id}
+                icon={service.icon as keyof typeof MaterialCommunityIcons.glyphMap}
+                label={isRTL ? service.nameAr : service.nameEn}
+                trailing={
+                  savingId === service.id ? (
+                    <ActivityIndicator color={C.primary} size="small" />
+                  ) : (
+                    <Switch
+                      value={!!map[service.id]}
+                      onValueChange={(v) => toggle(service.id, v)}
+                      style={{ alignSelf: 'center' }}
+                      trackColor={{ false: C.border, true: C.primary }}
+                      thumbColor="#fff"
+                      accessibilityLabel={isRTL ? service.nameAr : service.nameEn}
+                    />
+                  )
+                }
+              />
+            ))}
+          </ListGroup>
 
           {pendingBackend && (
             <View style={styles.noteBox}>
@@ -137,27 +142,6 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       marginBottom: 16,
     },
     summaryPillText: { color: C.primary, fontSize: 12, fontWeight: '700' },
-    row: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 14,
-      backgroundColor: C.card,
-      borderRadius: BORDER_RADIUS.md,
-      padding: 16,
-      marginBottom: 10,
-      ...SHADOWS.small,
-    },
-    rowIcon: {
-      width: 40,
-      height: 40,
-      borderRadius: 11,
-      backgroundColor: C.primary + '15',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    // The native switch pins itself to the top of the row otherwise.
-    rowSwitch: { alignSelf: 'center' },
-    rowLabel: { flex: 1, color: C.text, fontSize: 15, fontWeight: '600', textAlign: isRTL ? 'right' : 'left' },
     noteBox: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       gap: 8,

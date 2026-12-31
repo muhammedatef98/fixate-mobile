@@ -4,7 +4,6 @@ import { View, Text, StyleSheet, ScrollView, Dimensions, RefreshControl } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../../constants/theme';
-import { MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import { requests, auth } from '../../lib/supabase-api';
 import { useApp } from '../../contexts/AppContext';
 import { logger } from '../../utils/logger';
@@ -20,6 +19,9 @@ import { getFriendlyError } from '../../utils/errorMessages';
 import { jobNetEarning } from '../../utils/technicianEarnings';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import SegmentedTabs from '../../components/ui/SegmentedTabs';
+import HeroCard from '../../components/ui/HeroCard';
+import { ListGroup, ListRow } from '../../components/ui/ListGroup';
+import EmptyState from '../../components/ui/EmptyState';
 
 const { width } = Dimensions.get('window');
 
@@ -165,52 +167,41 @@ export default function EarningsScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} colors={[COLORS.primary]} />
         }
       >
-        {/* Wallet card — balance + withdraw CTA */}
-        <View style={[localStyles.walletCard, { backgroundColor: COLORS.card, borderColor: COLORS.border }]}>
-          <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <View style={{ alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
-              <Text style={[localStyles.walletLabel, { color: COLORS.textSecondary }]}>
-                {walletView.label}
-              </Text>
-              <Text style={[localStyles.walletAmount, { color: COLORS.primary }]}>
-                {'\u2066'}<Riyal /> {walletView.amount === null ? '—' : walletView.amount.toFixed(2)}{'\u2069'}
-              </Text>
-            </View>
-            <MaterialCommunityIcons name="wallet-outline" size={36} color={COLORS.primary} />
-          </View>
-          {/* Withdrawal / payout request flow removed per product direction —
-              the technician earnings surface is intentionally non-admin-style.
-              Payouts are handled out-of-band by the operations team. */}
-        </View>
-
-        {/* Total Earnings Card */}
-        <View style={[styles.totalCard, { backgroundColor: COLORS.primary }, SHADOWS.large]}>
-          <MaterialCommunityIcons name="cash-multiple" size={48} color="#FFFFFF" />
-          <Text style={styles.totalLabel}>
-            {language === 'ar' ? 'صافي الأرباح' : 'Net Earnings'}
-          </Text>
+        <HeroCard watermark="cash-multiple" style={styles.totalCard}>
+          <Text style={styles.totalLabel}>{isRTL ? 'صافي الأرباح' : 'Net earnings'}</Text>
           <Text style={styles.totalAmount}>
             {'\u2066'}<Riyal /> {earnings.total.toFixed(2)}{'\u2069'}
           </Text>
           <Text style={styles.totalHint}>
-            {language === 'ar' ? 'بعد خصم العمولة وقطع الغيار' : 'After commission and spare parts'}
+            {isRTL ? 'بعد خصم العمولة وقطع الغيار' : 'After commission and spare parts'}
           </Text>
           <View style={styles.totalStats}>
             <View style={styles.totalStatItem}>
+              <Text style={styles.totalStatLabel}>{isRTL ? 'طلبات مكتملة' : 'Completed jobs'}</Text>
               <Text style={styles.totalStatValue}>{earnings.orders}</Text>
-              <Text style={styles.totalStatLabel}>
-                {language === 'ar' ? 'طلب' : 'Orders'}
-              </Text>
             </View>
-            <View style={styles.totalStatDivider} />
             <View style={styles.totalStatItem}>
-              <Text style={styles.totalStatValue}>{earnings.average.toFixed(0)}</Text>
-              <Text style={styles.totalStatLabel}>
-                {language === 'ar' ? 'متوسط' : 'Average'}
+              <Text style={styles.totalStatLabel}>{isRTL ? 'متوسط الربح' : 'Average'}</Text>
+              <Text style={styles.totalStatValue}>
+                {'\u2066'}<Riyal /> {earnings.average.toFixed(0)}{'\u2069'}
               </Text>
             </View>
           </View>
-        </View>
+        </HeroCard>
+
+        {/* Balance held for or owed by the technician. Payouts are handled by
+            the operations team, so there is no withdraw button here. */}
+        <ListGroup style={styles.balance}>
+          <ListRow
+            icon="wallet-outline"
+            label={walletView.label}
+            trailing={
+              <Text style={[styles.balanceValue, { color: COLORS.primary }]}>
+                {'\u2066'}<Riyal /> {walletView.amount === null ? '—' : walletView.amount.toFixed(2)}{'\u2069'}
+              </Text>
+            }
+          />
+        </ListGroup>
 
         {/* Period Tabs */}
         <SegmentedTabs
@@ -220,29 +211,6 @@ export default function EarningsScreen() {
           tabs={PERIOD_TABS.map((tab) => ({ key: tab.id, label: isRTL ? tab.labelAr : tab.labelEn }))}
         />
 
-        {/* Stats Grid */}
-        <View style={styles.statsGrid}>
-          <View style={[styles.statCard, { backgroundColor: COLORS.card }, SHADOWS.small]}>
-            <FontAwesome5 name="shopping-bag" size={24} color="#3B82F6" />
-            <Text style={[styles.statValue, { color: COLORS.text }]}>
-              {earnings.orders}
-            </Text>
-            <Text style={[styles.statLabel, { color: COLORS.textSecondary }]}>
-              {language === 'ar' ? 'طلبات مكتملة' : 'Completed Orders'}
-            </Text>
-          </View>
-          
-          <View style={[styles.statCard, { backgroundColor: COLORS.card }, SHADOWS.small]}>
-            <FontAwesome5 name="chart-line" size={24} color={COLORS.primary} />
-            <Text style={[styles.statValue, { color: COLORS.text }]}>
-              {earnings.average.toFixed(0)}
-            </Text>
-            <Text style={[styles.statLabel, { color: COLORS.textSecondary }]}>
-              {language === 'ar' ? 'متوسط الربح' : 'Average Earning'}
-            </Text>
-          </View>
-        </View>
-
         {/* Earnings History */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: COLORS.text }]}>
@@ -250,12 +218,11 @@ export default function EarningsScreen() {
           </Text>
           
           {orders.length === 0 ? (
-            <View style={[styles.emptyState, { backgroundColor: COLORS.card }, SHADOWS.small]}>
-              <MaterialCommunityIcons name="inbox" size={48} color={COLORS.textSecondary} />
-              <Text style={[styles.emptyStateText, { color: COLORS.textSecondary }]}>
-                {language === 'ar' ? 'لا توجد أرباح في هذه الفترة' : 'No earnings in this period'}
-              </Text>
-            </View>
+            <EmptyState
+              icon="cash-remove"
+              title={isRTL ? 'لا توجد أرباح في هذه الفترة' : 'No earnings in this period'}
+              description={isRTL ? 'أرباحك تظهر هنا بعد إكمال أي طلب' : 'Earnings appear here once you complete a job'}
+            />
           ) : (
             orders.map(renderEarningCard)
           )}
@@ -266,102 +233,24 @@ export default function EarningsScreen() {
 }
 
 const makeLocalStyles = (isRTL: boolean) => StyleSheet.create({
-  walletCard: {
-    margin: SPACING.lg,
-    marginBottom: 0,
-    padding: SPACING.lg,
-    borderRadius: BORDER_RADIUS.lg,
-    borderWidth: 1,
-    gap: 12,
-  },
-  walletLabel: { fontSize: 13, fontWeight: '600' },
-  walletAmount: { fontSize: 28, fontWeight: '700', marginTop: 4 },
 });
 
 const makeStyles = (isRTL: boolean) => StyleSheet.create({
   container: {
     flex: 1,
   },
-  totalCard: {
-    marginHorizontal: SPACING.lg,
-    marginVertical: SPACING.xl,
-    padding: SPACING.xl,
-    borderRadius: BORDER_RADIUS.xl,
-    alignItems: 'center',
-  },
-  totalLabel: {
-    color: '#FFFFFF',
-    fontSize: 14,
-    marginTop: SPACING.md,
-    opacity: 0.9,
-  },
-  totalAmount: {
-    color: '#FFFFFF',
-    fontSize: 36,
-    fontWeight: '700',
-    marginTop: SPACING.xs,
-  },
-  totalHint: {
-    color: '#FFFFFF',
-    fontSize: 13,
-    marginTop: SPACING.xs,
-    opacity: 0.9,
-  },
-  totalStats: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    marginTop: SPACING.xl,
-    gap: SPACING.xl,
-  },
-  totalStatItem: {
-    alignItems: 'center',
-  },
-  totalStatValue: {
-    color: '#FFFFFF',
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  totalStatLabel: {
-    color: '#FFFFFF',
-    fontSize: 12,
-    marginTop: SPACING.xs,
-    opacity: 0.9,
-  },
-  totalStatDivider: {
-    width: 1,
-    backgroundColor: '#FFFFFF',
-    opacity: 0.3,
-  },
-  tabs: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    paddingHorizontal: SPACING.lg,
-    gap: SPACING.sm,
-    marginBottom: SPACING.xl,
-  },
-  statsGrid: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    paddingHorizontal: SPACING.lg,
-    gap: SPACING.md,
-    marginBottom: SPACING.xl,
-  },
-  statCard: {
-    flex: 1,
-    padding: SPACING.lg,
-    borderRadius: BORDER_RADIUS.lg,
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  statValue: {
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  statLabel: {
-    fontSize: 12,
-    textAlign: 'center',
-  },
-  section: {
-    paddingHorizontal: SPACING.lg,
-    marginBottom: SPACING.xl,
-  },
+  totalCard: { margin: SPACING.md },
+  totalLabel: { color: '#ffffffd9', fontSize: 14, textAlign: isRTL ? 'right' : 'left' },
+  totalAmount: { color: '#fff', fontSize: 36, lineHeight: 52, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
+  totalHint: { color: '#ffffffd9', fontSize: 13, textAlign: isRTL ? 'right' : 'left' },
+  totalStats: { flexDirection: isRTL ? 'row-reverse' : 'row', marginTop: 18, paddingTop: 16, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#ffffff4d' },
+  totalStatItem: { flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start', gap: 2 },
+  totalStatValue: { color: '#fff', fontSize: 18, fontWeight: '700' },
+  totalStatLabel: { color: '#ffffffcc', fontSize: 12 },
+  balance: { marginHorizontal: SPACING.md, marginBottom: SPACING.lg },
+  balanceValue: { fontSize: 18, fontWeight: '700' },
+  tabs: { marginHorizontal: SPACING.md, marginBottom: SPACING.lg },
+  section: { paddingHorizontal: SPACING.md, marginBottom: SPACING.xl },
   sectionTitle: {
     textAlign: isRTL ? 'right' : 'left',
     fontSize: 18,
@@ -399,15 +288,5 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   earningAmountText: {
     fontSize: 14,
     fontWeight: '700',
-  },
-  emptyState: {
-    padding: SPACING.xl * 2,
-    borderRadius: BORDER_RADIUS.lg,
-    alignItems: 'center',
-    gap: SPACING.md,
-  },
-  emptyStateText: {
-    fontSize: 14,
-    textAlign: 'center',
   },
 });

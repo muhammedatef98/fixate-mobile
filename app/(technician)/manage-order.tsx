@@ -762,7 +762,7 @@ export default function ManageOrderScreen() {
                 >
                   {myOffer.status === 'rejected'
                     ? (isRTL
-                        ? `رفض العميل عرضك السابق (${Math.round(myOffer.amount)} ر.س) — يمكنك تقديم عرض جديد بسعر مختلف.`
+                        ? `رفض العميل عرضك السابق (${Math.round(myOffer.amount)} ريال) — يمكنك تقديم عرض جديد بسعر مختلف.`
                         : `The customer declined your previous offer (${Math.round(myOffer.amount)} SAR) — you can send a new one at a different price.`)
                     : technicianOfferStateMeta(myOffer.status as OfferStatus)[isRTL ? 'ar' : 'en']}
                 </Text>
@@ -774,7 +774,7 @@ export default function ManageOrderScreen() {
                 <MaterialCommunityIcons name="check-circle-outline" size={18} color={COLORS.primary} />
                 <Text style={{ color: COLORS.text, fontSize: 13, fontWeight: '700', flex: 1, textAlign: isRTL ? 'right' : 'left' }}>
                   {isRTL
-                    ? `عرضك الحالي: ${Math.round(myOffer.amount)} ر.س — يمكنك تعديله أو سحبه.`
+                    ? `عرضك الحالي: ${Math.round(myOffer.amount)} ريال — يمكنك تعديله أو سحبه.`
                     : `Your current offer: ${Math.round(myOffer.amount)} SAR — you can revise or withdraw it.`}
                 </Text>
                 <TouchableOpacity onPress={handleWithdrawOffer} accessibilityRole="button">
@@ -1121,7 +1121,7 @@ export default function ManageOrderScreen() {
                       justifyContent: 'space-between',
                       paddingVertical: 14,
                       paddingHorizontal: 16,
-                      borderTopWidth: 1,
+                      borderTopWidth: StyleSheet.hairlineWidth,
                       borderTopColor: COLORS.border,
                     }}
                   >

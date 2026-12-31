@@ -149,8 +149,8 @@ export default function AdminDiscountCodesScreen() {
               <Text style={styles.cardSub}>
                 {c.discount_type === 'percent'
                   ? `${c.discount_value}% ${isRTL ? 'خصم' : 'off'}`
-                  : `${c.discount_value} SAR ${isRTL ? 'خصم' : 'off'}`}
-                {c.max_discount ? `  •  ${isRTL ? 'حتى' : 'up to'} ${c.max_discount} SAR` : ''}
+                  : isRTL ? `خصم ${c.discount_value} ريال` : `${c.discount_value} SAR off`}
+                {c.max_discount ? isRTL ? `  •  حتى ${c.max_discount} ريال` : `  •  up to ${c.max_discount} SAR` : ''}
               </Text>
               {(c.description_ar || c.description_en) && (
                 <Text style={styles.cardDesc}>
@@ -356,7 +356,7 @@ function DiscountCodeForm({
           </Field>
 
           {discountType === 'percent' && (
-            <Field label={isRTL ? 'الحد الأعلى للخصم (SAR)' : 'Max discount (SAR)'} COLORS={COLORS}>
+            <Field label={isRTL ? 'الحد الأعلى للخصم (ريال)' : 'Max discount (SAR)'} COLORS={COLORS}>
               <TextInput
                 value={maxDiscount}
                 onChangeText={setMaxDiscount}
@@ -368,7 +368,7 @@ function DiscountCodeForm({
             </Field>
           )}
 
-          <Field label={isRTL ? 'الحد الأدنى للطلب (SAR)' : 'Min order total (SAR)'} COLORS={COLORS}>
+          <Field label={isRTL ? 'الحد الأدنى للطلب (ريال)' : 'Min order total (SAR)'} COLORS={COLORS}>
             <TextInput
               value={minOrder}
               onChangeText={setMinOrder}

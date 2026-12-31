@@ -11,30 +11,31 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { usePermissions } from '../hooks/usePermissions';
-import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
+import { getColors, SPACING } from '../constants/theme';
 import { safeBack } from '../utils/navigation';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import { supabase } from '../services/supabaseClient';
 import {
   AdminSectionLabel,
   AdminStatTile,
-  AdminActionCard,
   AdminAttentionBar,
   AdminQuickAction,
   AdminActivityRow,
   AdminEmptyState,
   adminTimeAgo,
-  ADMIN_CARD_SHADOW,
 } from '../components/admin/AdminUI';
 import { formatAppTimeOnly } from '../lib/formatDate';
 import { logger } from '../utils/logger';
 import { Riyal } from '../components/Riyal';
 import { ORDER_STATUS_LABELS_AR, ORDER_STATUS_LABELS_EN } from '../types/order';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import HeaderAction from '../components/ui/HeaderAction';
+import HeroCard from '../components/ui/HeroCard';
+import { ListGroup, ListRow } from '../components/ui/ListGroup';
 
 interface Stats {
   totalUsers: number;
@@ -248,19 +249,7 @@ export default function AdminDashboardScreen() {
   if (!isAdmin) {
     return (
       <SafeAreaView style={s.container}>
-        <View style={s.header}>
-          <AnimatedBackButton
-            onPress={() => safeBack()}
-            color={COLORS.text}
-            backgroundColor={COLORS.surface ?? COLORS.background}
-            size={42}
-            iconSize={22}
-            rtl
-            accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-          />
-          <Text style={[s.title, { color: COLORS.text }]}>{isRTL ? 'الإدارة' : 'Admin'}</Text>
-          <View style={{ width: 32 }} />
-        </View>
+        <ScreenHeader title={isRTL ? 'الإدارة' : 'Admin'} onBack={() => safeBack()} />
         <AdminEmptyState
           variant="error"
           icon="shield-alert-outline"
@@ -300,46 +289,18 @@ export default function AdminDashboardScreen() {
   return (
     <SafeAreaView style={s.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={[s.header, { borderBottomColor: COLORS.border, backgroundColor: COLORS.card }]}>
-        <AnimatedBackButton
-          onPress={() => safeBack('/(customer)')}
-          color={COLORS.text}
-          backgroundColor={COLORS.background}
-          size={42}
-          iconSize={22}
-          rtl
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        />
-        <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 8 }}>
-          <Text style={[s.title, { color: COLORS.text }]}>
-            {isRTL ? 'لوحة الإدارة' : 'Admin Panel'}
-          </Text>
-          {lastRefreshLabel ? (
-            <Text style={{ color: COLORS.textSecondary, fontSize: 11, fontWeight: '600', marginTop: 1 }}>
-              {lastRefreshLabel}
-            </Text>
-          ) : null}
-        </View>
-        <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 6 }}>
-          <TouchableOpacity
+      <ScreenHeader
+        title={isRTL ? 'لوحة الإدارة' : 'Admin panel'}
+        subtitle={lastRefreshLabel ?? undefined}
+        onBack={() => safeBack('/(customer)')}
+        right={
+          <HeaderAction
+            icon="refresh"
             onPress={() => { setRefreshing(true); loadStats(); }}
-            style={[s.headerBtn, { backgroundColor: COLORS.primary + '15' }]}
             accessibilityLabel={isRTL ? 'تحديث' : 'Refresh'}
-          >
-            <Ionicons name="refresh" size={18} color={COLORS.primary} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            onPress={async () => {
-              try { await signOut(); } catch (e) { logger.warn('admin: sign-out failed', e); }
-              router.replace('/role-selection');
-            }}
-            style={[s.headerBtn, { backgroundColor: '#ef444415' }]}
-            accessibilityLabel={isRTL ? 'تسجيل الخروج' : 'Sign out'}
-          >
-            <Ionicons name="log-out-outline" size={18} color="#ef4444" />
-          </TouchableOpacity>
-        </View>
-      </View>
+          />
+        }
+      />
 
       <ScrollView
         contentContainerStyle={{ padding: SPACING.m, paddingBottom: 80 }}
@@ -353,37 +314,27 @@ export default function AdminDashboardScreen() {
         }
       >
         {/* ── Greeting hero — admin identity + key today metrics ──── */}
-        <TouchableOpacity
-          onPress={() => router.push('/admin-reports' as any)}
-          activeOpacity={0.9}
-          style={s.hero}
-        >
-          <View style={[s.heroAccent, { backgroundColor: COLORS.primary }]} />
-          <View style={{ flex: 1 }}>
+        <TouchableOpacity onPress={() => router.push('/admin-reports' as any)} activeOpacity={0.9} accessibilityRole="button">
+          <HeroCard watermark="shield-crown-outline" style={s.hero}>
             <Text style={s.heroEyebrow}>
-              {isRTL ? `أهلاً يا ${greetingName}` : `Welcome, ${greetingName}`}
+              {isRTL ? `أهلاً يا ${greetingName}، إجمالي الإيرادات` : `Hi ${greetingName}, total revenue`}
             </Text>
-            <Text style={s.heroTitle}>
-              {isRTL ? 'مركز التحكم اليومي' : 'Daily control center'}
+            <Text style={s.heroValue}>
+              {'\u2066'}<Riyal /> {loading ? '···' : stats.revenue.toLocaleString('en-US')}{'\u2069'}
             </Text>
-
             <View style={s.heroMetrics}>
               <View style={s.heroMetric}>
-                <Text style={s.heroMetricValue}>{stats.ordersToday}</Text>
-                <Text style={s.heroMetricLabel}>{isRTL ? 'طلبات اليوم' : 'Orders today'}</Text>
-              </View>
-              <View style={[s.heroDivider, { backgroundColor: COLORS.border }]} />
-              <View style={s.heroMetric}>
+                <Text style={s.heroMetricLabel}>{isRTL ? 'إيرادات اليوم' : "Today's revenue"}</Text>
                 <Text style={s.heroMetricValue}>
-                  {stats.revenueToday.toLocaleString('en-US')}
+                  {'\u2066'}<Riyal /> {stats.revenueToday.toLocaleString('en-US')}{'\u2069'}
                 </Text>
-                <Text style={s.heroMetricLabel}>{isRTL ? 'إيرادات اليوم (ر.س)' : "Today's revenue (SAR)"}</Text>
+              </View>
+              <View style={s.heroMetric}>
+                <Text style={s.heroMetricLabel}>{isRTL ? 'طلبات اليوم' : 'Orders today'}</Text>
+                <Text style={s.heroMetricValue}>{stats.ordersToday}</Text>
               </View>
             </View>
-          </View>
-          <View style={s.heroBadge}>
-            <MaterialCommunityIcons name="shield-crown-outline" size={26} color={COLORS.primary} />
-          </View>
+          </HeroCard>
         </TouchableOpacity>
 
         {/* ── Needs attention alert ───────────────────────────────── */}
@@ -494,49 +445,6 @@ export default function AdminDashboardScreen() {
           />
         </View>
 
-        {/* Revenue card — tappable, drills into reports */}
-        <TouchableOpacity
-          onPress={() => router.push('/admin-reports' as any)}
-          activeOpacity={0.9}
-          style={[s.revenueCard, { backgroundColor: COLORS.primary }]}
-        >
-          <View style={{ flex: 1 }}>
-            <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
-              <Text style={s.revenueLabel}>
-                {isRTL ? 'إجمالي الإيرادات' : 'Total revenue'}
-              </Text>
-              <View style={s.revenueChip}>
-                <Text style={s.revenueChipText}>
-                  {isRTL ? 'مكتملة' : 'Completed'}
-                </Text>
-              </View>
-            </View>
-            {loading ? (
-              <ActivityIndicator
-                color="#fff"
-                style={{ alignSelf: isRTL ? 'flex-end' : 'flex-start', marginTop: 6 }}
-              />
-            ) : (
-              <Text style={s.revenueValue}>
-                {'\u2066'}<Text style={{ fontSize: 14 }}>
-                  <Riyal />
-                </Text>{' '}
-                {stats.revenue.toLocaleString('en-US')}{'\u2069'}
-              </Text>
-            )}
-            {stats.revenueToday > 0 && !loading ? (
-              <Text style={s.revenueSub}>
-                {isRTL
-                  ? `+${stats.revenueToday.toLocaleString('en-US')} ر.س اليوم`
-                  : `+${stats.revenueToday.toLocaleString('en-US')} SAR today`}
-              </Text>
-            ) : null}
-          </View>
-          <View style={s.revenueIconWrap}>
-            <MaterialCommunityIcons name="cash-multiple" size={28} color="#fff" />
-          </View>
-        </TouchableOpacity>
-
         {/* ── Recent activity feed (new) ──────────────────────────── */}
         {activity.length > 0 ? (
           <>
@@ -584,157 +492,171 @@ export default function AdminDashboardScreen() {
         ) : null}
 
         {/* ── Operations — every existing action card preserved ──── */}
-        <AdminSectionLabel icon="cog-outline" text={isRTL ? 'العمليات' : 'Operations'} />
-        <AdminActionCard
-          icon="account-check" iconColor="#8b5cf6"
-          title={isRTL ? 'إدارة الفنيين' : 'Technician Management'}
-          subtitle={isRTL ? 'مراجعة الطلبات وتفعيل الفني المتنقل' : 'Review applications, toggle mobile technicians'}
+        <ListGroup title={isRTL ? 'العمليات' : 'Operations'} style={s.group}>
+        <ListRow
+          icon="account-check" color="#8b5cf6"
+          label={isRTL ? 'إدارة الفنيين' : 'Technician Management'}
+          caption={isRTL ? 'مراجعة الطلبات وتفعيل الفني المتنقل' : 'Review applications, toggle mobile technicians'}
           badge={stats.pendingVerifications}
           onPress={() => router.push('/admin-verifications')}
         />
-        <AdminActionCard
-          icon="moped" iconColor="#f97316"
-          title={isRTL ? 'المناديب والتوصيل' : 'Couriers & Dispatch'}
-          subtitle={isRTL ? 'مراجعة تسجيل المناديب ومتابعة مهمات التوصيل' : 'Review courier applications, monitor delivery tasks'}
+        <ListRow
+          icon="moped" color="#f97316"
+          label={isRTL ? 'المناديب والتوصيل' : 'Couriers & Dispatch'}
+          caption={isRTL ? 'مراجعة تسجيل المناديب ومتابعة مهمات التوصيل' : 'Review courier applications, monitor delivery tasks'}
           onPress={() => router.push('/admin-couriers' as any)}
         />
-        <AdminActionCard
-          icon="card-account-details-outline" iconColor="#0EA5A4"
-          title={isRTL ? 'توثيق المستخدمين' : 'User ID Verifications'}
-          subtitle={isRTL ? 'مراجعة طلبات توثيق الهوية / الإقامة' : 'Review Saudi ID / Iqama applications'}
+        <ListRow
+          icon="card-account-details-outline" color="#0EA5A4"
+          label={isRTL ? 'توثيق المستخدمين' : 'User ID Verifications'}
+          caption={isRTL ? 'مراجعة طلبات توثيق الهوية / الإقامة' : 'Review Saudi ID / Iqama applications'}
           onPress={() => router.push('/admin-user-verifications' as any)}
         />
-        <AdminActionCard
-          icon="clipboard-list-outline" iconColor="#3b82f6"
-          title={isRTL ? 'إدارة الطلبات' : 'Orders Management'}
-          subtitle={isRTL ? 'متابعة جميع طلبات الإصلاح وحالاتها' : 'Track all repair orders and their status'}
+        <ListRow
+          icon="clipboard-list-outline" color="#3b82f6"
+          label={isRTL ? 'إدارة الطلبات' : 'Orders Management'}
+          caption={isRTL ? 'متابعة جميع طلبات الإصلاح وحالاتها' : 'Track all repair orders and their status'}
           onPress={() => router.push('/admin-orders')}
         />
-        <AdminActionCard
-          icon="shield-check-outline" iconColor="#8b5cf6"
-          title={isRTL ? 'ضمانات الإصلاح' : 'Repair Warranties'}
-          subtitle={isRTL ? 'متابعة الضمانات السارية والمنتهية لكل إصلاح' : 'Track active & expired warranties per repair'}
+        <ListRow
+          icon="shield-check-outline" color="#8b5cf6"
+          label={isRTL ? 'ضمانات الإصلاح' : 'Repair Warranties'}
+          caption={isRTL ? 'متابعة الضمانات السارية والمنتهية لكل إصلاح' : 'Track active & expired warranties per repair'}
           onPress={() => router.push('/admin-warranties' as any)}
         />
-        <AdminActionCard
-          icon="storefront-outline" iconColor="#f59e0b"
-          title={isRTL ? 'إعلانات السوق' : 'Market Listings'}
-          subtitle={isRTL ? 'الموافقة على الإعلانات المعلّقة أو رفضها' : 'Approve or reject pending listings'}
+        <ListRow
+          icon="storefront-outline" color="#f59e0b"
+          label={isRTL ? 'إعلانات السوق' : 'Market Listings'}
+          caption={isRTL ? 'الموافقة على الإعلانات المعلّقة أو رفضها' : 'Approve or reject pending listings'}
           badge={stats.pendingListings}
           onPress={() => router.push('/admin-market')}
         />
-        <AdminActionCard
-          icon="account-group-outline" iconColor="#10b981"
-          title={isRTL ? 'إدارة المستخدمين' : 'User Management'}
-          subtitle={isRTL ? 'تصفّح وبحث في جميع حسابات المستخدمين' : 'Browse and search all user accounts'}
+        <ListRow
+          icon="account-group-outline" color="#10b981"
+          label={isRTL ? 'إدارة المستخدمين' : 'User Management'}
+          caption={isRTL ? 'تصفّح وبحث في جميع حسابات المستخدمين' : 'Browse and search all user accounts'}
           onPress={() => router.push('/admin-users')}
         />
-        <AdminActionCard
-          icon="chart-box-outline" iconColor="#0ea5a4"
-          title={isRTL ? 'التقارير' : 'Reports'}
-          subtitle={isRTL ? 'الإيرادات، الطلبات، الفنيون، السوق، الخصومات' : 'Revenue, orders, technicians, market, discounts'}
+        <ListRow
+          icon="chart-box-outline" color="#0ea5a4"
+          label={isRTL ? 'التقارير' : 'Reports'}
+          caption={isRTL ? 'الإيرادات، الطلبات، الفنيون، السوق، الخصومات' : 'Revenue, orders, technicians, market, discounts'}
           onPress={() => router.push('/admin-reports' as any)}
         />
-        <AdminActionCard
-          icon="calculator-variant-outline" iconColor="#16a34a"
-          title={isRTL ? 'المحاسبة' : 'Accounting'}
-          subtitle={isRTL ? 'الإيرادات، تكلفة القطع، صافي الربح وأرباح الفنيين' : 'Revenue, parts cost, net profit & technician earnings'}
+        <ListRow
+          icon="calculator-variant-outline" color="#16a34a"
+          label={isRTL ? 'المحاسبة' : 'Accounting'}
+          caption={isRTL ? 'الإيرادات، تكلفة القطع، صافي الربح وأرباح الفنيين' : 'Revenue, parts cost, net profit & technician earnings'}
           onPress={() => router.push('/admin-accounting' as any)}
         />
-        <AdminActionCard
-          icon="star-outline" iconColor="#f59e0b"
-          title={isRTL ? 'التقييمات والتعليقات' : 'Ratings & Reviews'}
-          subtitle={isRTL ? 'متابعة تقييمات العملاء للفنيين' : 'Review customer ratings of technicians'}
+        <ListRow
+          icon="star-outline" color="#f59e0b"
+          label={isRTL ? 'التقييمات والتعليقات' : 'Ratings & Reviews'}
+          caption={isRTL ? 'متابعة تقييمات العملاء للفنيين' : 'Review customer ratings of technicians'}
           onPress={() => router.push('/admin-ratings' as any)}
         />
-        <AdminActionCard
-          icon="truck-outline" iconColor="#0ea5e9"
-          title={isRTL ? 'موردو قطع الغيار' : 'Spare-parts Suppliers'}
-          subtitle={isRTL ? 'إدارة موردي قطع الغيار للفنيين' : 'Manage spare-parts suppliers for technicians'}
+        <ListRow
+          icon="truck-outline" color="#0ea5e9"
+          label={isRTL ? 'موردو قطع الغيار' : 'Spare-parts Suppliers'}
+          caption={isRTL ? 'إدارة موردي قطع الغيار للفنيين' : 'Manage spare-parts suppliers for technicians'}
           onPress={() => router.push('/admin-suppliers' as any)}
         />
-        <AdminActionCard
-          icon="map-marker-radius" iconColor="#06b6d4"
-          title={isRTL ? 'مناطق الخدمة' : 'Service Areas'}
-          subtitle={isRTL ? 'إدارة المناطق، المدن، الأحياء ورسوم التوصيل' : 'Manage regions, cities, neighborhoods & delivery fees'}
+        <ListRow
+          icon="map-marker-radius" color="#06b6d4"
+          label={isRTL ? 'مناطق الخدمة' : 'Service Areas'}
+          caption={isRTL ? 'إدارة المناطق، المدن، الأحياء ورسوم التوصيل' : 'Manage regions, cities, neighborhoods & delivery fees'}
           onPress={() => router.push('/admin-service-areas' as any)}
         />
-        <AdminActionCard
-          icon="tune-variant" iconColor="#f59e0b"
-          title={isRTL ? 'تسعير الإصلاح' : 'Repair Pricing'}
-          subtitle={isRTL ? 'قواعد أسعار الإصلاح لكل جهاز/ماركة/موديل/عطل' : 'Pricing rules per device / brand / model / repair'}
+        <ListRow
+          icon="tune-variant" color="#f59e0b"
+          label={isRTL ? 'تسعير الإصلاح' : 'Repair Pricing'}
+          caption={isRTL ? 'قواعد أسعار الإصلاح لكل جهاز/ماركة/موديل/عطل' : 'Pricing rules per device / brand / model / repair'}
           onPress={() => router.push('/admin-pricing-rules' as any)}
         />
-        <AdminActionCard
-          icon="tag-multiple" iconColor="#8b5cf6"
-          title={isRTL ? 'الإكسسوارات والحماية' : 'Accessories & Protection'}
-          subtitle={isRTL ? 'إدارة أسعار الإضافات في إنشاء الطلب' : 'Manage add-on pricing in request creation'}
+        <ListRow
+          icon="tag-multiple" color="#8b5cf6"
+          label={isRTL ? 'الإكسسوارات والحماية' : 'Accessories & Protection'}
+          caption={isRTL ? 'إدارة أسعار الإضافات في إنشاء الطلب' : 'Manage add-on pricing in request creation'}
           onPress={() => router.push('/admin-pricing-addons' as any)}
         />
-        <AdminActionCard
-          icon="sale" iconColor="#ec4899"
-          title={isRTL ? 'عروض وخصومات' : 'Offers & Discounts'}
-          subtitle={isRTL ? 'إنشاء وإدارة العروض الترويجية للعملاء' : 'Create & manage customer promotions'}
+        <ListRow
+          icon="sale" color="#ec4899"
+          label={isRTL ? 'عروض وخصومات' : 'Offers & Discounts'}
+          caption={isRTL ? 'إنشاء وإدارة العروض الترويجية للعملاء' : 'Create & manage customer promotions'}
           onPress={() => router.push('/admin-offers' as any)}
         />
+        </ListGroup>
 
         {/* ── Communication ───────────────────────────────────────── */}
-        <AdminSectionLabel icon="message-text-outline" text={isRTL ? 'التواصل' : 'Communication'} />
-        <AdminActionCard
-          icon="forum-outline" iconColor="#06b6d4"
-          title={isRTL ? 'صندوق الدعم' : 'Support inbox'}
-          subtitle={isRTL ? 'محادثات الدعم مع العملاء' : 'Support conversations with customers'}
+        <ListGroup title={isRTL ? 'التواصل' : 'Communication'} style={s.group}>
+        <ListRow
+          icon="forum-outline" color="#06b6d4"
+          label={isRTL ? 'صندوق الدعم' : 'Support inbox'}
+          caption={isRTL ? 'محادثات الدعم مع العملاء' : 'Support conversations with customers'}
           badge={stats.unreadThreads}
           onPress={() => router.push('/admin-support')}
         />
-        <AdminActionCard
-          icon="bullhorn-outline" iconColor="#ec4899"
-          title={isRTL ? 'الإشعارات العامة' : 'Broadcasts'}
-          subtitle={isRTL ? 'إرسال إشعار لجميع المستخدمين' : 'Send a notification to all users'}
+        <ListRow
+          icon="bullhorn-outline" color="#ec4899"
+          label={isRTL ? 'الإشعارات العامة' : 'Broadcasts'}
+          caption={isRTL ? 'إرسال إشعار لجميع المستخدمين' : 'Send a notification to all users'}
           onPress={() => router.push('/admin-broadcasts' as any)}
         />
-        <AdminActionCard
-          icon="account-group-outline" iconColor="#6366f1"
-          title={isRTL ? 'مجتمع الفنيين' : 'Technician Community'}
-          subtitle={isRTL ? 'إدارة المنشورات والتعليقات والبلاغات' : 'Manage posts, comments & reports'}
+        <ListRow
+          icon="account-group-outline" color="#6366f1"
+          label={isRTL ? 'مجتمع الفنيين' : 'Technician Community'}
+          caption={isRTL ? 'إدارة المنشورات والتعليقات والبلاغات' : 'Manage posts, comments & reports'}
           onPress={() => router.push('/admin-community' as any)}
         />
+        </ListGroup>
 
         {/* ── Finance ─────────────────────────────────────────────── */}
         {can('billing_management') && (
-          <>
-            <AdminSectionLabel icon="finance" text={isRTL ? 'المالية' : 'Finance'} />
-            <AdminActionCard
-              icon="file-document-outline" iconColor="#0ea5e9"
-              title={isRTL ? 'الفوترة والفواتير' : 'Billing & Invoices'}
-              subtitle={isRTL ? 'عرض الفواتير، المدفوعات، وإعدادات الفوترة' : 'View invoices, payments and billing settings'}
+          <ListGroup title={isRTL ? 'المالية' : 'Finance'} style={s.group}>
+            <ListRow
+              icon="file-document-outline" color="#0ea5e9"
+              label={isRTL ? 'الفوترة والفواتير' : 'Billing & Invoices'}
+              caption={isRTL ? 'عرض الفواتير، المدفوعات، وإعدادات الفوترة' : 'View invoices, payments and billing settings'}
               onPress={() => router.push('/admin-billing' as any)}
             />
-          </>
+          </ListGroup>
         )}
 
         {/* ── Configuration ───────────────────────────────────────── */}
-        <AdminSectionLabel icon="tune-variant" text={isRTL ? 'الإعدادات' : 'Configuration'} />
+        <ListGroup title={isRTL ? 'الإعدادات' : 'Configuration'} style={s.group}>
         {can('staff_management') && (
-          <AdminActionCard
-            icon="account-group-outline" iconColor="#14b8a6"
-            title={isRTL ? 'الفريق والصلاحيات' : 'Admin Team & Roles'}
-            subtitle={isRTL ? 'إدارة الموظفين والأدوار والصلاحيات' : 'Manage staff, roles and permissions'}
+          <ListRow
+            icon="account-group-outline" color="#14b8a6"
+            label={isRTL ? 'الفريق والصلاحيات' : 'Admin Team & Roles'}
+            caption={isRTL ? 'إدارة الموظفين والأدوار والصلاحيات' : 'Manage staff, roles and permissions'}
             onPress={() => router.push('/admin-team' as any)}
           />
         )}
-        <AdminActionCard
-          icon="tune-vertical" iconColor="#6366f1"
-          title={isRTL ? 'إعدادات المنصة' : 'Platform Settings'}
-          subtitle={isRTL ? 'الرسوم، العمولة، وضع الصيانة، الإعلانات' : 'Fees, commission, maintenance mode, announcements'}
+        <ListRow
+          icon="tune-vertical" color="#6366f1"
+          label={isRTL ? 'إعدادات المنصة' : 'Platform Settings'}
+          caption={isRTL ? 'الرسوم، العمولة، وضع الصيانة، الإعلانات' : 'Fees, commission, maintenance mode, announcements'}
           onPress={() => router.push('/admin-platform-settings')}
         />
-        <AdminActionCard
-          icon="ticket-percent-outline" iconColor="#f59e0b"
-          title={isRTL ? 'أكواد الخصم' : 'Discount codes'}
-          subtitle={isRTL ? 'إنشاء وإدارة الأكواد الترويجية' : 'Create and manage promo codes'}
+        <ListRow
+          icon="ticket-percent-outline" color="#f59e0b"
+          label={isRTL ? 'أكواد الخصم' : 'Discount codes'}
+          caption={isRTL ? 'إنشاء وإدارة الأكواد الترويجية' : 'Create and manage promo codes'}
           onPress={() => router.push('/admin-discount-codes')}
         />
+        </ListGroup>
+
+        <ListGroup style={s.group}>
+          <ListRow
+            icon="logout"
+            label={isRTL ? 'تسجيل الخروج' : 'Sign out'}
+            danger
+            onPress={async () => {
+              try { await signOut(); } catch (e) { logger.warn('admin: sign-out failed', e); }
+              router.replace('/role-selection');
+            }}
+          />
+        </ListGroup>
       </ScrollView>
     </SafeAreaView>
   );
@@ -743,74 +665,16 @@ export default function AdminDashboardScreen() {
 const styles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-    },
-    headerBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 12,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
     title: { fontSize: 18, fontWeight: '700', },
 
-    hero: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 14,
-      backgroundColor: C.card,
-      borderRadius: BORDER_RADIUS.lg,
-      padding: 18,
-      marginBottom: 14,
-      borderWidth: 1,
-      borderColor: C.border,
-      overflow: 'hidden',
-      position: 'relative',
-      ...ADMIN_CARD_SHADOW,
-    },
-    heroAccent: {
-      position: 'absolute',
-      top: 0,
-      bottom: 0,
-      [isRTL ? 'right' : 'left']: 0,
-      width: 3,
-    },
-    heroEyebrow: {
-      color: C.primary, fontSize: 11, fontWeight: '700', textTransform: 'uppercase',
-      textAlign: isRTL ? 'right' : 'left',
-    },
-    heroTitle: {
-      color: C.text, fontSize: 20, fontWeight: '700',
-      marginTop: 3,
-      textAlign: isRTL ? 'right' : 'left',
-    },
-    heroMetrics: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 14,
-      marginTop: 12,
-    },
-    heroMetric: { gap: 2 },
-    heroMetricValue: {
-      color: C.text, fontSize: 18, fontWeight: '700',
-      textAlign: isRTL ? 'right' : 'left',
-    },
-    heroMetricLabel: {
-      color: C.textSecondary, fontSize: 11, fontWeight: '700',
-      textAlign: isRTL ? 'right' : 'left',
-    },
-    heroDivider: { width: 1, height: 30 },
-    heroBadge: {
-      width: 52, height: 52, borderRadius: 16,
-      backgroundColor: C.primarySoft,
-      alignItems: 'center', justifyContent: 'center',
-    },
+    group: { marginTop: 24 },
+    hero: { marginBottom: 16 },
+    heroValue: { color: '#fff', fontSize: 34, lineHeight: 50, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
+    heroEyebrow: { color: '#ffffffd9', fontSize: 14, textAlign: isRTL ? 'right' : 'left' },
+    heroMetrics: { flexDirection: isRTL ? 'row-reverse' : 'row', marginTop: 16, paddingTop: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: '#ffffff4d' },
+    heroMetric: { flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start', gap: 2 },
+    heroMetricValue: { color: '#fff', fontSize: 18, fontWeight: '700' },
+    heroMetricLabel: { color: '#ffffffcc', fontSize: 12 },
 
     quickRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -821,44 +685,6 @@ const styles = (C: any, isRTL: boolean) =>
       flexDirection: isRTL ? 'row-reverse' : 'row',
       flexWrap: 'wrap',
       gap: 12,
-    },
-    revenueCard: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      borderRadius: BORDER_RADIUS.md,
-      padding: 18,
-      marginTop: 14,
-      gap: 12,
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 6 },
-      shadowOpacity: 0.18,
-      shadowRadius: 14,
-      elevation: 4,
-    },
-    revenueLabel: {
-      color: 'rgba(255,255,255,0.85)', fontSize: 12, fontWeight: '700',
-      textAlign: isRTL ? 'right' : 'left',
-    },
-    revenueValue: {
-      color: '#fff', fontSize: 24, fontWeight: '700', marginTop: 4,
-      textAlign: isRTL ? 'right' : 'left',
-    },
-    revenueSub: {
-      color: 'rgba(255,255,255,0.78)', fontSize: 12, fontWeight: '700', marginTop: 4,
-      textAlign: isRTL ? 'right' : 'left',
-    },
-    revenueChip: {
-      backgroundColor: 'rgba(255,255,255,0.18)',
-      paddingHorizontal: 8,
-      paddingVertical: 2,
-      borderRadius: 999,
-    },
-    revenueChipText: { color: '#fff', fontSize: 10, fontWeight: '700', },
-    revenueIconWrap: {
-      width: 52, height: 52, borderRadius: 16,
-      backgroundColor: 'rgba(255,255,255,0.18)',
-      alignItems: 'center', justifyContent: 'center',
     },
   });
 

@@ -168,7 +168,7 @@ export default function MarketMessagesScreen() {
           styles.row,
           {
             backgroundColor: rowBg,
-            borderBottomWidth: 1,
+            borderBottomWidth: StyleSheet.hairlineWidth,
             borderBottomColor: COLORS.border,
           },
         ]}

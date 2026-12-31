@@ -266,7 +266,7 @@ export default function MarketNewScreen() {
             />
           </Field>
 
-          <Field label={isRTL ? 'السعر (SAR)' : 'Price (SAR)'} COLORS={COLORS} isRTL={isRTL}>
+          <Field label={isRTL ? 'السعر بالريال' : 'Price in riyals'} COLORS={COLORS} isRTL={isRTL}>
             <TextInput
               value={price}
               onChangeText={setPrice}

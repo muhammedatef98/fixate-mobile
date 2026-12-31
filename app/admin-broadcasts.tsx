@@ -475,7 +475,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       justifyContent: 'space-between',
       alignItems: 'center',
       paddingVertical: 6,
-      borderBottomWidth: 1,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: C.border,
     },
     debugLabel: { color: C.textSecondary, fontSize: 13, fontWeight: '600' },

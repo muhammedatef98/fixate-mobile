@@ -613,7 +613,7 @@ export default function CourierTaskDetailScreen() {
 
       {/* Single next action, always in reach. */}
       {action && (
-        <View style={[styles.footer, { backgroundColor: COLORS.background, borderTopColor: COLORS.border }]}>
+        <View style={[styles.footer, { backgroundColor: COLORS.background }]}>
           <TouchableOpacity
             style={[styles.actionBtn, { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.primary, opacity: updating ? 0.7 : 1 }]}
             onPress={handleAdvance}
@@ -645,7 +645,7 @@ const styles = StyleSheet.create({
     padding: 18,
   },
   moneyCard: { alignItems: 'center', gap: 12, borderRadius: BORDER_RADIUS.lg, padding: 16 },
-  footer: { paddingHorizontal: SPACING.lg, paddingTop: 12, paddingBottom: 8, borderTopWidth: StyleSheet.hairlineWidth },
+  footer: { paddingHorizontal: SPACING.lg, paddingTop: 12, paddingBottom: 8 },
   smallBtn: {
     alignItems: 'center',
     justifyContent: 'center',

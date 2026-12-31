@@ -20,7 +20,6 @@ import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
 import { safeBack } from '../utils/navigation';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import ErrorState from '../components/ErrorState';
 import {
   PLATFORM_SETTINGS_KEYS,
@@ -42,6 +41,7 @@ import {
   PAYMENT_MODE_LABELS,
   PAYMENT_MODE_DESCRIPTIONS,
 } from '../utils/paymentPlan';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 interface FormState {
   inspectionFee: string;
@@ -279,7 +279,7 @@ export default function AdminPlatformSettingsScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-        <Header title={isRTL ? 'إعدادات المنصة' : 'Platform Settings'} isRTL={isRTL} COLORS={COLORS} onBack={() => safeBack('/admin')} />
+        <ScreenHeader title={isRTL ? 'إعدادات المنصة' : 'Platform Settings'} onBack={() => safeBack('/admin')} />
         <View style={styles.centered}>
           <MaterialCommunityIcons name="shield-lock-outline" size={56} color={COLORS.textSecondary} />
           <Text style={styles.deniedTitle}>{isRTL ? 'صلاحية الوصول مرفوضة' : 'Access denied'}</Text>
@@ -294,10 +294,8 @@ export default function AdminPlatformSettingsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <Header
+      <ScreenHeader
         title={isRTL ? 'إعدادات المنصة' : 'Platform Settings'}
-        isRTL={isRTL}
-        COLORS={COLORS}
         onBack={() => safeBack('/admin')}
         right={
           <TouchableOpacity
@@ -400,7 +398,7 @@ export default function AdminPlatformSettingsScreen() {
                   <FieldNumber
                     label={form.paymentDepositType === 'percent'
                       ? (isRTL ? 'نسبة العربون (%)' : 'Deposit percent (%)')
-                      : (isRTL ? 'قيمة العربون (ر.س)' : 'Deposit amount (SAR)')}
+                      : (isRTL ? 'قيمة العربون (ريال)' : 'Deposit amount (SAR)')}
                     hint={isRTL
                       ? 'يُدفع فور قبول العرض، والباقي بعد الإصلاح.'
                       : 'Paid right after accepting the offer; the rest after the repair.'}
@@ -451,7 +449,7 @@ export default function AdminPlatformSettingsScreen() {
               />
               {form.commitmentEnabled && (
                 <FieldNumber
-                  label={isRTL ? 'قيمة مبلغ التأكيد (ر.س)' : 'Confirmation amount (SAR)'}
+                  label={isRTL ? 'قيمة مبلغ التأكيد (ريال)' : 'Confirmation amount (SAR)'}
                   hint={isRTL ? 'يُخصم من الفاتورة النهائية بعد الإصلاح.' : 'Deducted from the final invoice after the repair.'}
                   value={form.commitmentFee}
                   onChangeText={(v) => set({ commitmentFee: v })}
@@ -481,7 +479,7 @@ export default function AdminPlatformSettingsScreen() {
               />
               {form.inspectionEnabled && (
                 <FieldNumber
-                  label={isRTL ? 'قيمة رسوم الفحص (ر.س)' : 'Inspection fee (SAR)'}
+                  label={isRTL ? 'قيمة رسوم الفحص (ريال)' : 'Inspection fee (SAR)'}
                   hint={isRTL
                     ? 'رسوم فحص اختيارية تُطبَّق حسب سياسة المنصة.'
                     : 'Optional inspection fee applied per platform policy.'}
@@ -506,7 +504,7 @@ export default function AdminPlatformSettingsScreen() {
               isRTL={isRTL}
             >
               <FieldNumber
-                label={isRTL ? 'رسوم الإرجاع (ر.س)' : 'Return fee (SAR)'}
+                label={isRTL ? 'رسوم الإرجاع (ريال)' : 'Return fee (SAR)'}
                 hint={isRTL
                   ? 'تُضاف لرسوم الفحص عند إرجاع جهاز تم استلامه.'
                   : 'Added to the inspection fee when a picked-up device is returned.'}
@@ -747,7 +745,7 @@ export default function AdminPlatformSettingsScreen() {
                 COLORS={COLORS} isRTL={isRTL}
               />
               <FieldNumber
-                label={isRTL ? 'قيمة النقطة (ر.س)' : 'Value per point (SAR)'}
+                label={isRTL ? 'قيمة النقطة (ريال)' : 'Value per point (SAR)'}
                 value={form.loyaltyRedeemRate}
                 onChangeText={(v) => set({ loyaltyRedeemRate: v })}
                 error={errors.loyaltyRedeemRate}
@@ -983,46 +981,6 @@ function SwitchRow({
   );
 }
 
-function Header({
-  title,
-  isRTL,
-  COLORS,
-  onBack,
-  right,
-}: {
-  title: string;
-  isRTL: boolean;
-  COLORS: any;
-  onBack: () => void;
-  right?: React.ReactNode;
-}) {
-  return (
-    <View
-      style={{
-        flexDirection: isRTL ? 'row-reverse' : 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: SPACING.lg,
-        paddingVertical: SPACING.md,
-        backgroundColor: COLORS.card,
-        borderBottomWidth: 1,
-        borderBottomColor: COLORS.border,
-      }}
-    >
-      <AnimatedBackButton
-        onPress={onBack}
-        color={COLORS.text}
-        backgroundColor={COLORS.background}
-        size={42}
-        iconSize={22}
-        rtl
-      />
-      <Text style={{ fontSize: 18, fontWeight: '700', color: COLORS.text }}>{title}</Text>
-      <View style={{ width: 32, alignItems: 'flex-end' }}>{right}</View>
-    </View>
-  );
-}
-
 function FieldNumber({
   label, hint, value, onChangeText, error, COLORS, isRTL,
 }: {
@@ -1134,7 +1092,7 @@ const createStyles = (COLORS: any, isRTL: boolean) =>
       paddingHorizontal: 14,
       paddingBottom: 16,
       paddingTop: 2,
-      borderTopWidth: 1,
+      borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: COLORS.border,
     },
     label: { color: COLORS.text, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
@@ -1151,8 +1109,6 @@ const createStyles = (COLORS: any, isRTL: boolean) =>
       bottom: 0, left: 0, right: 0,
       padding: SPACING.lg,
       backgroundColor: COLORS.background,
-      borderTopWidth: 1,
-      borderTopColor: COLORS.border,
     },
     saveBtn: {
       flexDirection: isRTL ? 'row-reverse' : 'row',

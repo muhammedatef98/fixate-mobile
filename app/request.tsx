@@ -1375,7 +1375,7 @@ export default function RequestScreen() {
               {appliedDiscount && (
                 <View style={{ marginTop: 8, padding: 10, backgroundColor: COLORS.lightGreen, borderRadius: 10 }}>
                   <Text style={{ color: COLORS.primary, fontWeight: '700' }}>
-                    {appliedDiscount.code.code} — {isRTL ? 'وفّرت' : 'You save'} {appliedDiscount.amount} SAR
+                    {appliedDiscount.code.code} — {isRTL ? `وفّرت ${appliedDiscount.amount} ريال` : `You save ${appliedDiscount.amount} SAR`}
                   </Text>
                 </View>
               )}
@@ -1984,7 +1984,7 @@ const createStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.c
   placeSearchError: { fontSize: 13, color: COLORS.error, marginBottom: 10, textAlign: isRTL ? 'right' : 'left' },
   placeResultsCard: { backgroundColor: COLORS.card, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border, marginBottom: 10, overflow: 'hidden' },
   placeResultRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 11 },
-  placeResultDivider: { borderTopWidth: 1, borderTopColor: COLORS.border },
+  placeResultDivider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: COLORS.border },
   placeResultName: { fontSize: 14, fontWeight: '600', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
   placeResultAddress: { fontSize: 12, color: COLORS.gray, marginTop: 1, textAlign: isRTL ? 'right' : 'left' },
   map: { flex: 1 },
@@ -2010,7 +2010,7 @@ const createStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.c
   deliveryCard: { backgroundColor: COLORS.card, borderRadius: 14, padding: 16, marginTop: 12, ...SHADOWS.small },
   deliveryHeader: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 },
   deliveryTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text },
-  deliveryFeeRow: { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: COLORS.border },
+  deliveryFeeRow: { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, paddingTop: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: COLORS.border },
   summaryCard: { backgroundColor: COLORS.card, borderRadius: 14, padding: 16, marginTop: 12, ...SHADOWS.small },
   summaryTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text, marginBottom: 12, textAlign: isRTL ? 'right' : 'left' },
   summaryRow: { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', paddingVertical: 6, gap: 12 },

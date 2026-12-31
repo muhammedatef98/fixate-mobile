@@ -859,7 +859,7 @@ export default function MarketScreen() {
               placeholder={isRTL ? 'كل المدن' : 'All cities'}
             />
 
-            <Text style={styles.sheetLabel}>{isRTL ? 'السعر (ر.س)' : 'Price (SAR)'}</Text>
+            <Text style={styles.sheetLabel}>{isRTL ? 'السعر (ريال)' : 'Price (SAR)'}</Text>
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8 }}>
               <TextInput
                 value={minPrice}

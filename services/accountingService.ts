@@ -324,7 +324,7 @@ export const exportAccountingCsv = async (
   isRTL: boolean,
   commissionRate = 0
 ): Promise<void> => {
-  const sar = isRTL ? 'ر.س' : 'SAR';
+  const sar = isRTL ? 'ريال' : 'SAR';
   // Commission is the platform's % of SERVICE revenue only; delivery is added
   // on top (platform keeps 100% of delivery). Technician share is the rest.
   const platformCommission = (data.totalRevenue * commissionRate) / 100;

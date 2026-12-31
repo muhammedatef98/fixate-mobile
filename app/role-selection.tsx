@@ -443,7 +443,7 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
     alignItems: isRTL ? 'flex-end' : 'flex-start',
   },
   roleTitle: {
-    fontSize: 17,
+    fontSize: 18,
     fontWeight: '700',
     color: COLORS.text,
     marginBottom: 2,

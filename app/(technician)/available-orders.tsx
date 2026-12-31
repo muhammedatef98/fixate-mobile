@@ -388,16 +388,14 @@ export default function AvailableOrdersScreen() {
           key={category.id}
           style={[
             styles.categoryChip,
-            categoryFilter === category.id && {
-              backgroundColor: category.color,
-            },
+            categoryFilter === category.id && styles.categoryChipActive,
           ]}
           onPress={() => setCategoryFilter(category.id)}
         >
           <MaterialCommunityIcons
             name={category.icon as any}
             size={18}
-            color={categoryFilter === category.id ? '#FFF' : COLORS.textSecondary}
+            color={categoryFilter === category.id ? COLORS.background : COLORS.textSecondary}
           />
           <Text
             style={[
@@ -512,7 +510,7 @@ export default function AvailableOrdersScreen() {
             >
               {myOffer.status === 'rejected'
                 ? (language === 'ar'
-                    ? `رفض العميل عرضك السابق (${Math.round(myOffer.amount)} ر.س)`
+                    ? `رفض العميل عرضك السابق (${Math.round(myOffer.amount)} ريال)`
                     : `The customer declined your previous offer (${Math.round(myOffer.amount)} SAR)`)
                 : technicianOfferStateMeta(myOffer.status as OfferStatus)[language === 'ar' ? 'ar' : 'en']}
             </Text>
@@ -561,7 +559,7 @@ export default function AvailableOrdersScreen() {
             />
             <Text style={styles.acceptButtonText}>
               {myOffer?.status === 'pending'
-                ? language === 'ar' ? `عرضك: ${Math.round(myOffer.amount)} ر.س` : `Your offer: ${Math.round(myOffer.amount)}`
+                ? language === 'ar' ? `عرضك: ${Math.round(myOffer.amount)} ريال` : `Your offer: ${Math.round(myOffer.amount)}`
                 : myOffer?.status === 'rejected' || myOffer?.status === 'withdrawn'
                   ? language === 'ar' ? 'قدّم عرضاً جديداً' : 'Send a new offer'
                   : language === 'ar' ? 'قدّم عرض سعر' : 'Submit offer'}
@@ -783,14 +781,17 @@ const makeStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.cre
     paddingVertical: SPACING.sm,
     borderRadius: 22,
     gap: SPACING.xs,
-    backgroundColor: COLORS.cardAlt,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.card,
   },
+  categoryChipActive: { borderColor: COLORS.text, backgroundColor: COLORS.text },
   categoryText: {
     fontSize: 14,
     color: COLORS.textSecondary,
   },
   categoryTextActive: {
-    color: '#FFF',
+    color: COLORS.background,
     fontWeight: '600',
   },
   content: {

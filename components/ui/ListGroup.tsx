@@ -44,11 +44,13 @@ interface ListRowProps {
   /** Icon colour; brand green by default. */
   color?: string;
   danger?: boolean;
+  /** Items waiting behind this row; hidden when 0. */
+  badge?: number;
   /** Replaces the default chevron. */
   trailing?: React.ReactNode;
 }
 
-export function ListRow({ icon, label, caption, onPress, color, danger = false, trailing }: ListRowProps) {
+export function ListRow({ icon, label, caption, onPress, color, danger = false, badge = 0, trailing }: ListRowProps) {
   const { language, isDark } = useApp();
   const COLORS = getColors(isDark);
   const isRTL = language === 'ar';
@@ -69,6 +71,11 @@ export function ListRow({ icon, label, caption, onPress, color, danger = false, 
           </Text>
         )}
       </View>
+      {badge > 0 && (
+        <View style={[styles.badge, { backgroundColor: COLORS.error }]}>
+          <Text style={styles.badgeText}>{badge > 99 ? '99+' : badge}</Text>
+        </View>
+      )}
       {trailing ??
         (!!onPress && !danger && (
           <MaterialCommunityIcons
@@ -97,6 +104,8 @@ const styles = StyleSheet.create({
   row: { alignItems: 'center', gap: 14, minHeight: 60, paddingVertical: 10 },
   icon: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
   text: { flex: 1 },
+  badge: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  badgeText: { color: '#fff', fontSize: 12, fontWeight: '700' },
   label: { fontSize: 15, lineHeight: 24, fontWeight: '600' },
   caption: { fontSize: 13, lineHeight: 20 },
 });

@@ -728,7 +728,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       paddingBottom: 8,
       marginBottom: 6,
-      borderBottomWidth: 1,
+      borderBottomWidth: StyleSheet.hairlineWidth,
     },
     disclaimer: {
       flexDirection: isRTL ? 'row-reverse' : 'row',

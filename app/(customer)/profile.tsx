@@ -19,7 +19,6 @@ import BottomNav from '../../components/BottomNav';
 import { useLoyalty } from '../../contexts/LoyaltyContext';
 import { auth } from '../../lib/supabase-api';
 import { supabase } from '../../services/supabaseClient';
-import { getCurrentIsRTL } from '../../utils/applyFont';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../../constants/theme';
 import Avatar from '../../components/Avatar';
 import { formatAppDateOnly } from '../../lib/formatDate';
@@ -32,6 +31,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import Riyal from '../../components/Riyal';
 import HeroCard from '../../components/ui/HeroCard';
 import { ListGroup, ListRow } from '../../components/ui/ListGroup';
+import MiniStat from '../../components/ui/MiniStat';
 
 interface MenuRow {
   id: string;
@@ -259,7 +259,7 @@ export default function ProfileScreen() {
                 <View style={styles.heroContactRow}>
                   <Ionicons name="call-outline" size={18} color="#ffffffcc" />
                   <Text style={styles.heroContactText} numberOfLines={1}>
-                    {displayPhone}
+                    {`\u2066${displayPhone}\u2069`}
                   </Text>
                 </View>
               )}
@@ -282,29 +282,23 @@ export default function ProfileScreen() {
           {/* Stat tiles — three independent cards instead of one fused row
               so each metric reads as its own glanceable card. */}
           <View style={styles.statsGrid}>
-            <StatCard
-              icon="receipt-outline"
+            <MiniStat
+              icon="clipboard-text-outline"
               color="#3b82f6"
               label={isRTL ? 'الطلبات' : 'Orders'}
               value={stats.total}
-              COLORS={COLORS}
-              SHADOWS={SHADOWS}
             />
-            <StatCard
-              icon="checkmark-done-circle-outline"
+            <MiniStat
+              icon="check-circle-outline"
               color="#10b981"
               label={isRTL ? 'مكتملة' : 'Completed'}
               value={stats.completed}
-              COLORS={COLORS}
-              SHADOWS={SHADOWS}
             />
-            <StatCard
-              icon="cash-outline"
+            <MiniStat
+              icon="cash"
               color="#f59e0b"
               label={isRTL ? 'الإنفاق' : 'Spent'}
               value={<>{'\u2066'}<Riyal /> {spentLabel}{'\u2069'}</>}
-              COLORS={COLORS}
-              SHADOWS={SHADOWS}
             />
           </View>
 
@@ -349,52 +343,6 @@ export default function ProfileScreen() {
 
       <BottomNav />
     </SafeAreaView>
-  );
-}
-
-interface StatCardProps {
-  icon: keyof typeof Ionicons.glyphMap;
-  color: string;
-  label: string;
-  value: React.ReactNode;
-  COLORS: ReturnType<typeof getColors>;
-  SHADOWS: ReturnType<typeof getShadows>;
-}
-
-function StatCard({ icon, color, label, value, COLORS, SHADOWS }: StatCardProps) {
-  return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: COLORS.card,
-        borderRadius: BORDER_RADIUS.md,
-        padding: 12,
-        gap: 8,
-        alignItems: getCurrentIsRTL() ? 'flex-end' : 'flex-start',
-        borderWidth: 1,
-        borderColor: COLORS.border,
-        ...SHADOWS.small,
-      }}
-    >
-      <View
-        style={{
-          width: 32,
-          height: 32,
-          borderRadius: 10,
-          backgroundColor: color + '18',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Ionicons name={icon} size={17} color={color} />
-      </View>
-      <Text style={{ color: COLORS.text, fontSize: 18, fontWeight: '700', }}>
-        {value}
-      </Text>
-      <Text style={{ color: COLORS.textSecondary, fontSize: 11, fontWeight: '700' }}>
-        {label}
-      </Text>
-    </View>
   );
 }
 

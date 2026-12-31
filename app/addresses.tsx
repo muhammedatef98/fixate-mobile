@@ -719,7 +719,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       gap: SPACING.lg,
       marginTop: SPACING.md,
       paddingTop: SPACING.sm,
-      borderTopWidth: 1,
+      borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: C.border,
     },
     actionLink: { color: C.primary, fontWeight: '600' },
