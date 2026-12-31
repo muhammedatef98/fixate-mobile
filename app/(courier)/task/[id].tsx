@@ -25,7 +25,6 @@ import {
   localizeTaskNotes,
   subscribeToOrderDeliveryTasks,
   type DeliveryTask,
-  type DeliveryTaskStatus,
 } from '../../../services/courierService';
 import OsmMap from '../../../components/OsmMap';
 import LiveTrackingMap from '../../../components/LiveTrackingMap';
@@ -40,11 +39,14 @@ import { useAuth } from '../../../contexts/AuthContext';
 import { getFriendlyError } from '../../../utils/errorMessages';
 import { logger } from '../../../utils/logger';
 import { fmtSAR } from '../../../utils/orderMoney';
+import { Riyal, formatAmount } from '../../../components/Riyal';
+import { formatAppDate } from '../../../lib/formatDate';
+import CourierHero from '../../../components/courier/CourierHero';
+import RouteTimeline from '../../../components/courier/RouteTimeline';
+import TaskSteps from '../../../components/courier/TaskSteps';
 import GearLoader from '../../../components/GearLoader';
 import ErrorState from '../../../components/ErrorState';
-import { confirmStatusChange } from '../../../utils/confirmStatusChange';
-
-const STEPS: DeliveryTaskStatus[] = ['accepted', 'picked_up', 'delivered', 'completed'];
+import { confirmDeliveryStep } from '../../../utils/confirmStatusChange';
 
 interface Stop {
   kind: 'pickup' | 'dropoff';
@@ -166,8 +168,8 @@ export default function CourierTaskDetailScreen() {
         setCashDue(due);
         if (due > 0) {
           if (!(await confirmCashCollected(due))) return;
-        } else if (!(await confirmStatusChange(actionLabel, isRTL))) return;
-      } else if (!(await confirmStatusChange(actionLabel, isRTL))) return;
+        } else if (!(await confirmDeliveryStep(actionLabel, isRTL))) return;
+      } else if (!(await confirmDeliveryStep(actionLabel, isRTL))) return;
       const updated = await advanceDeliveryTask(task.id, action.next);
       setTask(updated);
       if (action.next === 'delivered') setCashDue(0);
@@ -227,7 +229,6 @@ export default function CourierTaskDetailScreen() {
 
   const action = nextDeliveryAction(task.status, task.task_type);
   const isPickupLeg = task.task_type === 'pickup';
-  const currentStepIndex = STEPS.indexOf(task.status);
   const chatOpen = isCourierChatOpen(task.status);
 
   const pickupStop: Stop = {
@@ -295,27 +296,20 @@ export default function CourierTaskDetailScreen() {
         }
       >
         {/* Progress */}
-        <View style={[styles.card, { backgroundColor: COLORS.card, borderColor: COLORS.border }, SHADOWS.small]}>
-          <Text style={{ color: COLORS.textSecondary, fontSize: 12, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' }}>
+        <CourierHero watermark={isPickupLeg ? 'package-up' : 'package-down'} muted={task.status === 'cancelled'}>
+          <Text style={{ color: '#ffffffe6', fontSize: 12, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' }}>
             {isRTL ? 'الحالة الحالية' : 'Current status'}
           </Text>
-          <Text style={{ color: COLORS.text, fontSize: 17, fontWeight: '800', marginTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
+          <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800', marginTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
             {deliveryLegLabel(task.task_type, task.status)[isRTL ? 'ar' : 'en']}
           </Text>
+          {!!task.completed_at && (
+            <Text style={{ color: '#ffffffe6', fontSize: 12, marginTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
+              {formatAppDate(task.completed_at, isRTL)}
+            </Text>
+          )}
           {task.status !== 'cancelled' && (
-            <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 6, marginTop: 14 }}>
-              {STEPS.map((s, i) => (
-                <View
-                  key={s}
-                  style={{
-                    flex: 1,
-                    height: 6,
-                    borderRadius: 3,
-                    backgroundColor: currentStepIndex >= i ? COLORS.primary : COLORS.border,
-                  }}
-                />
-              ))}
-            </View>
+            <TaskSteps status={task.status} />
           )}
           {/* Handshake status — each hand-over needs the counterparty's
               confirmation; show the courier exactly what's still pending. */}
@@ -343,7 +337,7 @@ export default function CourierTaskDetailScreen() {
               });
             }
             return (
-              <View style={{ marginTop: 12, gap: 6 }}>
+              <View style={{ marginTop: 16, gap: 8 }}>
                 {rows.map((r) => (
                   <View
                     key={r.text}
@@ -352,11 +346,11 @@ export default function CourierTaskDetailScreen() {
                     <MaterialCommunityIcons
                       name={r.done ? 'check-circle' : 'clock-outline'}
                       size={16}
-                      color={r.done ? '#10B981' : COLORS.textSecondary}
+                      color="#fff"
                     />
                     <Text
                       style={{
-                        color: r.done ? COLORS.text : COLORS.textSecondary,
+                        color: '#fff',
                         fontSize: 12.5,
                         fontWeight: '700',
                         textAlign: isRTL ? 'right' : 'left',
@@ -370,27 +364,30 @@ export default function CourierTaskDetailScreen() {
               </View>
             );
           })()}
-          {!isDone && cashDue > 0 && (
-            <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, marginTop: 12 }}>
-              <MaterialCommunityIcons name="cash-multiple" size={18} color={COLORS.primary} />
-              <Text style={{ flex: 1, color: COLORS.text, fontSize: 14, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' }}>
-                {isRTL
-                  ? `حصّل من العميل نقداً: ${fmtSAR(cashDue, isRTL)}`
-                  : `Collect cash from customer: ${fmtSAR(cashDue, isRTL)}`}
-              </Text>
-            </View>
-          )}
-          {task.courier_fee != null && Number(task.courier_fee) > 0 && (
-            <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, marginTop: 12 }}>
-              <MaterialCommunityIcons name="cash" size={16} color={COLORS.primary} />
-              <Text style={{ color: COLORS.text, fontSize: 13, fontWeight: '700' }}>
-                {isRTL
-                  ? `أجرة التوصيل: ${Number(task.courier_fee)} ر.س`
-                  : `Delivery fee: ${Number(task.courier_fee)} SAR`}
-              </Text>
-            </View>
-          )}
-        </View>
+        </CourierHero>
+
+        {!isDone && cashDue > 0 && (
+          <View style={[styles.moneyCard, { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.warningSoft }]}>
+            <MaterialCommunityIcons name="cash-multiple" size={24} color={COLORS.warning} />
+            <Text style={{ flex: 1, color: COLORS.text, fontSize: 14, fontWeight: '600', textAlign: isRTL ? 'right' : 'left' }}>
+              {isRTL ? 'حصّل من العميل نقداً' : 'Collect cash from customer'}
+            </Text>
+            <Text style={{ color: COLORS.text, fontSize: 18, fontWeight: '700', writingDirection: isRTL ? 'rtl' : 'ltr' }}>
+              {formatAmount(cashDue, Number.isInteger(cashDue) ? 0 : 2)} <Riyal bold />
+            </Text>
+          </View>
+        )}
+        {Number(task.courier_fee ?? 0) > 0 && (
+          <View style={[styles.moneyCard, { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.primarySoft }]}>
+            <MaterialCommunityIcons name="cash" size={24} color={COLORS.primary} />
+            <Text style={{ flex: 1, color: COLORS.text, fontSize: 14, fontWeight: '600', textAlign: isRTL ? 'right' : 'left' }}>
+              {isRTL ? 'أجرة التوصيل' : 'Delivery fee'}
+            </Text>
+            <Text style={{ color: COLORS.primary, fontSize: 18, fontWeight: '700', writingDirection: isRTL ? 'rtl' : 'ltr' }}>
+              {formatAmount(task.courier_fee)} <Riyal bold />
+            </Text>
+          </View>
+        )}
 
         {/* Current-stage stop — emphasized, with the stage's actions. */}
         {!isDone && (
@@ -404,11 +401,13 @@ export default function CourierTaskDetailScreen() {
               <Text style={{ flex: 1, color: COLORS.text, fontWeight: '800', fontSize: 15, textAlign: isRTL ? 'right' : 'left' }}>
                 {currentStop.label}
               </Text>
-              <View style={{ backgroundColor: COLORS.primary + '18', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>
-                <Text style={{ color: COLORS.primary, fontSize: 11, fontWeight: '800' }}>
-                  {isRTL ? 'وجهتك الآن' : 'Your stop now'}
-                </Text>
-              </View>
+              {task.status !== 'delivered' && (
+                <View style={{ backgroundColor: COLORS.primary + '18', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>
+                  <Text style={{ color: COLORS.primary, fontSize: 11, fontWeight: '800' }}>
+                    {isRTL ? 'وجهتك الآن' : 'Your stop now'}
+                  </Text>
+                </View>
+              )}
             </View>
             {!!currentStop.name && (
               <Text style={{ color: COLORS.text, fontSize: 14, fontWeight: '700', marginTop: 10, textAlign: isRTL ? 'right' : 'left' }}>
@@ -427,7 +426,7 @@ export default function CourierTaskDetailScreen() {
               const navLng = targetIsTechnician ? (techLoc?.longitude ?? currentStop.lng) : currentStop.lng;
               const canNavigate = navLat != null || !!currentStop.address;
               return (
-                <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 10, marginTop: 14, flexWrap: 'wrap' }}>
+                <View style={{ gap: 10, marginTop: 14 }}>
                   {canNavigate ? (
                     <TouchableOpacity
                       style={[styles.smallBtn, { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.primary, borderColor: COLORS.primary }]}
@@ -458,9 +457,10 @@ export default function CourierTaskDetailScreen() {
                       </Text>
                     </View>
                   )}
+                  <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 10 }}>
                   {!!currentStop.phone && (
                     <TouchableOpacity
-                      style={[styles.smallBtn, { flexDirection: isRTL ? 'row-reverse' : 'row', borderColor: COLORS.primary }]}
+                      style={[styles.smallBtn, { flex: 1, flexDirection: isRTL ? 'row-reverse' : 'row', borderColor: COLORS.primary }]}
                       onPress={() => void Linking.openURL(`tel:${currentStop.phone}`)}
                       accessibilityRole="button"
                     >
@@ -472,7 +472,7 @@ export default function CourierTaskDetailScreen() {
                   )}
                   {chatOpen && (
                     <TouchableOpacity
-                      style={[styles.smallBtn, { flexDirection: isRTL ? 'row-reverse' : 'row', borderColor: COLORS.primary }]}
+                      style={[styles.smallBtn, { flex: 1, flexDirection: isRTL ? 'row-reverse' : 'row', borderColor: COLORS.primary }]}
                       onPress={() =>
                         router.push({
                           pathname: '/courier-chat/[taskId]',
@@ -492,6 +492,7 @@ export default function CourierTaskDetailScreen() {
                       </Text>
                     </TouchableOpacity>
                   )}
+                  </View>
                 </View>
               );
             })()}
@@ -589,16 +590,7 @@ export default function CourierTaskDetailScreen() {
         {/* Completed: show both stops read-only. */}
         {isDone && (
           <View style={[styles.card, { backgroundColor: COLORS.card, borderColor: COLORS.border }]}>
-            {[pickupStop, dropoffStop].map((stop) => (
-              <View key={stop.kind} style={{ marginBottom: 10 }}>
-                <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 14, textAlign: isRTL ? 'right' : 'left' }}>
-                  {stop.label}
-                </Text>
-                <Text style={{ color: COLORS.textSecondary, fontSize: 13, marginTop: 2, textAlign: isRTL ? 'right' : 'left' }}>
-                  {[stop.name, stop.address].filter(Boolean).join(' — ') || (isRTL ? '—' : '—')}
-                </Text>
-              </View>
-            ))}
+            <RouteTimeline from={pickupStop} to={dropoffStop} accent={isPickupLeg ? COLORS.primary : COLORS.purple} />
           </View>
         )}
 
@@ -613,27 +605,6 @@ export default function CourierTaskDetailScreen() {
           </View>
         )}
 
-        {/* Single next action */}
-        {action && (
-          <TouchableOpacity
-            style={[styles.actionBtn, { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.primary, opacity: updating ? 0.7 : 1 }]}
-            onPress={handleAdvance}
-            disabled={updating}
-            accessibilityRole="button"
-          >
-            {updating ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <>
-                <MaterialCommunityIcons name={isRTL ? 'arrow-left-circle-outline' : 'arrow-right-circle-outline'} size={20} color="#fff" />
-                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>
-                  {isRTL ? action.ar : action.en}
-                </Text>
-              </>
-            )}
-          </TouchableOpacity>
-        )}
-
         {/* Delivered — the courier's part is done; the receiving party's
             confirmation (customer/technician) closes the task automatically. */}
         {task.status === 'delivered' && (
@@ -646,16 +617,30 @@ export default function CourierTaskDetailScreen() {
             </Text>
           </View>
         )}
-
-        {task.status === 'completed' && (
-          <View style={{ alignItems: 'center', paddingVertical: 12 }}>
-            <MaterialCommunityIcons name="check-decagram" size={40} color={COLORS.primary} />
-            <Text style={{ color: COLORS.textSecondary, fontSize: 14, marginTop: 6 }}>
-              {isRTL ? 'مهمة مكتملة' : 'Task completed'}
-            </Text>
-          </View>
-        )}
       </ScrollView>
+
+      {/* Single next action, always in reach. */}
+      {action && (
+        <View style={[styles.footer, { backgroundColor: COLORS.background, borderTopColor: COLORS.border }]}>
+          <TouchableOpacity
+            style={[styles.actionBtn, { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.primary, opacity: updating ? 0.7 : 1 }]}
+            onPress={handleAdvance}
+            disabled={updating}
+            accessibilityRole="button"
+          >
+            {updating ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <>
+                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>
+                  {isRTL ? action.ar : action.en}
+                </Text>
+                <MaterialCommunityIcons name={isRTL ? 'arrow-left' : 'arrow-right'} size={20} color="#fff" />
+              </>
+            )}
+          </TouchableOpacity>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -670,18 +655,20 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   card: {
-    borderRadius: BORDER_RADIUS.lg,
+    borderRadius: BORDER_RADIUS.xl,
     borderWidth: 1,
-    padding: SPACING.lg,
+    padding: 18,
   },
+  moneyCard: { alignItems: 'center', gap: 12, borderRadius: BORDER_RADIUS.lg, padding: 16 },
+  footer: { paddingHorizontal: SPACING.lg, paddingTop: 12, paddingBottom: 8, borderTopWidth: StyleSheet.hairlineWidth },
   smallBtn: {
-    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     gap: 6,
     borderWidth: 1,
-    borderRadius: BORDER_RADIUS.sm,
+    borderRadius: BORDER_RADIUS.md,
     paddingHorizontal: 14,
-    paddingVertical: 8,
+    minHeight: 46,
   },
   actionBtn: {
     flexDirection: 'row',
@@ -689,7 +676,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     height: 54,
-    borderRadius: BORDER_RADIUS.md,
-    marginTop: SPACING.sm,
+    borderRadius: BORDER_RADIUS.lg,
   },
 });

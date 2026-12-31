@@ -68,5 +68,14 @@ export const getFriendlyError = (error: unknown, language: 'ar' | 'en' = 'ar'): 
     return language === 'ar' ? 'البيانات المرجعية غير موجودة' : 'Referenced record not found';
   }
 
+  // Anything else that reads like database internals (a Postgres/PostgREST code,
+  // or a bare identifier such as task_not_found) means nothing to a user.
+  const isDatabaseCode = /^([0-9A-Z]{5}|PGRST\d+)$/.test(code) && code !== 'P0001';
+  if (isDatabaseCode || /^[a-z0-9]+(_[a-z0-9]+)+$/.test(message)) {
+    return language === 'ar'
+      ? 'حدث خطأ غير متوقع. حاول مرة أخرى.'
+      : 'Something went wrong. Please try again.';
+  }
+
   return error.message || (language === 'ar' ? 'حدث خطأ' : 'An error occurred');
 };

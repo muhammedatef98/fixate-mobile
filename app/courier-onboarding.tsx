@@ -303,7 +303,9 @@ export default function CourierOnboardingScreen() {
           <RTLIonicon name="chevron-back" size={24} color={COLORS.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: COLORS.text }]}>
-          {isRTL ? 'تسجيل مندوب توصيل' : 'Courier registration'}
+          {isApproved
+            ? isRTL ? 'تعديل بيانات العمل' : 'Edit work details'
+            : isRTL ? 'تسجيل مندوب توصيل' : 'Courier registration'}
         </Text>
         <View style={{ width: 24 }} />
       </View>
@@ -312,9 +314,13 @@ export default function CourierOnboardingScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <ScrollView contentContainerStyle={{ padding: SPACING.lg, gap: SPACING.lg }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: SPACING.lg, gap: SPACING.lg }}>
           <Text style={{ color: COLORS.textSecondary, fontSize: 14, lineHeight: 22, textAlign: isRTL ? 'right' : 'left' }}>
-            {isRTL
+            {isApproved
+              ? isRTL
+                ? 'أي تعديل يعيد حسابك للمراجعة، ولن تتمكن من استلام المهمات حتى يوافق الفريق.'
+                : "Any change sends your account back to review, and you can't take tasks until the team approves."
+              : isRTL
               ? 'مهمتك كمندوب: استلام الأجهزة من العملاء وتوصيلها للفنيين، ثم إعادتها بعد الإصلاح. أكمل بياناتك ليراجعها الفريق.'
               : 'As a courier you pick devices up from customers, deliver them to technicians, and return them after repair. Complete your details for review.'}
           </Text>
@@ -347,7 +353,7 @@ export default function CourierOnboardingScreen() {
             <View style={[styles.inputWrap, { backgroundColor: COLORS.card, borderColor: COLORS.border, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
               <MaterialCommunityIcons name="phone-outline" size={20} color={COLORS.textSecondary} />
               <TextInput
-                style={[styles.input, { color: COLORS.text }]}
+                style={[styles.input, { color: COLORS.text, writingDirection: 'ltr' }]}
                 placeholder="05XXXXXXXX"
                 placeholderTextColor={COLORS.textSecondary}
                 value={phone}

@@ -5,9 +5,10 @@ import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { getColors, SPACING } from '../../constants/theme';
+import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../../constants/theme';
 import { getMyDeliveryTasks, subscribeToMyDeliveryTasks, type DeliveryTask } from '../../services/courierService';
 import DeliveryTaskCard from '../../components/courier/DeliveryTaskCard';
+import { Riyal, formatAmount } from '../../components/Riyal';
 import NotificationBell from '../../components/NotificationBell';
 import { COURIER_NAV_HEIGHT } from '../../components/BottomNavCourier';
 import { SkeletonOrderCard } from '../../components/SkeletonLoader';
@@ -23,6 +24,7 @@ export default function CourierMyTasksScreen() {
   const { language, isDark } = useApp();
   const { user } = useAuth();
   const COLORS = getColors(isDark);
+  const SHADOWS = getShadows(isDark);
   const isRTL = language === 'ar';
 
   const [mine, setMine] = useState<DeliveryTask[]>([]);
@@ -110,6 +112,7 @@ export default function CourierMyTasksScreen() {
         <ScrollView
           contentContainerStyle={{
             padding: SPACING.lg,
+            paddingTop: SPACING.sm,
             paddingBottom: COURIER_NAV_HEIGHT + SPACING.lg,
             gap: SPACING.md,
           }}
@@ -118,8 +121,8 @@ export default function CourierMyTasksScreen() {
           }
         >
           {errorMessage && (
-            <View style={[styles.errorBanner, { backgroundColor: COLORS.error + '15', borderColor: COLORS.error + '40' }]}>
-              <Text style={{ color: COLORS.text, fontSize: 13, flex: 1 }}>{errorMessage}</Text>
+            <View style={[styles.errorBanner, { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.error + '15', borderColor: COLORS.error + '40' }]}>
+              <Text style={{ color: COLORS.text, fontSize: 13, flex: 1, textAlign: isRTL ? 'right' : 'left' }}>{errorMessage}</Text>
               <TouchableOpacity onPress={() => void load()} accessibilityRole="button">
                 <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 13 }}>
                   {isRTL ? 'إعادة المحاولة' : 'Retry'}
@@ -129,33 +132,34 @@ export default function CourierMyTasksScreen() {
           )}
 
           {mine.length > 0 && (
-            <View style={[styles.statsRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-              <View style={[styles.statCard, { backgroundColor: COLORS.card, borderColor: COLORS.border }]}>
-                <Text style={{ color: COLORS.primary, fontSize: 20, fontWeight: '900' }}>{activeMine.length}</Text>
-                <Text style={{ color: COLORS.textSecondary, fontSize: 11.5, fontWeight: '700' }}>
-                  {isRTL ? 'نشطة' : 'Active'}
-                </Text>
-              </View>
-              <View style={[styles.statCard, { backgroundColor: COLORS.card, borderColor: COLORS.border }]}>
-                <Text style={{ color: COLORS.text, fontSize: 20, fontWeight: '900' }}>{completedCount}</Text>
-                <Text style={{ color: COLORS.textSecondary, fontSize: 11.5, fontWeight: '700' }}>
-                  {isRTL ? 'مكتملة' : 'Completed'}
-                </Text>
-              </View>
-              {earnedFees > 0 && (
-                <View style={[styles.statCard, { backgroundColor: COLORS.card, borderColor: COLORS.border }]}>
-                  <Text style={{ color: '#10B981', fontSize: 20, fontWeight: '900' }}>
-                    {earnedFees.toLocaleString('en-US')}
-                  </Text>
-                  <Text style={{ color: COLORS.textSecondary, fontSize: 11.5, fontWeight: '700' }}>
-                    {isRTL ? 'أجور (ر.س)' : 'Fees (SAR)'}
-                  </Text>
-                </View>
-              )}
+            <View
+              style={[
+                styles.statsCard,
+                { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.card, borderColor: COLORS.border },
+                SHADOWS.small,
+              ]}
+            >
+              {[
+                { key: 'active', icon: 'progress-clock', color: COLORS.info, value: activeMine.length, label: isRTL ? 'نشطة' : 'Active' },
+                { key: 'done', icon: 'check-circle-outline', color: COLORS.primary, value: completedCount, label: isRTL ? 'مكتملة' : 'Completed' },
+                { key: 'fees', icon: 'cash', color: COLORS.orange, value: earnedFees, label: isRTL ? 'أجور' : 'Fees' },
+              ].map((s, i) => (
+                <React.Fragment key={s.key}>
+                  {i > 0 && <View style={[styles.statDivider, { backgroundColor: COLORS.border }]} />}
+                  <View style={styles.stat}>
+                    <MaterialCommunityIcons name={s.icon as any} size={20} color={s.color} />
+                    <Text style={{ color: COLORS.text, fontSize: 21, fontWeight: '700', writingDirection: isRTL ? 'rtl' : 'ltr' }} numberOfLines={1} adjustsFontSizeToFit>
+                      {formatAmount(s.value)}
+                      {s.key === 'fees' && <> <Riyal bold size={15} /></>}
+                    </Text>
+                    <Text style={{ color: COLORS.textSecondary, fontSize: 12 }}>{s.label}</Text>
+                  </View>
+                </React.Fragment>
+              ))}
             </View>
           )}
 
-          {activeMine.length === 0 && doneMine.length === 0 ? (
+          {errorMessage && mine.length === 0 ? null : mine.length === 0 ? (
             <View style={styles.empty}>
               <MaterialCommunityIcons name="clipboard-text-outline" size={64} color={COLORS.textSecondary} />
               <Text style={{ color: COLORS.textSecondary, fontSize: 15, textAlign: 'center', marginTop: 12 }}>
@@ -179,8 +183,8 @@ export default function CourierMyTasksScreen() {
                 <Text
                   style={{
                     color: COLORS.text,
-                    fontSize: 13,
-                    fontWeight: '800',
+                    fontSize: 17,
+                    fontWeight: '700',
                     textAlign: isRTL ? 'right' : 'left',
                   }}
                 >
@@ -200,8 +204,8 @@ export default function CourierMyTasksScreen() {
               {doneMine.length > 0 && (
                 <Text
                   style={{
-                    color: COLORS.textSecondary,
-                    fontSize: 13,
+                    color: COLORS.text,
+                    fontSize: 17,
                     fontWeight: '700',
                     marginTop: 8,
                     textAlign: isRTL ? 'right' : 'left',
@@ -237,18 +241,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
   empty: { alignItems: 'center', paddingVertical: 60, gap: 4 },
-  statsRow: {
-    flexDirection: 'row',
-    gap: 10,
-  },
-  statCard: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: 14,
-    paddingVertical: 12,
-    alignItems: 'center',
-    gap: 2,
-  },
+  statsCard: { alignItems: 'center', borderWidth: 1, borderRadius: BORDER_RADIUS.xl, paddingVertical: 16 },
+  stat: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 6 },
+  statDivider: { width: StyleSheet.hairlineWidth, height: 44 },
   browseBtn: {
     marginTop: 16,
     paddingHorizontal: 22,
