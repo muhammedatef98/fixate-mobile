@@ -28,6 +28,7 @@ import {
 import { getFriendlyError } from '../../utils/errorMessages';
 import { logger } from '../../utils/logger';
 import ScreenHeader from '../../components/ui/ScreenHeader';
+import { specialtyLabel } from '../../utils/specialtyLabel';
 
 /**
  * Skills & Experience — the approved technician's own editor for
@@ -213,7 +214,7 @@ export default function TechnicianSkillsScreen() {
             <View style={styles.chipsWrap}>
               {specialties.map((s) => (
                 <View key={s} style={[styles.chip, { backgroundColor: C.primary + '14', borderColor: C.primary + '40' }]}>
-                  <Text style={[styles.chipText, { color: C.primary }]}>{s}</Text>
+                  <Text style={[styles.chipText, { color: C.primary }]}>{specialtyLabel(s, isRTL)}</Text>
                   <TouchableOpacity onPress={() => removeSpecialty(s)} accessibilityLabel={isRTL ? 'إزالة' : 'Remove'}>
                     <Ionicons name="close-circle" size={16} color={C.primary} />
                   </TouchableOpacity>

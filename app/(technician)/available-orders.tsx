@@ -772,7 +772,7 @@ const makeStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.cre
     maxHeight: 60,
   },
   categoryContent: {
-    paddingHorizontal: SPACING.lg,
+    paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
   },
   categoryChip: {
@@ -797,10 +797,10 @@ const makeStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.cre
   },
   content: {
     flex: 1,
-    padding: SPACING.lg,
+    padding: SPACING.md,
   },
   orderCard: {
-    padding: SPACING.lg,
+    padding: SPACING.md,
     marginBottom: SPACING.md,
   },
   orderHeader: {

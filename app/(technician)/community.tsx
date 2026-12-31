@@ -49,6 +49,7 @@ import {
 import NotificationBell from '../../components/NotificationBell';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { specialtyLabel } from '../../utils/specialtyLabel';
 
 // Feed ordering for the post list.
 type FeedSort = 'latest' | 'top';
@@ -469,7 +470,7 @@ export default function CommunityScreen() {
               ) : null}
             </View>
             <Text style={styles.authorMeta} numberOfLines={1}>
-              {[item.author_specialty, timeAgo(item.created_at, isRTL)].filter(Boolean).join(' · ')}
+              {[item.author_specialty?.split('، ').map((x) => specialtyLabel(x, isRTL)).join('، '), timeAgo(item.created_at, isRTL)].filter(Boolean).join(' · ')}
             </Text>
           </View>
           <TouchableOpacity

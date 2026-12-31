@@ -145,7 +145,7 @@ export default function EarningsScreen() {
       <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
         {header}
         {loading ? (
-          <View style={{ padding: SPACING.lg }}>
+          <View style={{ padding: SPACING.md }}>
             <SkeletonOrderCard />
             <SkeletonOrderCard />
             <SkeletonOrderCard />
@@ -259,7 +259,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     marginBottom: SPACING.md,
   },
   earningCard: {
-    padding: SPACING.lg,
+    padding: SPACING.md,
     borderRadius: BORDER_RADIUS.lg,
     marginBottom: SPACING.md,
   },

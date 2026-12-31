@@ -5,7 +5,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
   SafeAreaView,
   StatusBar,
   Dimensions,
@@ -14,8 +13,7 @@ import {
   Alert,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
-import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../../constants/theme';
+import { getColors, getShadows, SPACING } from '../../constants/theme';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import * as orderService from '../../services/orderService';
@@ -27,7 +25,6 @@ import {
 import { supabase } from '../../services/supabaseClient';
 import { logger } from '../../utils/logger';
 import NotificationBell from '../../components/NotificationBell';
-import { formatAppDate } from '../../lib/formatDate';
 import { AdminFilterChips, type AdminFilterChip } from '../../components/admin/AdminUI';
 import ErrorState from '../../components/ErrorState';
 import { getFriendlyError } from '../../utils/errorMessages';
@@ -35,7 +32,6 @@ import { SkeletonOrderCard } from '../../components/SkeletonLoader';
 import { Riyal } from '../../components/Riyal';
 import { getPlatformSettings } from '../../services/platformSettingsService';
 import { jobNetEarning } from '../../utils/technicianEarnings';
-import { getOrderStatusColor } from '../../types/order';
 import { TECH_NAV_HEIGHT } from '../../components/BottomNavTech';
 import { EmptyState } from '../../components/ui/EmptyState';
 import HeroCard from '../../components/ui/HeroCard';
@@ -43,7 +39,7 @@ import HeroSwitch from '../../components/ui/HeroSwitch';
 import { ListGroup, ListRow } from '../../components/ui/ListGroup';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import SegmentedTabs from '../../components/ui/SegmentedTabs';
-import { deviceName } from '../../utils/deviceName';
+import TechOrderCard from '../../components/technician/TechOrderCard';
 
 const { width } = Dimensions.get('window');
 
@@ -258,10 +254,6 @@ export default function TechnicianHomeScreen() {
     return 'Good evening';
   }, [isRTL]);
 
-  // Format dates with Gregorian even on Arabic locale so technicians never
-  // see Hijri on their home cards.
-  const fmtOrderTime = (iso?: string): string => formatAppDate(iso, isRTL);
-
   // Orders posted within the last 30 minutes are flagged as "NEW" — gives
   // the technician an obvious nudge to grab a fresh job before peers.
   const FRESH_MS = 30 * 60 * 1000;
@@ -271,116 +263,15 @@ export default function TechnicianHomeScreen() {
     return Number.isFinite(t) && (Date.now() - t) < FRESH_MS;
   };
 
-  // Shared ORDER_STATUS_META — keeps status colors identical to the customer
-  // list/detail screens.
-  const getStatusColor = getOrderStatusColor;
-
-  const getStatusText = (status: string) => {
-    const statusTexts: { [key: string]: { ar: string; en: string } } = {
-      pending: { ar: 'متاح للعروض', en: 'Open for offers' },
-      accepted: { ar: 'مقبول', en: 'Accepted' },
-      picking_up: { ar: 'جاري الاستلام', en: 'Picking Up' },
-      diagnosing: { ar: 'جاري الفحص', en: 'Diagnosing' },
-      quoted: { ar: 'بانتظار موافقة العميل', en: 'Awaiting Approval' },
-      repairing: { ar: 'جاري الإصلاح', en: 'Repairing' },
-      delivering: { ar: 'جاري التوصيل', en: 'Delivering' },
-      completed: { ar: 'مكتمل', en: 'Completed' },
-      cancelled: { ar: 'ملغي', en: 'Cancelled' },
-      rejected: { ar: 'مرفوض', en: 'Rejected' },
-    };
-    return isRTL ? statusTexts[status]?.ar : statusTexts[status]?.en;
-  };
-
   const renderOrderCard = (order: orderService.Order, isAvailable: boolean = false) => (
-    <TouchableOpacity
+    // The technician reviews the full request and sends an offer from inside it.
+    <TechOrderCard
       key={order.id}
-      style={[styles.orderCard, SHADOWS.neuFlat]}
-      // Always open the full details screen — the technician reviews every
-      // request detail there and submits their price offer from inside it.
+      order={order}
+      isNew={isAvailable && isFreshOrder(order.created_at)}
+      actionLabel={isAvailable ? (isRTL ? 'عرض التفاصيل وتقديم عرض' : 'View details & submit offer') : undefined}
       onPress={() => router.push(`/(technician)/manage-order?id=${order.id}`)}
-      activeOpacity={0.7}
-    >
-      <View style={styles.orderHeader}>
-        <View style={styles.orderHeaderLeft}>
-          <View style={styles.deviceTile}>
-          <MaterialCommunityIcons 
-            name={order.device_brand?.toLowerCase().includes('apple') ? 'apple' : 
-                  order.device_brand?.toLowerCase().includes('samsung') ? 'android' : 
-                  'cellphone'} 
-            size={24}
-            color={COLORS.primary}
-          />
-          </View>
-          <View style={styles.orderInfo}>
-            <Text style={[styles.orderTitle, { color: COLORS.text }]}>
-              {deviceName(order.device_brand, order.device_model)}
-            </Text>
-            <Text style={[styles.orderSubtitle, { color: COLORS.textSecondary }]} numberOfLines={2}>
-              {order.issue_description || (isRTL ? 'لا يوجد وصف' : 'No description')}
-            </Text>
-          </View>
-        </View>
-        <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 }}>
-          {isAvailable && isFreshOrder(order.created_at) && (
-            <View style={styles.newBadge}>
-              <View style={styles.newDot} />
-              <Text style={styles.newBadgeText}>{isRTL ? 'جديد' : 'NEW'}</Text>
-            </View>
-          )}
-          <View style={[styles.statusBadge, { backgroundColor: `${getStatusColor(order.status)}20` }]}>
-            <Text style={[styles.statusText, { color: getStatusColor(order.status) }]}>
-              {getStatusText(order.status)}
-            </Text>
-          </View>
-        </View>
-      </View>
-
-      <View style={styles.orderDetails}>
-        {order.address && (
-          <View style={styles.detailRow}>
-            <Ionicons name="location-outline" size={16} color={COLORS.textSecondary} />
-            <Text style={[styles.detailText, { color: COLORS.textSecondary }]} numberOfLines={1}>
-              {order.address}
-            </Text>
-          </View>
-        )}
-        
-        <View style={styles.detailRow}>
-          <Ionicons name="time-outline" size={16} color={COLORS.textSecondary} />
-          <Text style={[styles.detailText, { color: COLORS.textSecondary }]}>
-            {fmtOrderTime(order.created_at)}
-          </Text>
-        </View>
-
-        {order.service_type && (
-          <View style={styles.detailRow}>
-            <MaterialCommunityIcons 
-              name={order.service_type === 'mobile' ? 'account-wrench' : 'truck-delivery'} 
-              size={16} 
-              color={COLORS.textSecondary} 
-            />
-            <Text style={[styles.detailText, { color: COLORS.textSecondary }]}>
-              {order.service_type === 'mobile' 
-                ? (isRTL ? 'فني متنقل' : 'Mobile Service')
-                : (isRTL ? 'استلام وتوصيل' : 'Pickup & Delivery')}
-            </Text>
-          </View>
-        )}
-      </View>
-
-      {isAvailable && (
-        <TouchableOpacity
-          style={[styles.acceptButton, { backgroundColor: COLORS.primary }]}
-          onPress={() => router.push(`/(technician)/manage-order?id=${order.id}`)}
-          activeOpacity={0.8}
-        >
-          <Ionicons name="document-text-outline" size={20} color="#fff" />
-          <Text style={styles.acceptButtonText}>
-            {isRTL ? 'عرض التفاصيل وتقديم عرض' : 'View details & submit offer'}
-          </Text>
-        </TouchableOpacity>
-      )}
-    </TouchableOpacity>
+    />
   );
 
   const renderEmptyState = () => {
@@ -439,8 +330,8 @@ export default function TechnicianHomeScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={COLORS.background} />
       
-<ScreenHeader
-        title={userProfile?.name || (isRTL ? 'فني معتمد' : 'Certified Tech')}
+      <ScreenHeader
+        title={userProfile?.name?.trim().split(/\s+/).slice(0, 2).join(' ') || (isRTL ? 'فني معتمد' : 'Certified Tech')}
         subtitle={greeting}
         right={<NotificationBell />}
       />
@@ -544,26 +435,6 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  newBadge: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-    borderRadius: 999,
-    backgroundColor: '#10B981',
-  },
-  newDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: '#fff',
-  },
-  newBadgeText: {
-    color: '#fff',
-    fontSize: 10,
-    fontWeight: '700',
-  },
   content: {
     flex: 1,
   },
@@ -590,79 +461,4 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
   heroStatLabel: { color: '#ffffffd9', fontSize: 12, lineHeight: 18 },
   // The chips row carries its own side padding; cancel the scroll view's.
   chips: { marginHorizontal: -SPACING.md, marginVertical: -SPACING.sm },
-  deviceTile: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: COLORS.primarySoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  orderCard: {
-    backgroundColor: COLORS.card,
-    borderRadius: BORDER_RADIUS.xl,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-    padding: SPACING.md,
-  },
-  orderHeader: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    marginBottom: SPACING.sm,
-  },
-  orderHeaderLeft: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    flex: 1,
-  },
-  orderInfo: {
-    flex: 1,
-    alignItems: isRTL ? 'flex-end' : 'flex-start',
-  },
-  orderTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    marginBottom: 4,
-  },
-  orderSubtitle: {
-    fontSize: 13,
-  },
-  statusBadge: {
-    paddingHorizontal: SPACING.sm,
-    paddingVertical: 4,
-    borderRadius: BORDER_RADIUS.full,
-  },
-  statusText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  orderDetails: {
-    gap: SPACING.xs,
-    marginBottom: SPACING.sm,
-  },
-  detailRow: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-  },
-  detailText: {
-    fontSize: 13,
-    flex: 1,
-  },
-  acceptButton: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.xs,
-    minHeight: 48,
-    borderRadius: BORDER_RADIUS.md,
-    marginTop: SPACING.xs,
-  },
-  acceptButtonText: {
-    color: '#fff',
-    fontSize: 15,
-    fontWeight: '600',
-  },
 });

@@ -195,7 +195,7 @@ export default function TechnicianProfile() {
             <View style={styles.identity}>
               <Avatar name={userProfile?.name} uri={userProfile?.avatar_url} size={68} style={styles.avatar} />
               <View style={{ flex: 1 }}>
-                <Text style={styles.userName} numberOfLines={1}>
+                <Text style={styles.userName} numberOfLines={2}>
                   {userProfile?.name || (isRTL ? 'فني معتمد' : 'Certified Tech')}
                 </Text>
                 <Text style={styles.userEmail} numberOfLines={1}>

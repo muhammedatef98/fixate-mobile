@@ -73,6 +73,9 @@ import {
 } from '../../utils/offerStatus';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import { deviceName } from '../../utils/deviceName';
+import HeroCard from '../../components/ui/HeroCard';
+import { ListRow } from '../../components/ui/ListGroup';
+import { technicianNextStep, technicianStepIndex, technicianSteps } from '../../utils/technicianOrderSteps';
 
 // Human-readable label for how the customer wants the device serviced.
 // Mirrors fulfillmentLabel in available-orders.tsx.
@@ -97,13 +100,13 @@ function fulfillmentLabel(type: string | null | undefined, ar: boolean): string 
 // entry: assignment happens only through the marketplace (the customer
 // accepts one technician's offer via the atomic accept_order_offer RPC).
 const STATUS_ACTIONS = [
-  { status: 'picking_up', arLabel: 'جاري الاستلام', enLabel: 'Picking Up', icon: 'car', color: '#3B82F6', arDesc: 'التوجه لاستلام الجهاز من العميل', enDesc: 'On the way to collect the device' },
+  { status: 'picking_up', arLabel: 'بدء الاستلام', enLabel: 'Start Pickup', icon: 'car', color: '#3B82F6', arDesc: 'التوجه لاستلام الجهاز من العميل', enDesc: 'Collect the device from the customer' },
   { status: 'diagnosing', arLabel: 'بدء الفحص', enLabel: 'Start Diagnosing', icon: 'magnify', color: '#8B5CF6', arDesc: 'فحص الجهاز وتحديد الأعطال بدقة', enDesc: 'Inspect the device and find the fault' },
   { status: 'waiting_parts', arLabel: 'انتظار قطع غيار', enLabel: 'Waiting for Parts', icon: 'clock-outline', color: '#F59E0B', arDesc: 'الطلب معلق لحين توفر قطع الغيار', enDesc: 'On hold until the parts arrive' },
-  { status: 'repairing', arLabel: 'بدء الإصلاح', enLabel: 'Start Repairing', icon: 'tools', color: '#EC4899', arDesc: 'البدء في عملية الإصلاح الفعلية', enDesc: 'Repair work has started' },
+  { status: 'repairing', arLabel: 'بدء الإصلاح', enLabel: 'Start Repairing', icon: 'tools', color: '#EC4899', arDesc: 'البدء في عملية الإصلاح الفعلية', enDesc: 'Begin the repair work' },
   { status: 'testing', arLabel: 'اختبار الجودة', enLabel: 'Quality Testing', icon: 'flask', color: '#6366F1', arDesc: 'اختبار الجهاز بعد الإصلاح لضمان الجودة', enDesc: 'Test the device after the repair' },
-  { status: 'delivering', arLabel: 'جاري التوصيل', enLabel: 'Out for Delivery', icon: 'truck-delivery', color: '#06B6D4', arDesc: 'الجهاز جاهز وجاري توصيله للعميل', enDesc: 'Device is ready and on its way back' },
-  { status: 'completed', arLabel: 'إكمال الطلب', enLabel: 'Complete Order', icon: 'check-all', color: '#10B981', arDesc: 'تم تسليم الجهاز وإغلاق الطلب', enDesc: 'Device handed over, order closed' },
+  { status: 'delivering', arLabel: 'بدء التوصيل', enLabel: 'Start Delivery', icon: 'truck-delivery', color: '#06B6D4', arDesc: 'توصيل الجهاز للعميل بعد الإصلاح', enDesc: 'Return the repaired device to the customer' },
+  { status: 'completed', arLabel: 'إكمال الطلب', enLabel: 'Complete Order', icon: 'check-all', color: '#10B981', arDesc: 'تسليم الجهاز وإغلاق الطلب', enDesc: 'Hand over the device and close the order' },
 ];
 
 export default function ManageOrderScreen() {
@@ -119,6 +122,7 @@ export default function ManageOrderScreen() {
   const [customer, setCustomer] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState(false);
+  const [showOtherStatuses, setShowOtherStatuses] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(0);
@@ -657,6 +661,13 @@ export default function ManageOrderScreen() {
   const nextActions = getNextActions();
   // Terminal states — no call/contact actions once the order is closed (Fix 2).
   const isTerminal = ['rejected', 'cancelled', 'completed'].includes(order.status);
+  const isStopped = claimedByOther || ['rejected', 'cancelled', 'expired'].includes(order.status);
+  const fulfillment = (order as any).fulfillment_type ?? order.service_type;
+  const steps = technicianSteps(fulfillment);
+  const stepIndex = technicianStepIndex(order.status, fulfillment);
+  const nextStatus = technicianNextStep(order.status, fulfillment);
+  const nextAction = nextActions.find((a) => a.status === nextStatus);
+  const otherActions = nextActions.filter((a) => a !== nextAction);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
@@ -669,16 +680,26 @@ export default function ManageOrderScreen() {
       />
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-        {/* Current status chip */}
-        <View style={[styles.card, { backgroundColor: COLORS.card, flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }, SHADOWS.medium]}>
-          <MaterialCommunityIcons name="information-outline" size={22} color={COLORS.primary} />
-          <Text style={{ color: COLORS.textSecondary, fontSize: 13 }}>
-            {isRTL ? 'الحالة الحالية:' : 'Current status:'}
-          </Text>
-          <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 14 }}>
+        <HeroCard watermark={deviceIcon(order.service_id)} muted={isStopped} style={{ marginBottom: SPACING.m }}>
+          <Text style={styles.heroStatus}>
             {isRTL ? ORDER_STATUS_LABELS_AR[order.status] : ORDER_STATUS_LABELS_EN[order.status]}
           </Text>
-        </View>
+          <Text style={styles.heroDevice}>
+            {[deviceName(order.device_brand, order.device_model), (order as any).order_number].filter(Boolean).join(' · ')}
+          </Text>
+          {!isStopped && stepIndex >= 0 && (
+            <>
+              <View style={styles.heroBar}>
+                {steps.map((step, i) => (
+                  <View key={step} style={[styles.heroBarStep, i <= stepIndex && styles.heroBarStepDone]} />
+                ))}
+              </View>
+              <Text style={styles.heroProgress}>
+                {isRTL ? `خطوة ${stepIndex + 1} من ${steps.length}` : `Step ${stepIndex + 1} of ${steps.length}`}
+              </Text>
+            </>
+          )}
+        </HeroCard>
 
         {/* Claimed-by-other banner — shown when this technician opened the
             order from a push notification but another tech already accepted. */}
@@ -882,43 +903,58 @@ export default function ManageOrderScreen() {
           order.status !== 'rejected' && (
           <View style={[styles.card, { backgroundColor: COLORS.card }, SHADOWS.medium]}>
             <Text style={[styles.cardTitle, { color: COLORS.text }]}>
-              {isRTL ? 'لوحة التحكم في سير العمل' : 'Workflow Control Panel'}
+              {isRTL ? 'الخطوة التالية' : 'Next step'}
             </Text>
-            <Text style={[styles.sectionSubtitle, { color: COLORS.textSecondary, marginBottom: SPACING.m }]}>
-              {isRTL ? 'قم بتحديث حالة الطلب بدقة لضمان تتبع العميل' : 'Update order status precisely for client tracking'}
-            </Text>
-
-            <View style={styles.workflowGrid}>
-              {getNextActions().length === 0 ? (
-                <Text style={{ color: COLORS.textSecondary, fontSize: 13 }}>
-                  {isRTL ? 'لا إجراءات متاحة حالياً' : 'No actions available right now'}
+            {nextActions.length === 0 && (
+              <Text style={[styles.sectionSubtitle, { color: COLORS.textSecondary }]}>
+                {isRTL ? 'لا إجراءات متاحة حالياً' : 'No actions available right now'}
+              </Text>
+            )}
+            {nextAction && (
+              <>
+                <Text style={[styles.sectionSubtitle, { color: COLORS.textSecondary, marginBottom: SPACING.m }]}>
+                  {isRTL ? nextAction.arDesc : nextAction.enDesc}
                 </Text>
-              ) : (
-                getNextActions().map((action) => (
-                  <TouchableOpacity
-                    key={action.status}
-                    style={[
-                      styles.workflowButton,
-                      { borderColor: action.color, backgroundColor: 'transparent' },
-                    ]}
-                    onPress={() => handleUpdateStatus(action.status)}
-                    disabled={updating}
-                  >
-                    <View style={[styles.iconContainer, { backgroundColor: action.color }]}>
-                      <MaterialCommunityIcons name={action.icon as any} size={20} color="#FFFFFF" />
-                    </View>
-                    <View style={styles.workflowTextContainer}>
-                      <Text style={[styles.workflowTitle, { color: COLORS.text }]}>
-                        {isRTL ? action.arLabel : action.enLabel}
-                      </Text>
-                      <Text style={[styles.workflowDesc, { color: COLORS.textSecondary }]}>
-                        {isRTL ? action.arDesc : action.enDesc}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                ))
-              )}
-            </View>
+                <TouchableOpacity
+                  style={[styles.nextButton, { backgroundColor: COLORS.primary, opacity: updating ? 0.6 : 1 }]}
+                  onPress={() => handleUpdateStatus(nextAction.status)}
+                  disabled={updating}
+                  accessibilityRole="button"
+                >
+                  <MaterialCommunityIcons name={nextAction.icon as any} size={22} color="#FFFFFF" />
+                  <Text style={styles.nextButtonText}>{isRTL ? nextAction.arLabel : nextAction.enLabel}</Text>
+                </TouchableOpacity>
+              </>
+            )}
+            {otherActions.length > 0 && (
+              <TouchableOpacity
+                style={styles.otherToggle}
+                onPress={() => setShowOtherStatuses((v) => !v)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showOtherStatuses }}
+              >
+                <Text style={{ color: COLORS.textSecondary, fontSize: 14, fontWeight: '600' }}>
+                  {isRTL ? 'اختيار حالة أخرى' : 'Choose another status'}
+                </Text>
+                <MaterialCommunityIcons
+                  name={showOtherStatuses ? 'chevron-up' : 'chevron-down'}
+                  size={20}
+                  color={COLORS.textSecondary}
+                />
+              </TouchableOpacity>
+            )}
+            {showOtherStatuses &&
+              otherActions.map((action) => (
+                <ListRow
+                  key={action.status}
+                  icon={action.icon as any}
+                  label={isRTL ? action.arLabel : action.enLabel}
+                  caption={isRTL ? action.arDesc : action.enDesc}
+                  onPress={() => {
+                    if (!updating) void handleUpdateStatus(action.status);
+                  }}
+                />
+              ))}
 
             {/* Pickup&delivery: request the return-leg courier once the
                 device heads back to the customer. Idempotent server-side. */}
@@ -994,20 +1030,20 @@ export default function ManageOrderScreen() {
         {deliveryTask && isCourierChatOpen(deliveryTask.status) && (
           <View style={[styles.actionButtonRow, { marginBottom: SPACING.m }]}>
             <TouchableOpacity
-              style={[styles.chatButton, { backgroundColor: '#0EA5E9', flex: 1 }, SHADOWS.small]}
+              style={[styles.chatButton, { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, flex: 1 }]}
               onPress={() => router.push({
                 pathname: '/courier-chat/[taskId]',
                 params: { taskId: deliveryTask.id },
               } as any)}
               accessibilityRole="button"
             >
-              <MaterialCommunityIcons name="moped" size={22} color="#FFFFFF" />
-              <Text style={styles.chatButtonText}>
+              <MaterialCommunityIcons name="moped" size={22} color={COLORS.primary} />
+              <Text style={[styles.chatButtonText, { color: COLORS.text }]}>
                 {isRTL ? 'مراسلة المندوب' : 'Chat courier'}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.chatButton, { backgroundColor: '#8B5CF6', flex: 1 }, SHADOWS.small]}
+              style={[styles.chatButton, { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, flex: 1 }]}
               onPress={() => router.push({
                 pathname: '/track-courier/[taskId]',
                 params: { taskId: deliveryTask.id },
@@ -1015,8 +1051,8 @@ export default function ManageOrderScreen() {
               accessibilityRole="button"
               accessibilityLabel={isRTL ? 'تتبع المندوب' : 'Track courier'}
             >
-              <MaterialCommunityIcons name="map-marker-path" size={22} color="#FFFFFF" />
-              <Text style={styles.chatButtonText}>
+              <MaterialCommunityIcons name="map-marker-path" size={22} color={COLORS.primary} />
+              <Text style={[styles.chatButtonText, { color: COLORS.text }]}>
                 {isRTL ? 'تتبع المندوب' : 'Track courier'}
               </Text>
             </TouchableOpacity>
@@ -1027,14 +1063,14 @@ export default function ManageOrderScreen() {
         {!claimedByOther && order.status !== 'pending' && order.status !== 'cancelled' && order.status !== 'rejected' && (
           <View style={styles.actionButtonRow}>
             <TouchableOpacity
-              style={[styles.chatButton, { backgroundColor: COLORS.primary, flex: 1 }, SHADOWS.small]}
+              style={[styles.chatButton, { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, flex: 1 }]}
               onPress={() => router.push({
                 pathname: `/chat/${order.id}`,
                 params: { otherUserName: isRTL ? 'العميل' : 'Customer' }
               })}
             >
-              <MaterialIcons name="chat" size={24} color="#FFFFFF" />
-              <Text style={styles.chatButtonText}>
+              <MaterialIcons name="chat" size={24} color={COLORS.primary} />
+              <Text style={[styles.chatButtonText, { color: COLORS.text }]}>
                 {isRTL ? 'مراسلة العميل' : 'Chat'}
               </Text>
             </TouchableOpacity>
@@ -1372,20 +1408,21 @@ export default function ManageOrderScreen() {
 
         {/* Location & Map */}
         <View style={[styles.card, { backgroundColor: COLORS.card, padding: 0, overflow: 'hidden' }, SHADOWS.medium]}>
-          <View style={{ padding: SPACING.l }}>
+          <View style={{ padding: SPACING.m }}>
             <Text style={[styles.cardTitle, { color: COLORS.text, marginBottom: 4 }]}>
               {isRTL ? 'موقع العميل' : 'Customer Location'}
             </Text>
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 4, marginBottom: SPACING.m }}>
               <MaterialIcons name="place" size={16} color={COLORS.primary} />
               <Text style={[styles.locationText, { color: COLORS.textSecondary, marginBottom: 0, flex: 1 }]}>
-                {order.location}
+                {(order as any).address || order.location || (isRTL ? 'لم يحدد العنوان' : 'No address given')}
               </Text>
             </View>
           </View>
 
           {order.latitude && order.longitude && (
-            <View style={{ height: 200, width: '100%' }}>
+            // A live map here would swallow the page scroll; the button below opens the real one.
+            <View pointerEvents="none" style={{ height: 200, width: '100%' }}>
               <OsmMap
                 latitude={Number(order.latitude)}
                 longitude={Number(order.longitude)}
@@ -1400,35 +1437,10 @@ export default function ManageOrderScreen() {
                   <ActivityIndicator size="small" color={COLORS.primary} />
                 </View>
               )}
-              
-              <TouchableOpacity 
-                style={{ 
-                  position: 'absolute', 
-                  bottom: 12, 
-                  [isRTL ? 'left' : 'right']: 12, 
-                  backgroundColor: '#FFF',
-                  padding: 8,
-                  borderRadius: 8,
-                  flexDirection: isRTL ? 'row-reverse' : 'row',
-                  alignItems: 'center',
-                  gap: 4,
-                  elevation: 3,
-                  shadowColor: '#000',
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.2,
-                  shadowRadius: 4
-                }}
-                onPress={openNavigation}
-              >
-                <MaterialIcons name="navigation" size={20} color={COLORS.primary} />
-                <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 12 }}>
-                  {isRTL ? 'فتح في الخرائط' : 'Open in Maps'}
-                </Text>
-              </TouchableOpacity>
             </View>
           )}
 
-          <View style={[styles.locationButtons, { padding: SPACING.l }]}>
+          <View style={[styles.locationButtons, { padding: SPACING.m }]}>
             <TouchableOpacity
               style={[styles.locationButton, { backgroundColor: COLORS.primary, minHeight: 56, paddingVertical: SPACING.m }]}
               onPress={openNavigation}
@@ -1750,8 +1762,8 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     padding: SPACING.m,
   },
   card: {
-    borderRadius: BORDER_RADIUS.md,
-    padding: SPACING.l,
+    borderRadius: BORDER_RADIUS.xl,
+    padding: SPACING.m,
     marginBottom: SPACING.m,
   },
   cardTitle: {
@@ -1766,36 +1778,28 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     textAlign: isRTL ? 'right' : 'left',
     writingDirection: isRTL ? 'rtl' : 'ltr',
   },
-  workflowGrid: {
-    gap: SPACING.m,
-  },
-  workflowButton: {
-    gap: SPACING.m,
+  heroStatus: { color: '#fff', fontSize: 24, lineHeight: 36, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
+  heroDevice: { color: '#ffffffd9', fontSize: 14, lineHeight: 22, textAlign: isRTL ? 'right' : 'left' },
+  heroBar: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 4, marginTop: 18 },
+  heroBarStep: { flex: 1, height: 5, borderRadius: 3, backgroundColor: '#ffffff40' },
+  heroBarStepDone: { backgroundColor: '#fff' },
+  heroProgress: { color: '#ffffffe6', fontSize: 13, lineHeight: 20, marginTop: 8, textAlign: isRTL ? 'right' : 'left' },
+  nextButton: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
     alignItems: 'center',
-    padding: SPACING.m,
-    borderRadius: BORDER_RADIUS.m,
-    borderWidth: 1,
-  },
-  iconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
     justifyContent: 'center',
+    gap: SPACING.s,
+    minHeight: 54,
+    borderRadius: BORDER_RADIUS.md,
+  },
+  nextButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  otherToggle: {
+    flexDirection: isRTL ? 'row-reverse' : 'row',
     alignItems: 'center',
-  },
-  workflowTextContainer: {
-    flex: 1,
-  },
-  workflowTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    marginBottom: 4,
-    textAlign: isRTL ? 'right' : 'left',
-  },
-  workflowDesc: {
-    fontSize: 12,
-    textAlign: isRTL ? 'right' : 'left',
+    justifyContent: 'center',
+    gap: 4,
+    minHeight: 44,
+    marginTop: SPACING.s,
   },
   infoRow: {
     flexDirection: isRTL ? 'row-reverse' : 'row',

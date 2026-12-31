@@ -70,7 +70,7 @@ export default function TechnicianRatingsScreen() {
       />
 
       <ScrollView
-        contentContainerStyle={{ padding: SPACING.lg, paddingBottom: 60 }}
+        contentContainerStyle={{ padding: SPACING.md, paddingBottom: 60 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
