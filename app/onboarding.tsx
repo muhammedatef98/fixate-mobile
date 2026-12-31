@@ -1,81 +1,85 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { View, Text, StyleSheet, FlatList, Dimensions, TouchableOpacity, Animated } from 'react-native';
+import React, { useMemo, useRef, useState } from 'react';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { getColors, SPACING } from '../constants/theme';
 import { MaterialIcons } from '@expo/vector-icons';
-import { RTLMaterialIcon } from '../components/RTLIcon';
+import { Button } from '../components/ui/Button';
+import LanguageToggle from '../components/ui/LanguageToggle';
 import { useApp } from '../contexts/AppContext';
 import { markOnboardingSeen } from '../utils/onboardingPreference';
+import { offsetToPage, pageToOffset } from '../utils/pagerOffset';
 import { LinearGradient } from 'expo-linear-gradient';
 
-const { width, height } = Dimensions.get('window');
+interface Slide {
+  id: string;
+  icon: React.ComponentProps<typeof MaterialIcons>['name'];
+  title: string;
+  titleEn: string;
+  subtitle?: string;
+  subtitleEn?: string;
+  steps?: string[];
+  stepsEn?: string[];
+}
 
-const SLIDES = [
+const SLIDES: Slide[] = [
   {
-    id: '1',
-    title: 'فيكساتي\nصيانة أجهزتك في خطوتين',
-    titleEn: 'Fixate\nDevice repair in two steps',
-    subtitle: 'اطلب فني محترف لإصلاح جوالك أو لابتوبك\nأو أي جهاز إلكتروني — يصلك أينما كنت.',
-    subtitleEn: 'Book a professional technician for your phone,\nlaptop or any electronic device — they come to you.',
-    icon: 'home-repair-service'
+    id: 'welcome',
+    icon: 'home-repair-service',
+    title: 'صيانة أجهزتك\nأسهل مع Fixate',
+    titleEn: 'Device repair,\nmade easy',
+    subtitle: 'فني محترف لجوالك أو لابتوبك أو أي جهاز إلكتروني،\nيصلك أينما كنت.',
+    subtitleEn: 'A professional technician for your phone, laptop or any device, wherever you are.',
   },
   {
-    id: '2',
+    id: 'how',
+    icon: 'checklist-rtl',
     title: 'كيف يعمل التطبيق؟',
     titleEn: 'How does it work?',
-    subtitle: '1. اختر جهازك واشرح المشكلة\n2. تصلك عروض أسعار من الفنيين القريبين\n3. تقبل العرض الأنسب وتؤكد الدفع ليبدأ الإصلاح',
-    subtitleEn: '1. Pick your device and describe the issue\n2. Nearby technicians send you their offers\n3. Accept the best one, confirm payment, and the repair begins',
-    icon: 'play-circle-outline'
+    steps: ['اختر جهازك واشرح المشكلة', 'تصلك عروض أسعار من الفنيين القريبين', 'اقبل العرض الأنسب ليبدأ الإصلاح'],
+    stepsEn: ['Pick your device and describe the issue', 'Nearby technicians send you offers', 'Accept the best one and the repair begins'],
   },
   {
-    id: '3',
-    title: 'تتبع الفني\nلحظة بلحظة',
-    titleEn: 'Track your technician\nin real time',
-    subtitle: 'شاهد موقع الفني على الخريطة\nواستلم إشعارات فورية عند كل تحديث.',
-    subtitleEn: 'See the technician on the map\nand get instant updates at every step.',
-    icon: 'location-on'
+    id: 'track',
+    icon: 'location-on',
+    title: 'تابع طلبك\nخطوة بخطوة',
+    titleEn: 'Follow your order\nstep by step',
+    subtitle: 'شاهد المندوب على الخريطة،\nويصلك إشعار عند كل تحديث.',
+    subtitleEn: 'See the courier on the map and get a notification at every update.',
   },
   {
-    id: '4',
-    title: 'ضمان وأسعار شفافة',
-    titleEn: 'Warranty & transparent pricing',
-    subtitle: 'سعر مُتفق عليه قبل الإصلاح\nوضمان على قطع الغيار الأصلية.',
-    subtitleEn: 'An agreed price before any repair\nand a warranty on genuine parts.',
-    icon: 'verified'
+    id: 'price',
+    icon: 'verified',
+    title: 'سعر واضح وضمان',
+    titleEn: 'Clear price, real warranty',
+    subtitle: 'تتفق على السعر قبل الإصلاح،\nومعك ضمان بعد التسليم.',
+    subtitleEn: 'You agree the price before the repair, and get a warranty after it.',
   },
 ];
 
 export default function OnboardingScreen() {
   const router = useRouter();
+  const { width, height } = useWindowDimensions();
   const { language, isDark } = useApp();
   const isRTL = language === 'ar';
   const COLORS = getColors(isDark);
   const styles = makeStyles(COLORS, isRTL);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const flatListRef = useRef<FlatList>(null);
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(50)).current;
+  const pagerRef = useRef<ScrollView>(null);
+  const isLast = currentIndex === SLIDES.length - 1;
 
-  useEffect(() => {
-    // Reset animations when slide changes
-    fadeAnim.setValue(0);
-    slideAnim.setValue(50);
+  // Pages are laid out left to right in both languages, so Arabic renders them
+  // in reverse. See utils/pagerOffset.
+  const pages = isRTL ? [...SLIDES].reverse() : SLIDES;
+  const offsetFor = (page: number) => pageToOffset(page, SLIDES.length, width, isRTL);
 
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1,
-        duration: 600,
-        useNativeDriver: true,
-      }),
-      Animated.spring(slideAnim, {
-        toValue: 0,
-        friction: 8,
-        tension: 40,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  }, [currentIndex]);
+  // Where the pager opens. Fixed until it is remounted: letting it follow
+  // currentIndex would move the pager a second time on every "Next".
+  const startOffset = useMemo(
+    () => ({ x: pageToOffset(currentIndex, SLIDES.length, width, isRTL), y: 0 }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [isRTL, width],
+  );
 
   // Persist the "seen" flag before leaving so onboarding never shows again,
   // then hand off to role-selection. markOnboardingSeen never throws; we
@@ -86,39 +90,53 @@ export default function OnboardingScreen() {
   };
 
   const handleNext = () => {
-    if (currentIndex < SLIDES.length - 1) {
-      flatListRef.current?.scrollToIndex({ index: currentIndex + 1 });
-      setCurrentIndex(currentIndex + 1);
-    } else {
+    if (isLast) {
       void finishOnboarding();
+      return;
     }
+    const next = currentIndex + 1;
+    setCurrentIndex(next);
+    pagerRef.current?.scrollTo({ x: offsetFor(next), animated: true });
   };
 
   const handleSkip = () => {
     void finishOnboarding();
   };
 
-  const renderItem = ({ item }: any) => (
-    <View style={styles.slide}>
-      <View style={styles.imageContainer}>
-        <View style={styles.iconRing}>
-          <LinearGradient
-            colors={[COLORS.gradientStart, COLORS.gradientEnd]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.iconCircle}
-          >
-            <MaterialIcons name={item.icon} size={72} color="#fff" />
-          </LinearGradient>
+  const renderSlide = (slide: Slide) => {
+    const steps = isRTL ? slide.steps : slide.stepsEn;
+    const subtitle = isRTL ? slide.subtitle : slide.subtitleEn;
+    return (
+      <View key={slide.id} style={[styles.slide, { width }]}>
+        <View style={[styles.imageContainer, { height: height * 0.36 }]}>
+          <View style={styles.iconRing}>
+            <LinearGradient
+              colors={[COLORS.gradientStart, COLORS.gradientEnd]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.iconCircle}
+            >
+              <MaterialIcons name={slide.icon} size={68} color={COLORS.primaryForeground} />
+            </LinearGradient>
+          </View>
         </View>
+        <Text style={styles.title} accessibilityRole="header">{isRTL ? slide.title : slide.titleEn}</Text>
+        {!!subtitle && <Text style={styles.subtitle}>{subtitle}</Text>}
+        {!!steps && (
+          <View style={styles.steps}>
+            {steps.map((step, index) => (
+              <View key={step} style={styles.step}>
+                <View style={styles.stepNumber}>
+                  <Text style={styles.stepNumberText}>{index + 1}</Text>
+                </View>
+                <Text style={styles.stepText}>{step}</Text>
+              </View>
+            ))}
+          </View>
+        )}
       </View>
-
-      <Animated.View style={[styles.textContainer, { opacity: fadeAnim, transform: [{ translateY: slideAnim }] }]}>
-        <Text style={styles.title}>{isRTL ? item.title : item.titleEn}</Text>
-        <Text style={styles.subtitle}>{isRTL ? item.subtitle : item.subtitleEn}</Text>
-      </Animated.View>
-    </View>
-  );
+    );
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -126,149 +144,95 @@ export default function OnboardingScreen() {
         <TouchableOpacity onPress={handleSkip} hitSlop={12} accessibilityRole="button">
           <Text style={styles.skipText}>{isRTL ? 'تخطي' : 'Skip'}</Text>
         </TouchableOpacity>
+        <LanguageToggle />
       </View>
 
-      <FlatList
-        ref={flatListRef}
-        data={SLIDES}
-        renderItem={renderItem}
+      <ScrollView
+        // Remounted when the language flips, because the page order flips too.
+        key={`${language}-${width}`}
+        ref={pagerRef}
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
-        onMomentumScrollEnd={(e) => {
-          const index = Math.round(e.nativeEvent.contentOffset.x / width);
-          if (index !== currentIndex) {
-            setCurrentIndex(index);
-          }
-        }}
-        keyExtractor={(item) => item.id}
-        style={{ direction: 'rtl' }}
-      />
+        contentOffset={startOffset}
+        onMomentumScrollEnd={(e) =>
+          setCurrentIndex(offsetToPage(e.nativeEvent.contentOffset.x, SLIDES.length, width, isRTL))
+        }
+        style={styles.pager}
+      >
+        {pages.map(renderSlide)}
+      </ScrollView>
 
       <View style={styles.footer}>
-        {/* Pagination Dots */}
         <View style={styles.pagination}>
-          {SLIDES.map((_, index) => (
-            <View
-              key={index}
-              style={[
-                styles.dot,
-                currentIndex === index && styles.activeDot,
-              ]}
-            />
+          {SLIDES.map((slide, index) => (
+            <View key={slide.id} style={[styles.dot, currentIndex === index && styles.activeDot]} />
           ))}
         </View>
-
-        {/* Next Button */}
-        <TouchableOpacity style={styles.button} onPress={handleNext} accessibilityRole="button">
-          <Text style={styles.buttonText}>
-            {currentIndex === SLIDES.length - 1
-              ? (isRTL ? 'ابدأ الآن' : 'Get started')
-              : (isRTL ? 'التالي' : 'Next')}
-          </Text>
-          {currentIndex === SLIDES.length - 1 ? (
-            <MaterialIcons name="check" size={24} color="#FFF" />
-          ) : (
-            <RTLMaterialIcon name="arrow-forward" size={24} color="#FFF" />
-          )}
-        </TouchableOpacity>
+        <Button
+          title={isLast ? (isRTL ? 'ابدأ الآن' : 'Get started') : (isRTL ? 'التالي' : 'Next')}
+          onPress={handleNext}
+          size="large"
+          fullWidth
+        />
       </View>
     </SafeAreaView>
   );
 }
 
-const makeStyles = (COLORS: any, isRTL: boolean) => StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: COLORS.background,
-  },
+const makeStyles = (COLORS: ReturnType<typeof getColors>, isRTL: boolean) => StyleSheet.create({
+  container: { flex: 1, backgroundColor: COLORS.background },
   header: {
-    paddingHorizontal: SPACING.lg,
+    flexDirection: isRTL ? 'row' : 'row-reverse',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: SPACING.md,
     minHeight: 56,
-    justifyContent: 'center',
-    alignItems: isRTL ? 'flex-start' : 'flex-end',
   },
-  skipText: {
-    fontSize: 16,
-    color: COLORS.textSecondary,
-    fontWeight: '600',
-  },
-  slide: {
-    width,
-    alignItems: 'center',
-    paddingHorizontal: SPACING.xl,
-  },
-  // 40% (was 50%) — the old height pushed the subtitle's second line below
-  // the list viewport on shorter screens, where the footer clipped it.
-  imageContainer: {
-    height: height * 0.4,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
+  skipText: { fontSize: 16, color: COLORS.textSecondary, fontWeight: '600' },
+  pager: { direction: 'ltr' },
+  slide: { alignItems: 'center', paddingHorizontal: SPACING.lg },
+  imageContainer: { justifyContent: 'center', alignItems: 'center' },
   iconRing: {
-    width: 236,
-    height: 236,
-    borderRadius: 118,
-    backgroundColor: `${COLORS.primary}14`,
+    width: 220,
+    height: 220,
+    borderRadius: 110,
+    backgroundColor: COLORS.primarySoft,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  iconCircle: {
-    width: 164,
-    height: 164,
-    borderRadius: 52,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  textContainer: {
-    alignItems: 'center',
-  },
-  title: {
-    fontSize: 30,
-    fontWeight: '700',
-    color: COLORS.text,
-    textAlign: 'center',
-    marginBottom: SPACING.m,
-    lineHeight: 46,
-  },
+  iconCircle: { width: 152, height: 152, borderRadius: 48, justifyContent: 'center', alignItems: 'center' },
+  title: { fontSize: 30, lineHeight: 46, fontWeight: '700', color: COLORS.text, textAlign: 'center' },
   subtitle: {
     fontSize: 16,
+    lineHeight: 28,
     color: COLORS.textSecondary,
     textAlign: 'center',
-    lineHeight: 28,
+    writingDirection: isRTL ? 'rtl' : 'ltr',
+    marginTop: SPACING.sm,
+    maxWidth: 340,
   },
-  footer: {
-    padding: SPACING.xl,
-    paddingBottom: SPACING.xxl,
-  },
-  pagination: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    justifyContent: 'center',
-    marginBottom: SPACING.xl,
-  },
-  dot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: COLORS.border,
-    marginHorizontal: 4,
-  },
-  activeDot: {
-    width: 24,
-    backgroundColor: COLORS.primary,
-  },
-  button: {
-    backgroundColor: COLORS.primary,
-    minHeight: 56,
-    borderRadius: 18,
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    justifyContent: 'center',
+  steps: { alignSelf: 'stretch', gap: 12, marginTop: SPACING.md },
+  step: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 12 },
+  stepNumber: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: COLORS.primarySoft,
     alignItems: 'center',
-    gap: 8,
+    justifyContent: 'center',
   },
-  buttonText: {
-    color: '#FFF',
+  stepNumberText: { fontSize: 14, fontWeight: '700', color: COLORS.primary },
+  stepText: {
+    flex: 1,
     fontSize: 16,
-    fontWeight: '700',
+    lineHeight: 26,
+    color: COLORS.text,
+    textAlign: isRTL ? 'right' : 'left',
+    writingDirection: isRTL ? 'rtl' : 'ltr',
   },
+  footer: { paddingHorizontal: SPACING.md, paddingTop: SPACING.md, paddingBottom: SPACING.lg },
+  pagination: { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'center', gap: 8, marginBottom: SPACING.lg },
+  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: COLORS.border },
+  activeDot: { width: 24, backgroundColor: COLORS.primary },
 });

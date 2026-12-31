@@ -1,6 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  View,
   Text,
   StyleSheet,
   TextInput,
@@ -9,14 +8,12 @@ import {
   StatusBar,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
   Animated,
   ScrollView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
-import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
+import { getColors, SPACING } from '../constants/theme';
 import { validateEmail, validatePassword, validateName, getPasswordChecks } from '../utils/validation';
 import PasswordRequirements from '../components/PasswordRequirements';
 import { tapMedium, success } from '../utils/haptics';
@@ -26,6 +23,11 @@ import {
 } from '../services/authService';
 import { sendOtp, verifyOtp } from '../services/customOtpService';
 import { getFriendlyError } from '../utils/errorMessages';
+import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
+import AuthIntro from '../components/auth/AuthIntro';
+import OtpBoxes from '../components/auth/OtpBoxes';
+import PasswordField from '../components/auth/PasswordField';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import SegmentedTabs from '../components/ui/SegmentedTabs';
 
@@ -38,7 +40,7 @@ import SegmentedTabs from '../components/ui/SegmentedTabs';
  *
  * Two top-level modes:
  *   - 'code'     → Supabase-side email OTP (send-otp / verify-otp edge fns)
- *   - 'password' → email + password, with an inner sign-in vs sign-up toggle
+ *   - 'password' → email + password, with a link to switch sign-in / sign-up
  *
  * Signup role is pinned to 'customer' (the signup edge function honours
  * handle_new_user's whitelist, M-3). Multi-role: any existing account —
@@ -70,7 +72,6 @@ export default function EmailAuthScreen() {
   const [password, setPassword] = useState('');
   const [name, setName]         = useState('');
   const [code, setCode]         = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [pwFocused, setPwFocused] = useState(false);
 
   // Live password validity (sign-up only) for inline success state.
@@ -238,7 +239,20 @@ export default function EmailAuthScreen() {
 
   const styles = createStyles(COLORS, isRTL);
   const shake = shakeAnim.interpolate({ inputRange: [-1, 1], outputRange: [-8, 8] });
-  const otpDigits = code.padEnd(OTP_LENGTH, ' ').split('');
+
+  const emailField = (
+    <Input
+      label={isRTL ? 'البريد الإلكتروني' : 'Email'}
+      value={email}
+      onChangeText={(v) => { setError(null); setEmail(v); }}
+      placeholder="name@example.com"
+      keyboardType="email-address"
+      autoCapitalize="none"
+      autoCorrect={false}
+      returnKeyType={mode === 'code' ? 'send' : 'next'}
+      onSubmitEditing={() => mode === 'code' && !loading && sendCodeEmail()}
+    />
+  );
 
   return (
     <SafeAreaView style={styles.container}>
@@ -281,101 +295,46 @@ export default function EmailAuthScreen() {
           {/* CODE MODE */}
           {mode === 'code' && codeStep === 'email' && (
             <>
-              <View style={styles.iconBubble}>
-                <MaterialCommunityIcons name="email-outline" size={28} color={COLORS.primary} />
-              </View>
-              <Text style={styles.bigTitle}>
-                {isRTL ? 'دخول سريع بكود' : 'Quick sign-in with a code'}
-              </Text>
-              <Text style={styles.sub}>
-                {isRTL
-                  ? `سنرسل كوداً مكوّناً من ${OTP_LENGTH} أرقام إلى بريدك.`
+              <AuthIntro
+                icon="email-outline"
+                title={isRTL ? 'دخول سريع بكود' : 'Quick sign-in with a code'}
+                subtitle={isRTL
+                  ? `نرسل لك كوداً من ${OTP_LENGTH} أرقام على بريدك.`
                   : `We'll email you a ${OTP_LENGTH}-digit code.`}
-              </Text>
+              />
 
-              <Text style={styles.fieldLabel}>{isRTL ? 'البريد الإلكتروني' : 'Email'}</Text>
-              <View style={[styles.inputRow, { borderColor: error ? COLORS.error : COLORS.border }]}>
-                <TextInput
-                  value={email}
-                  onChangeText={(v) => { setError(null); setEmail(v); }}
-                  placeholder="name@example.com"
-                  placeholderTextColor={COLORS.textSecondary}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  style={styles.input}
-                  textAlign={isRTL ? 'right' : 'left'}
-                  returnKeyType="send"
-                  onSubmitEditing={() => !loading && sendCodeEmail()}
-                />
-              </View>
+              {emailField}
 
               {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-              <TouchableOpacity
+              <Button
+                title={isRTL ? 'إرسال الكود' : 'Send code'}
                 onPress={sendCodeEmail}
-                disabled={loading || !email}
-                style={[styles.btn, { backgroundColor: COLORS.primary, opacity: (loading || !email) ? 0.55 : 1 }]}
-                accessibilityRole="button"
-              >
-                {loading
-                  ? <ActivityIndicator color="#fff" />
-                  : <Text style={styles.btnText}>{isRTL ? 'إرسال الكود' : 'Send code'}</Text>}
-              </TouchableOpacity>
+                disabled={!email}
+                loading={loading}
+                size="large"
+                fullWidth
+              />
             </>
           )}
 
           {mode === 'code' && codeStep === 'otp' && (
             <>
-              <View style={styles.iconBubble}>
-                <MaterialCommunityIcons name="message-text-outline" size={28} color={COLORS.primary} />
-              </View>
-              <Text style={styles.bigTitle}>{isRTL ? 'أدخل كود التحقّق' : 'Enter the code'}</Text>
-              <Text style={styles.sub}>
-                {isRTL ? 'أُرسل إلى ' : 'Sent to '}
-                <Text style={{ color: COLORS.text, fontWeight: '700' }}>{email}</Text>
-              </Text>
+              <AuthIntro
+                icon="message-text-outline"
+                title={isRTL ? 'أدخل كود التحقّق' : 'Enter the code'}
+                subtitle={<>
+                  {isRTL ? 'أرسلناه إلى ' : 'Sent to '}
+                  <Text style={styles.sentTo}>{`\u2066${email}\u2069`}</Text>
+                </>}
+              />
 
-              <TouchableOpacity activeOpacity={1} onPress={() => hiddenOtpRef.current?.focus()}>
-                {/* OTP digits always render left-to-right regardless of app locale.
-                    Numeric codes are entered LTR worldwide; row-reverse here caused
-                    Arabic users to see the boxes fill from the wrong side. */}
-                <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 8, marginTop: 6 }}>
-                  {otpDigits.map((d, i) => {
-                    const filled = d !== ' ';
-                    const isCursor = i === code.length;
-                    return (
-                      <View
-                        key={i}
-                        style={[
-                          styles.otpBox,
-                          {
-                            borderColor: error
-                              ? COLORS.error
-                              : isCursor ? COLORS.primary : filled ? COLORS.primary + '55' : COLORS.border,
-                            backgroundColor: filled ? COLORS.primary + '10' : COLORS.card,
-                          },
-                        ]}
-                      >
-                        <Text style={[styles.otpBoxText, { color: COLORS.text }]}>
-                          {filled ? d : ''}
-                        </Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              </TouchableOpacity>
-              <TextInput
-                ref={hiddenOtpRef}
+              <OtpBoxes
                 value={code}
-                onChangeText={(v) => { setError(null); setCode(v.replace(/\D/g, '').slice(0, OTP_LENGTH)); }}
-                keyboardType="number-pad"
-                style={[styles.hiddenInput, { textAlign: 'left', writingDirection: 'ltr' }]}
-                autoFocus
-                maxLength={OTP_LENGTH}
-                textContentType="oneTimeCode"
-                autoComplete="sms-otp"
-                caretHidden
+                onChange={(v) => { setError(null); setCode(v); }}
+                length={OTP_LENGTH}
+                hasError={!!error}
+                inputRef={hiddenOtpRef}
               />
 
               <Text style={styles.expiry}>
@@ -386,19 +345,14 @@ export default function EmailAuthScreen() {
 
               {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-              <TouchableOpacity
+              <Button
+                title={isRTL ? 'تأكيد ودخول' : 'Verify and sign in'}
                 onPress={verifyCodeEmail}
-                disabled={loading || code.length !== OTP_LENGTH || expiresIn <= 0}
-                style={[
-                  styles.btn,
-                  { backgroundColor: COLORS.primary, opacity: (loading || code.length !== OTP_LENGTH || expiresIn <= 0) ? 0.55 : 1 },
-                ]}
-                accessibilityRole="button"
-              >
-                {loading
-                  ? <ActivityIndicator color="#fff" />
-                  : <Text style={styles.btnText}>{isRTL ? 'تأكيد ودخول' : 'Verify & sign in'}</Text>}
-              </TouchableOpacity>
+                disabled={code.length !== OTP_LENGTH || expiresIn <= 0}
+                loading={loading}
+                size="large"
+                fullWidth
+              />
 
               {resendIn > 0 ? (
                 <Text style={styles.resendDisabled}>
@@ -417,108 +371,38 @@ export default function EmailAuthScreen() {
           {/* PASSWORD MODE */}
           {mode === 'password' && (
             <>
-              <View style={styles.iconBubble}>
-                <Ionicons name="lock-closed-outline" size={28} color={COLORS.primary} />
-              </View>
-              <Text style={styles.bigTitle}>
-                {pwSub === 'signin'
-                  ? (isRTL ? 'تسجيل الدخول' : 'Sign in')
+              <AuthIntro
+                icon="lock-outline"
+                title={pwSub === 'signin'
+                  ? (isRTL ? 'مرحباً بعودتك' : 'Welcome back')
                   : (isRTL ? 'إنشاء حساب' : 'Create account')}
-              </Text>
-
-              {/* Sign-in / Sign-up inner toggle */}
-              <View style={[styles.subSegment, { borderColor: COLORS.border }]}>
-                {(['signin', 'signup'] as const).map((s) => {
-                  const active = pwSub === s;
-                  return (
-                    <TouchableOpacity
-                      key={s}
-                      onPress={() => { setPwSub(s); setError(null); }}
-                      style={[
-                        styles.subSegmentBtn,
-                        active && { backgroundColor: COLORS.primary + '15' },
-                      ]}
-                    >
-                      <Text style={[styles.subSegmentText, { color: active ? COLORS.primary : COLORS.textSecondary }]}>
-                        {s === 'signin'
-                          ? (isRTL ? 'لدي حساب' : 'I have an account')
-                          : (isRTL ? 'حساب جديد' : 'New account')}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
+                subtitle={pwSub === 'signin'
+                  ? (isRTL ? 'ادخل ببريدك وكلمة المرور.' : 'Sign in with your email and password.')
+                  : (isRTL ? 'اكتب بياناتك لإنشاء حساب جديد.' : 'Fill in your details to get started.')}
+              />
 
               {pwSub === 'signup' && (
-                <>
-                  <Text style={styles.fieldLabel}>{isRTL ? 'الاسم' : 'Name'}</Text>
-                  <View style={[styles.inputRow, { borderColor: error ? COLORS.error : COLORS.border }]}>
-                    <TextInput
-                      value={name}
-                      onChangeText={(v) => { setError(null); setName(v); }}
-                      placeholder={isRTL ? 'اكتب اسمك الكامل' : 'Your full name'}
-                      placeholderTextColor={COLORS.textSecondary}
-                      autoCapitalize="words"
-                      style={styles.input}
-                      textAlign={isRTL ? 'right' : 'left'}
-                      returnKeyType="next"
-                    />
-                  </View>
-                </>
-              )}
-
-              <Text style={styles.fieldLabel}>{isRTL ? 'البريد الإلكتروني' : 'Email'}</Text>
-              <View style={[styles.inputRow, { borderColor: error ? COLORS.error : COLORS.border }]}>
-                <TextInput
-                  value={email}
-                  onChangeText={(v) => { setError(null); setEmail(v); }}
-                  placeholder="name@example.com"
-                  placeholderTextColor={COLORS.textSecondary}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  style={styles.input}
-                  textAlign={isRTL ? 'right' : 'left'}
+                <Input
+                  label={isRTL ? 'الاسم' : 'Name'}
+                  value={name}
+                  onChangeText={(v) => { setError(null); setName(v); }}
+                  placeholder={isRTL ? 'اكتب اسمك الكامل' : 'Your full name'}
+                  autoCapitalize="words"
                   returnKeyType="next"
                 />
-              </View>
+              )}
 
-              <Text style={styles.fieldLabel}>{isRTL ? 'كلمة المرور' : 'Password'}</Text>
-              <View
-                style={[
-                  styles.inputRow,
-                  {
-                    borderColor: error
-                      ? COLORS.error
-                      : pwSub === 'signup' && password.length > 0 && pwAllValid
-                        ? '#16A34A'
-                        : COLORS.border,
-                  },
-                ]}
-              >
-                <TextInput
-                  value={password}
-                  onChangeText={(v) => { setError(null); setPassword(v); }}
-                  onFocus={() => setPwFocused(true)}
-                  onBlur={() => setPwFocused(false)}
-                  placeholder={isRTL ? '••••••••' : 'Password'}
-                  placeholderTextColor={COLORS.textSecondary}
-                  secureTextEntry={!showPassword}
-                  autoCapitalize="none"
-                  style={styles.input}
-                  textAlign={isRTL ? 'right' : 'left'}
-                  returnKeyType={pwSub === 'signin' ? 'send' : 'done'}
-                  onSubmitEditing={() => !loading && submitPassword()}
-                />
-                <TouchableOpacity
-                  onPress={() => setShowPassword((v) => !v)}
-                  accessibilityRole="button"
-                  accessibilityLabel={isRTL ? 'إظهار/إخفاء كلمة المرور' : 'Show/hide password'}
-                  style={{ paddingHorizontal: 10 }}
-                >
-                  <Ionicons name={showPassword ? 'eye-off-outline' : 'eye-outline'} size={20} color={COLORS.textSecondary} />
-                </TouchableOpacity>
-              </View>
+              {emailField}
+
+              <PasswordField
+                value={password}
+                onChangeText={(v) => { setError(null); setPassword(v); }}
+                onFocus={() => setPwFocused(true)}
+                onBlur={() => setPwFocused(false)}
+                isValid={pwSub === 'signup' && password.length > 0 && pwAllValid}
+                returnKeyType={pwSub === 'signin' ? 'send' : 'done'}
+                onSubmitEditing={() => !loading && submitPassword()}
+              />
 
               {/* Live, always-visible requirements while creating an account. */}
               {pwSub === 'signup' && (
@@ -532,34 +416,39 @@ export default function EmailAuthScreen() {
 
               {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-              <TouchableOpacity
+              <Button
+                title={pwSub === 'signin' ? (isRTL ? 'دخول' : 'Sign in') : (isRTL ? 'إنشاء حساب' : 'Create account')}
                 onPress={submitPassword}
-                disabled={loading}
-                style={[styles.btn, { backgroundColor: COLORS.primary, opacity: loading ? 0.55 : 1 }]}
-                accessibilityRole="button"
-              >
-                {loading
-                  ? <ActivityIndicator color="#fff" />
-                  : (
-                    <Text style={styles.btnText}>
-                      {pwSub === 'signin'
-                        ? (isRTL ? 'دخول' : 'Sign in')
-                        : (isRTL ? 'إنشاء حساب' : 'Create account')}
-                    </Text>
-                  )}
-              </TouchableOpacity>
+                loading={loading}
+                size="large"
+                fullWidth
+              />
 
               {pwSub === 'signin' && (
                 <TouchableOpacity
                   onPress={() => router.push('/forgot-password')}
                   accessibilityRole="button"
-                  style={{ marginTop: 12, alignItems: 'center' }}
+                  style={styles.linkRow}
                 >
-                  <Text style={{ color: COLORS.primary, fontSize: 13, fontWeight: '700' }}>
-                    {isRTL ? 'نسيت كلمة المرور؟' : 'Forgot password?'}
-                  </Text>
+                  <Text style={styles.link}>{isRTL ? 'نسيت كلمة المرور؟' : 'Forgot password?'}</Text>
                 </TouchableOpacity>
               )}
+              <TouchableOpacity
+                onPress={() => { setPwSub(pwSub === 'signin' ? 'signup' : 'signin'); setError(null); }}
+                accessibilityRole="button"
+                style={styles.linkRow}
+              >
+                <Text style={styles.linkHint}>
+                  {pwSub === 'signin'
+                    ? (isRTL ? 'ليس لديك حساب؟ ' : 'New here? ')
+                    : (isRTL ? 'لديك حساب؟ ' : 'Already have an account? ')}
+                  <Text style={styles.link}>
+                    {pwSub === 'signin'
+                      ? (isRTL ? 'أنشئ حساباً' : 'Create an account')
+                      : (isRTL ? 'سجّل الدخول' : 'Sign in')}
+                  </Text>
+                </Text>
+              </TouchableOpacity>
             </>
           )}
         </Animated.View>
@@ -572,79 +461,13 @@ export default function EmailAuthScreen() {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    content: { flex: 1, padding: SPACING.lg, gap: 12 },
-
-
-    subSegment: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      borderWidth: 1,
-      borderRadius: BORDER_RADIUS.lg,
-      padding: 3,
-      gap: 4,
-      marginTop: 2,
-      marginBottom: 6,
-    },
-    subSegmentBtn: {
-      flex: 1,
-      paddingVertical: 8,
-      borderRadius: BORDER_RADIUS.sm,
-      alignItems: 'center',
-    },
-    subSegmentText: { fontSize: 13, fontWeight: '700' },
-
-    iconBubble: {
-      width: 64, height: 64, borderRadius: 20, backgroundColor: C.primary + '14',
-      alignItems: 'center', justifyContent: 'center',
-      alignSelf: isRTL ? 'flex-end' : 'flex-start',
-      marginBottom: 4,
-    },
-    bigTitle: {
-      fontSize: 26, lineHeight: 40, fontWeight: '700', color: C.text,
-      textAlign: isRTL ? 'right' : 'left',
-      writingDirection: isRTL ? 'rtl' : 'ltr',
-    },
-    sub: {
-      fontSize: 15, color: C.textSecondary, lineHeight: 22,
-      textAlign: isRTL ? 'right' : 'left',
-      writingDirection: isRTL ? 'rtl' : 'ltr',
-    },
-    fieldLabel: {
-      color: C.textSecondary,
-      fontWeight: '600',
-      fontSize: 14,
-      marginTop: 8,
-      textAlign: isRTL ? 'right' : 'left',
-    },
-    inputRow: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      borderWidth: 1,
-      borderRadius: BORDER_RADIUS.lg,
-      overflow: 'hidden',
-      backgroundColor: C.card,
-    },
-    input: { flex: 1, padding: 16, fontSize: 16, color: C.text },
-
-    otpBox: {
-      width: 42, height: 56,
-      borderWidth: 1,
-      borderRadius: BORDER_RADIUS.lg,
-      alignItems: 'center', justifyContent: 'center',
-    },
-    otpBoxText: { fontSize: 22, fontWeight: '700' },
-    hiddenInput: { position: 'absolute', width: 1, height: 1, opacity: 0 },
+    content: { flex: 1, paddingHorizontal: SPACING.md, paddingTop: SPACING.sm, gap: 14 },
+    sentTo: { color: C.text, fontWeight: '700' },
+    linkRow: { minHeight: 40, alignItems: 'center', justifyContent: 'center' },
+    linkHint: { color: C.textSecondary, fontSize: 14, writingDirection: isRTL ? 'rtl' : 'ltr' },
+    link: { color: C.primary, fontSize: 14, fontWeight: '700' },
 
     expiry: { color: C.textSecondary, fontSize: 12, fontWeight: '600', textAlign: 'center', marginTop: 4 },
-
-    btn: {
-      paddingVertical: 16,
-      borderRadius: BORDER_RADIUS.lg,
-      alignItems: 'center',
-      justifyContent: 'center',
-      minHeight: 56,
-      marginTop: 6,
-    },
-    btnText: { color: '#fff', fontSize: 16, fontWeight: '700', },
 
     resend: { fontWeight: '700', fontSize: 14, textAlign: 'center', marginTop: 6 },
     resendDisabled: { color: C.textSecondary, fontSize: 13, textAlign: 'center', marginTop: 6 },

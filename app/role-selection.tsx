@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated, Dimensions, StatusBar, Image, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Animated, StatusBar, Image, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../constants/theme';
@@ -10,13 +10,13 @@ import { RTLMaterialIcon } from '../components/RTLIcon';
 import { logger } from '../utils/logger';
 import { supabase } from '../services/supabaseClient';
 import IntlogyCredit from '../components/IntlogyCredit';
+import LanguageToggle from '../components/ui/LanguageToggle';
 import FixateWordmark from '../components/FixateWordmark';
 
-const { width } = Dimensions.get('window');
 
 export default function RoleSelectionScreen() {
   const router = useRouter();
-  const { isDark, language, setLanguage } = useApp();
+  const { isDark, language } = useApp();
   const { user, signOut } = useAuth();
   const COLORS = getColors(isDark);
   const SHADOWS = getShadows(isDark);
@@ -190,16 +190,9 @@ export default function RoleSelectionScreen() {
             }
           ]}
         >
-          {/* Language Switcher */}
-          <TouchableOpacity 
-            style={[styles.languageButton, SHADOWS.small]}
-            onPress={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
-          >
-            <MaterialIcons name="language" size={24} color={COLORS.primary} />
-            <Text style={styles.languageText}>
-              {language === 'ar' ? 'English' : 'عربي'}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.topRow}>
+            <LanguageToggle />
+          </View>
 
           {/* Logo — swap to the dark-mode asset when isDark so the brand
               mark reads correctly on both themes. */}
@@ -247,6 +240,8 @@ export default function RoleSelectionScreen() {
               style={styles.roleCard}
               onPress={() => handleRoleSelect('customer')}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ar' ? 'عميل' : 'Customer'}
             >
               <View style={[styles.iconContainer, { backgroundColor: COLORS.primary + '20' }]}>
                 <MaterialIcons name="person" size={28} color={COLORS.primary} />
@@ -275,6 +270,8 @@ export default function RoleSelectionScreen() {
               style={styles.roleCard}
               onPress={() => handleRoleSelect('technician')}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ar' ? 'فني صيانة' : 'Technician'}
             >
               <View style={[styles.iconContainer, { backgroundColor: COLORS.info + '20' }]}>
                 <MaterialCommunityIcons name="account-wrench" size={28} color={COLORS.info} />
@@ -301,9 +298,11 @@ export default function RoleSelectionScreen() {
               style={styles.roleCard}
               onPress={() => handleRoleSelect('courier')}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ar' ? 'مندوب توصيل' : 'Courier'}
             >
-              <View style={[styles.iconContainer, { backgroundColor: '#f59e0b20' }]}>
-                <MaterialCommunityIcons name="moped" size={28} color="#f59e0b" />
+              <View style={[styles.iconContainer, { backgroundColor: COLORS.warning + '20' }]}>
+                <MaterialCommunityIcons name="moped" size={28} color={COLORS.warning} />
               </View>
               <View style={styles.cardContent}>
                 <Text style={styles.roleTitle}>
@@ -331,7 +330,7 @@ export default function RoleSelectionScreen() {
             <Text style={styles.link} onPress={() => router.push('/terms')}>
               {language === 'ar' ? 'شروط الخدمة' : 'Terms of Service'}
             </Text>
-            {language === 'ar' ? ' و ' : ' and '}
+            {language === 'ar' ? ' و' : ' and '}
             <Text style={styles.link} onPress={() => router.push('/privacy')}>
               {language === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'}
             </Text>
@@ -355,40 +354,20 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  languageButton: {
-    position: 'absolute',
-    top: SPACING.xl,
-    right: isRTL ? undefined : SPACING.xl,
-    left: isRTL ? SPACING.xl : undefined,
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.surface,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 22,
-    gap: 6,
-    zIndex: 10,
-  },
-  languageText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: COLORS.primary,
-  },
+  topRow: { alignSelf: isRTL ? 'flex-start' : 'flex-end' },
   safeArea: {
     flex: 1,
   },
 
   content: {
     flex: 1,
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.xxl,
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.sm,
     alignItems: 'center',
   },
   logoContainer: {
-    // Sits below the absolutely-positioned language pill, so it needs its own
-    // top offset to clear it rather than crowding the top edge.
-    marginTop: SPACING.l,
-    // The 510x380 asset letterboxes inside the square 120x120 box, leaving ~15px
+    marginTop: SPACING.md,
+    // The 510x380 asset letterboxes inside its square box, leaving ~15px
     // of transparent space under the mark. Pull the wordmark back up over it.
     marginBottom: -14,
   },
