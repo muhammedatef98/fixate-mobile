@@ -18,6 +18,7 @@ import { deliveryLegLabel, type DeliveryTaskStatus, type DeliveryTaskType } from
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import SegmentedTabs from '../../components/ui/SegmentedTabs';
+import { deviceName } from '../../utils/deviceName';
 
 /**
  * Technician "Chats" tab — one row per order the technician is involved in,
@@ -236,7 +237,7 @@ export default function TechnicianChats() {
                 ? `#${o.order_number}`
                 : `#${String(t.order_id).slice(0, 8)}`;
               const deviceLabel =
-                [o?.device_brand, o?.device_model].filter(Boolean).join(' ').trim() ||
+                deviceName(o?.device_brand, o?.device_model) ||
                 (isRTL ? 'جهاز' : 'Device');
               const card = t.courier_id ? cardById.get(t.courier_id) : null;
               const last = latestByTask.get(t.id);

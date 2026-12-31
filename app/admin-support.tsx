@@ -37,6 +37,7 @@ import ChatHeader from '../components/ui/ChatHeader';
 import HeaderAction from '../components/ui/HeaderAction';
 import EmptyState from '../components/ui/EmptyState';
 import { AdminFilterChips } from '../components/admin/AdminUI';
+import { deviceName } from '../utils/deviceName';
 
 type ThreadView = support.AdminThread;
 
@@ -468,7 +469,7 @@ export default function AdminSupportScreen() {
                       <MaterialCommunityIcons name="clipboard-text-outline" size={20} color={COLORS.primary} />
                       <View style={{ flex: 1 }}>
                         <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 13, textAlign: isRTL ? 'right' : 'left' }} numberOfLines={1}>
-                          {o.order_number ? `#${o.order_number} · ` : ''}{o.device_brand} {o.device_model}
+                          {o.order_number ? `#${o.order_number} · ` : ''}{deviceName(o.device_brand, o.device_model)}
                         </Text>
                         <Text style={{ color: COLORS.textSecondary, fontSize: 11, marginTop: 2, textAlign: isRTL ? 'right' : 'left' }}>
                           {(isRTL ? ORDER_STATUS_LABELS_AR : ORDER_STATUS_LABELS_EN)[o.status as keyof typeof ORDER_STATUS_LABELS_AR] ?? o.status}

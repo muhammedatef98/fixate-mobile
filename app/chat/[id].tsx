@@ -32,6 +32,7 @@ import { formatAppTimeOnly } from '../../lib/formatDate';
 import { getInputDirection } from '../../utils/rtl';
 import GearLoader from '../../components/GearLoader';
 import ChatHeader from '../../components/ui/ChatHeader';
+import { deviceName } from '../../utils/deviceName';
 
 async function resolveMessageImages(msgs: any[]): Promise<any[]> {
   const imageUrls = msgs
@@ -443,7 +444,7 @@ export default function ChatScreen() {
             : otherPartyName || (isRTL ? 'الفني' : 'Technician')
         }
         subtitle={[
-          [order?.device_brand, order?.device_model].filter(Boolean).join(' '),
+          deviceName(order?.device_brand, order?.device_model),
           isTechnician ? '' : orderNo,
         ].filter(Boolean).join(' · ')}
         right={

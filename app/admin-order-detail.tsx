@@ -18,7 +18,6 @@ import { useIsAdmin } from '../hooks/useAdminGuard';
 import { PAYMENT_MODE_LABELS, type PaymentMode } from '../utils/paymentPlan';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
 import { safeBack } from '../utils/navigation';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import { supabase } from '../services/supabaseClient';
 import ImageViewer from '../components/ImageViewer';
 import { fmtAdminDateTime, fmtAdminNumber } from '../utils/dateFormat';
@@ -26,6 +25,8 @@ import { logger } from '../utils/logger';
 import { resolveStorageUrls } from '../utils/resolveStorageUrls';
 import { getOrderTimeline, actorTypeLabel, timelineEventLabel, type OrderTimelineEvent } from '../services/orderTimelineService';
 import GearLoader from '../components/GearLoader';
+import { deviceName } from '../utils/deviceName';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 const STATUS_META = (s: string, isRTL: boolean): { label: string; color: string } => {
   const map: Record<string, { ar: string; en: string; color: string }> = {
@@ -190,7 +191,7 @@ export default function AdminOrderDetailScreen() {
   if (!isAdmin) {
     return (
       <SafeAreaView style={styles.container}>
-        <Header isRTL={isRTL} COLORS={COLORS} title={isRTL ? 'تفاصيل الطلب' : 'Order detail'} />
+        <ScreenHeader title={isRTL ? 'تفاصيل الطلب' : 'Order detail'} onBack={() => safeBack('/admin-orders')} />
         <View style={styles.empty}>
           <MaterialCommunityIcons name="shield-alert-outline" size={64} color={COLORS.error} />
           <Text style={styles.emptyText}>{isRTL ? 'هذه الصفحة للأدمن فقط' : 'Admins only'}</Text>
@@ -209,7 +210,7 @@ export default function AdminOrderDetailScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <Header isRTL={isRTL} COLORS={COLORS} title={isRTL ? 'تفاصيل الطلب' : 'Order detail'} />
+      <ScreenHeader title={isRTL ? 'تفاصيل الطلب' : 'Order detail'} onBack={() => safeBack('/admin-orders')} />
 
       {loading ? (
         <GearLoader size={48} style={{ marginTop: 50 }} />
@@ -223,7 +224,7 @@ export default function AdminOrderDetailScreen() {
           {/* Title + status */}
           <View style={styles.titleRow}>
             <Text style={styles.device} numberOfLines={2}>
-              {[order.device_brand, order.device_model].filter(Boolean).join(' ') || (isRTL ? 'طلب إصلاح' : 'Repair order')}
+              {deviceName(order.device_brand, order.device_model) || (isRTL ? 'طلب إصلاح' : 'Repair order')}
             </Text>
             {status && (
               <View style={[styles.statusPill, { backgroundColor: status.color + '20' }]}>
@@ -494,29 +495,6 @@ export default function AdminOrderDetailScreen() {
         />
       )}
     </SafeAreaView>
-  );
-}
-
-function Header({ isRTL, COLORS, title }: any) {
-  return (
-    <View style={{
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.m,
-      paddingVertical: SPACING.m,
-    }}>
-      <AnimatedBackButton
-        onPress={() => safeBack('/admin-orders')}
-        color={COLORS.text}
-        backgroundColor={COLORS.surface ?? COLORS.background}
-        size={42}
-        iconSize={22}
-        rtl
-      />
-      <Text style={{ fontSize: 20, fontWeight: '700', color: COLORS.text }}>{title}</Text>
-      <View style={{ width: 26 }} />
-    </View>
   );
 }
 

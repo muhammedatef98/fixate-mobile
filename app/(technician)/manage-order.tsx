@@ -72,6 +72,7 @@ import {
   type OfferStatus,
 } from '../../utils/offerStatus';
 import ScreenHeader from '../../components/ui/ScreenHeader';
+import { deviceName } from '../../utils/deviceName';
 
 // Human-readable label for how the customer wants the device serviced.
 // Mirrors fulfillmentLabel in available-orders.tsx.
@@ -1023,7 +1024,7 @@ export default function ManageOrderScreen() {
         )}
 
         {/* Action Buttons — hidden on terminal/rejected orders (Fix 4). */}
-        {order.status !== 'pending' && order.status !== 'cancelled' && order.status !== 'rejected' && (
+        {!claimedByOther && order.status !== 'pending' && order.status !== 'cancelled' && order.status !== 'rejected' && (
           <View style={styles.actionButtonRow}>
             <TouchableOpacity
               style={[styles.chatButton, { backgroundColor: COLORS.primary, flex: 1 }, SHADOWS.small]}
@@ -1040,11 +1041,11 @@ export default function ManageOrderScreen() {
 
             {!isTerminal && order.customer_phone && (
               <TouchableOpacity
-                style={[styles.chatButton, { backgroundColor: COLORS.primary, flex: 1 }, SHADOWS.small]}
+                style={[styles.chatButton, { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, flex: 1 }]}
                 onPress={() => Linking.openURL(`tel:${order.customer_phone}`)}
               >
-                <MaterialIcons name="phone" size={24} color="#FFFFFF" />
-                <Text style={styles.chatButtonText}>
+                <MaterialIcons name="phone" size={24} color={COLORS.primary} />
+                <Text style={[styles.chatButtonText, { color: COLORS.text }]}>
                   {isRTL ? 'اتصال' : 'Call'}
                 </Text>
               </TouchableOpacity>
@@ -1055,7 +1056,7 @@ export default function ManageOrderScreen() {
         {/* Estimated repair time — technician's repair-duration promise to the
             customer. Active repair states only, never on pending/terminal
             orders, and kept clearly distinct from courier/pickup timing. */}
-        {order.status !== 'pending' && !isTerminal && (
+        {!claimedByOther && order.status !== 'pending' && !isTerminal && (
           <View style={[styles.card, { backgroundColor: COLORS.card }, SHADOWS.medium]}>
             <Text style={[styles.cardTitle, { color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }]}>
               {isRTL ? 'المدة المتوقعة للإصلاح' : 'Estimated repair time'}
@@ -1178,7 +1179,7 @@ export default function ManageOrderScreen() {
               {isRTL ? 'الجهاز' : 'Device'}
             </Text>
             <Text style={[styles.infoValue, { color: COLORS.text }]}>
-              {order.device_brand} {order.device_model}
+              {deviceName(order.device_brand, order.device_model)}
             </Text>
           </View>
           <View style={styles.infoRow}>

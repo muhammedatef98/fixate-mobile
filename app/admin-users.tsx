@@ -33,6 +33,7 @@ import { fmtAdminDate } from '../utils/dateFormat';
 import GearLoader from '../components/GearLoader';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import HeaderAction from '../components/ui/HeaderAction';
+import { AdminFilterChips } from '../components/admin/AdminUI';
 
 interface AdminUser {
   id: string;
@@ -185,22 +186,7 @@ export default function AdminUsersScreen() {
         />
       </View>
 
-      <View style={styles.filterRow}>
-        {FILTERS.map((f) => {
-          const active = filter === f.key;
-          return (
-            <TouchableOpacity
-              key={f.key}
-              onPress={() => setFilter(f.key)}
-              style={[styles.filterChip, active && { backgroundColor: COLORS.primary, borderColor: COLORS.primary }]}
-            >
-              <Text style={[styles.filterChipText, active && { color: '#fff' }]}>
-                {isRTL ? f.ar : f.en}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <AdminFilterChips filters={FILTERS} value={filter} onChange={setFilter} />
 
       <ScrollView
         contentContainerStyle={{ padding: SPACING.lg, paddingBottom: 40 }}
@@ -428,22 +414,6 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderColor: C.border,
     },
     searchInput: { flex: 1, fontSize: 14 },
-    filterRow: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      gap: 8,
-      paddingHorizontal: SPACING.lg,
-      paddingBottom: 8,
-      flexWrap: 'wrap',
-    },
-    filterChip: {
-      paddingHorizontal: 13,
-      paddingVertical: 7,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: C.border,
-      backgroundColor: C.card,
-    },
-    filterChipText: { color: C.text, fontWeight: '700', fontSize: 12 },
     card: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',

@@ -78,6 +78,7 @@ import {
 } from '../services/paymentMethodsService';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import { EmptyState } from '../components/ui/EmptyState';
+import { deviceName } from '../utils/deviceName';
 
 const { width } = Dimensions.get('window');
 
@@ -858,7 +859,7 @@ export default function RequestScreen() {
       const targetCity = cityMatch ? cityMatch[1].trim() : 'Riyadh';
       notifyAudience('technicians', {
         title: 'طلب صيانة جديد! 🛠️',
-        body: `طلب جديد: ${orderData.device_brand} ${orderData.device_model}`,
+        body: `طلب جديد: ${deviceName(orderData.device_brand, orderData.device_model)}`,
         data: {
           type: 'new_order',
           orderId: result.id,

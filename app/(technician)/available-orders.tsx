@@ -53,6 +53,7 @@ import { amountAfterCommission } from '../../utils/technicianEarnings';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import HeaderAction from '../../components/ui/HeaderAction';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { deviceName } from '../../utils/deviceName';
 
 // Human-readable label for how the customer wants the device serviced.
 function fulfillmentLabel(type: string | null | undefined, language: string): string {
@@ -430,7 +431,7 @@ export default function AvailableOrdersScreen() {
               </Text>
             </View>
             <Text style={styles.orderDevice}>
-              {order.device_brand} {order.device_model}
+              {deviceName(order.device_brand, order.device_model)}
             </Text>
           </View>
           <View style={styles.distanceBadge}>
@@ -690,8 +691,8 @@ export default function AvailableOrdersScreen() {
             </Text>
             <Text style={{ color: COLORS.textSecondary, fontSize: 13, textAlign: isRTL ? 'right' : 'left', lineHeight: 20 }}>
               {language === 'ar'
-                ? `${offerTarget?.device_brand ?? ''} ${offerTarget?.device_model ?? ''} — يرى العميل عرضك مع عروض الفنيين الآخرين ويختار واحداً.`
-                : `${offerTarget?.device_brand ?? ''} ${offerTarget?.device_model ?? ''} — the customer sees your offer alongside others and picks one.`}
+                ? `${deviceName(offerTarget?.device_brand, offerTarget?.device_model)} — يرى العميل عرضك مع عروض الفنيين الآخرين ويختار واحداً.`
+                : `${deviceName(offerTarget?.device_brand, offerTarget?.device_model)} — the customer sees your offer alongside others and picks one.`}
             </Text>
 
             <View style={[styles.offerInputWrap, { borderColor: COLORS.border, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>

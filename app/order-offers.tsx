@@ -33,6 +33,7 @@ import { Riyal } from '../components/Riyal';
 import GearLoader from '../components/GearLoader';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import { EmptyState } from '../components/ui/EmptyState';
+import { deviceName } from '../utils/deviceName';
 
 /**
  * Customer offers screen: compare quotes from nearby technicians on an open
@@ -253,7 +254,7 @@ export default function OrderOffersScreen() {
           {order && (
             <View style={[styles.summary, { backgroundColor: COLORS.card, borderColor: COLORS.border }]}>
               <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 15, textAlign: isRTL ? 'right' : 'left' }}>
-                {order.device_brand} {order.device_model}
+                {deviceName(order.device_brand, order.device_model)}
               </Text>
               <Text style={{ color: COLORS.textSecondary, fontSize: 13, marginTop: 4, textAlign: isRTL ? 'right' : 'left' }} numberOfLines={2}>
                 {order.issue_description}

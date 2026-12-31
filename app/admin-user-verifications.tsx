@@ -26,7 +26,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING } from '../constants/theme';
 import { safeBack } from '../utils/navigation';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import { AdminEmptyState, AdminStatusPill } from '../components/admin/AdminUI';
 import { fmtAdminDate } from '../utils/dateFormat';
 import {
@@ -38,6 +37,7 @@ import {
   type VerificationStatus,
 } from '../services/userVerificationService';
 import SegmentedTabs from '../components/ui/SegmentedTabs';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 type Tab = 'pending' | 'approved' | 'rejected';
 
@@ -124,7 +124,7 @@ export default function AdminUserVerificationsScreen() {
   if (!isAdmin) {
     return (
       <SafeAreaView style={styles.container}>
-        <Header isRTL={isRTL} COLORS={COLORS} title={isRTL ? 'توثيق المستخدمين' : 'User Verifications'} />
+        <ScreenHeader title={isRTL ? 'توثيق المستخدمين' : 'User Verifications'} onBack={() => safeBack('/admin')} />
         <AdminEmptyState
           variant="error"
           icon="shield-alert-outline"
@@ -138,12 +138,9 @@ export default function AdminUserVerificationsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <Header
-        isRTL={isRTL}
-        COLORS={COLORS}
+      <ScreenHeader
         title={isRTL ? 'توثيق المستخدمين' : 'User Verifications'}
-        subtitle={isRTL ? `${rows.length} ${TAB_META[tab].ar}` : `${rows.length} ${TAB_META[tab].en}`}
-      />
+        subtitle={isRTL ? `${rows.length} ${TAB_META[tab].ar}` : `${rows.length} ${TAB_META[tab].en}`} onBack={() => safeBack('/admin')} />
 
       {/* Tabs */}
       <SegmentedTabs
@@ -242,40 +239,6 @@ export default function AdminUserVerificationsScreen() {
   );
 }
 
-function Header({ isRTL, COLORS, title, subtitle }: { isRTL: boolean; COLORS: any; title: string; subtitle?: string }) {
-  return (
-    <View style={{
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.md,
-      paddingVertical: SPACING.sm,
-      backgroundColor: COLORS.card,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: COLORS.border,
-    }}>
-      <AnimatedBackButton
-        onPress={() => safeBack('/admin')}
-        color={COLORS.text}
-        backgroundColor={COLORS.surface ?? COLORS.background}
-        size={42}
-        iconSize={22}
-        rtl
-        accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-      />
-      <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 8 }}>
-        <Text style={{ color: COLORS.text, fontSize: 18, fontWeight: '700' }} numberOfLines={1}>{title}</Text>
-        {!!subtitle && (
-          <Text style={{ color: COLORS.textSecondary, fontSize: 11, fontWeight: '700', marginTop: 2 }} numberOfLines={1}>
-            {subtitle}
-          </Text>
-        )}
-      </View>
-      <View style={{ width: 42 }} />
-    </View>
-  );
-}
-
 function RowCard({ row, onPress, COLORS, isRTL }: {
   row: UserVerificationRow; onPress: () => void; COLORS: any; isRTL: boolean;
 }) {
@@ -296,9 +259,6 @@ function RowCard({ row, onPress, COLORS, isRTL }: {
         borderColor: COLORS.border,
         padding: 14,
         marginBottom: 12,
-        ...(isRTL
-          ? { borderRightWidth: 4, borderRightColor: COLORS.primary }
-          : { borderLeftWidth: 4, borderLeftColor: COLORS.primary }),
       }}
     >
       <View style={{

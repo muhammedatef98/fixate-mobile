@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   SafeAreaView,
   StatusBar,
   ScrollView,
@@ -19,6 +18,8 @@ import { adminListRatings } from '../services/reviewService';
 import { formatAppDateOnly } from '../lib/formatDate';
 import GearLoader from '../components/GearLoader';
 import ScreenHeader from '../components/ui/ScreenHeader';
+import { AdminFilterChips } from '../components/admin/AdminUI';
+import { deviceName } from '../utils/deviceName';
 
 interface AdminRatingRow {
   id: string;
@@ -100,29 +101,15 @@ export default function AdminRatingsScreen() {
         onBack={() => router.back()}
       />
 
-      <View style={styles.filterRow}>
-        {(['all', 'low', 'commented'] as const).map((k) => {
-          const label =
-            k === 'all'
-              ? isRTL ? 'الكل' : 'All'
-              : k === 'low'
-                ? isRTL ? 'تقييم منخفض' : 'Low (≤3)'
-                : isRTL ? 'مع تعليق' : 'With comment';
-          const active = filter === k;
-          return (
-            <TouchableOpacity
-              key={k}
-              onPress={() => setFilter(k)}
-              style={[
-                styles.filterChip,
-                active && { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-              ]}
-            >
-              <Text style={[styles.filterChipText, active && { color: '#fff' }]}>{label}</Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <AdminFilterChips
+        filters={[
+          { key: 'all', ar: 'الكل', en: 'All' },
+          { key: 'low', ar: 'تقييم منخفض', en: 'Low (≤3)' },
+          { key: 'commented', ar: 'مع تعليق', en: 'With comment' },
+        ]}
+        value={filter}
+        onChange={setFilter}
+      />
 
       {loading ? (
         <View style={styles.center}>
@@ -182,7 +169,7 @@ export default function AdminRatingsScreen() {
                   <Text style={styles.metaLine} numberOfLines={1}>
                     {isRTL ? 'الجهاز: ' : 'Device: '}
                     <Text style={styles.metaId}>
-                      {[r.device_brand, r.device_model].filter(Boolean).join(' ') || '—'}
+                      {deviceName(r.device_brand, r.device_model) || '—'}
                     </Text>
                   </Text>
                 </View>
@@ -198,21 +185,6 @@ export default function AdminRatingsScreen() {
 const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    filterRow: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      gap: 8,
-      paddingHorizontal: SPACING.m,
-      paddingTop: SPACING.m,
-    },
-    filterChip: {
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: C.border,
-      backgroundColor: C.card,
-    },
-    filterChipText: { color: C.text, fontSize: 12, fontWeight: '700' },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.l },
     bodyText: { color: C.textSecondary, fontSize: 14 },
     card: {

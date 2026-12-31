@@ -37,6 +37,7 @@ import { deviceIcon } from '../../utils/deviceIcon';
 import { Riyal } from '../../components/Riyal';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
+import { deviceName } from '../../utils/deviceName';
 
 // Status filter for the requests list — same pill-chip style as the admin
 // orders-management screen (reuses AdminFilterChips). Each key maps to a set
@@ -392,7 +393,7 @@ export default function OrdersScreen() {
                       <MaterialCommunityIcons name={deviceIcon(order?.service_id)} size={22} color={COLORS.primary} />
                     </View>
                     <Text style={styles.deviceName} numberOfLines={1}>
-                      {order.device_brand} {order.device_model}
+                      {deviceName(order.device_brand, order.device_model)}
                     </Text>
                   </View>
 

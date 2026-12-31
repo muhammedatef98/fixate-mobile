@@ -28,6 +28,7 @@ import {
   OrderStatus,
 } from '../types/order';
 import ScreenHeader from '../components/ui/ScreenHeader';
+import { deviceName } from '../utils/deviceName';
 
 
 export default function MyOrdersScreen() {
@@ -99,7 +100,7 @@ export default function MyOrdersScreen() {
           </View>
           <View style={styles.deviceInfo}>
             <Text style={[styles.deviceName, { color: COLORS.text }]} numberOfLines={1}>
-              {order.device_brand} {order.device_model}
+              {deviceName(order.device_brand, order.device_model)}
             </Text>
             <Text style={[styles.orderDate, { color: COLORS.textSecondary }]}>
               {formatAppDateOnly(order.created_at || Date.now(), isRTL)}

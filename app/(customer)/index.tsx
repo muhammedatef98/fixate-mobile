@@ -39,6 +39,7 @@ import { deriveWarranty } from '../../utils/warranty';
 import NotificationBell from '../../components/NotificationBell';
 import HeaderAction from '../../components/ui/HeaderAction';
 import HeroCard from '../../components/ui/HeroCard';
+import { deviceName } from '../../utils/deviceName';
 
 const { width } = Dimensions.get('window');
 
@@ -415,7 +416,7 @@ export default function CustomerHomeScreen() {
                   </Text>
                 </View>
                 <Text style={[styles.activeOrderSub, { color: COLORS.textSecondary }]} numberOfLines={1}>
-                  {activeOrder.device_brand} {activeOrder.device_model}
+                  {deviceName(activeOrder.device_brand, activeOrder.device_model)}
                 </Text>
               </View>
               <View style={[styles.activeTrackChip, { backgroundColor: COLORS.primary + '15' }]}>

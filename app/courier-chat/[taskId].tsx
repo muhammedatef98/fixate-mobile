@@ -53,6 +53,7 @@ import {
   CHAT_TIME_FONT_SIZE,
 } from '../../components/chat/chatGeometry';
 import ChatHeader from '../../components/ui/ChatHeader';
+import { deviceName } from '../../utils/deviceName';
 
 /**
  * Courier chat, scoped to one delivery task. Two isolated threads live on a
@@ -186,7 +187,7 @@ export default function CourierChatScreen() {
   const rawPartyName = (isCourier && task ? partyName(task, thread) : null)?.trim() || null;
   const counterpartName = rawPartyName || threadCounterpartLabel(thread, isCourier, isRTL);
   const deviceLabel = orderInfo
-    ? [orderInfo.device_brand, orderInfo.device_model].filter(Boolean).join(' ')
+    ? deviceName(orderInfo.device_brand, orderInfo.device_model)
     : '';
   const orderRef = orderInfo?.order_number ? `#${orderInfo.order_number}` : '';
   const contextLine = [deviceLabel, orderRef].filter(Boolean).join(' · ');

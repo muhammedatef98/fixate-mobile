@@ -28,6 +28,7 @@ import {
 import { fmtAdminDate } from '../utils/dateFormat';
 import { Riyal } from '../components/Riyal';
 import GearLoader from '../components/GearLoader';
+import { deviceName } from '../utils/deviceName';
 
 interface AdminOrder {
   id: string;
@@ -134,7 +135,7 @@ export default function AdminOrdersScreen() {
       : (o.customer?.name ?? '');
     return (
       (o.order_number ?? '').toLowerCase().includes(q) ||
-      [o.device_brand, o.device_model].filter(Boolean).join(' ').toLowerCase().includes(q) ||
+      deviceName(o.device_brand, o.device_model).toLowerCase().includes(q) ||
       (o.customer_phone ?? '').toLowerCase().includes(q) ||
       customerName.toLowerCase().includes(q)
     );
@@ -288,7 +289,7 @@ export default function AdminOrdersScreen() {
                 </View>
                 <View style={styles.cardTop}>
                   <Text style={styles.device} numberOfLines={1}>
-                    {[o.device_brand, o.device_model].filter(Boolean).join(' ') ||
+                    {deviceName(o.device_brand, o.device_model) ||
                       (isRTL ? 'طلب' : 'Order')}
                   </Text>
                   <AdminStatusPill label={meta.label} tone={tone.tone} icon={tone.icon} />
@@ -342,9 +343,6 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderRadius: 18,
       borderWidth: 1,
       borderColor: C.border,
-      ...(isRTL
-        ? { borderRightWidth: 4, borderRightColor: C.primary }
-        : { borderLeftWidth: 4, borderLeftColor: C.primary }),
       padding: 16,
       marginBottom: 14,
       shadowColor: '#000',

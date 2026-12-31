@@ -9,6 +9,7 @@ import { useApp } from '../../../contexts/AppContext';
 import { requests } from '../../../lib/supabase-api';
 import { logger } from '../../../utils/logger';
 import ScreenHeader from '../../../components/ui/ScreenHeader';
+import { deviceName } from '../../../utils/deviceName';
 
 const JOB_STEPS = [
   { id: 'arrive', label: 'الوصول لموقع العميل', labelEn: 'Arrive at location', icon: 'location-arrow' },
@@ -187,7 +188,7 @@ export default function ActiveJobScreen() {
           <Text style={[styles.sectionTitle, isRTL && styles.textRight]}>{isRTL ? 'تفاصيل الجهاز' : 'Device Details'}</Text>
           <View style={[styles.deviceRow, isRTL && styles.rowReverse]}>
             <MaterialIcons name="phone-iphone" size={24} color={COLORS.textSecondary} />
-            <Text style={styles.deviceText}>{order?.device_brand} {order?.device_model}</Text>
+            <Text style={styles.deviceText}>{deviceName(order?.device_brand, order?.device_model)}</Text>
           </View>
           <View style={[styles.deviceRow, isRTL && styles.rowReverse]}>
             <MaterialIcons name="broken-image" size={24} color={COLORS.error} />

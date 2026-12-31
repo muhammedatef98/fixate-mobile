@@ -440,7 +440,7 @@ export function AdminStatTile({
   hint,
   onPress,
 }: AdminStatTileProps) {
-  const { isDark } = useApp();
+  const { isDark, language } = useApp();
   const COLORS = getColors(isDark);
   return (
     <TouchableOpacity
@@ -448,7 +448,7 @@ export function AdminStatTile({
       activeOpacity={onPress ? 0.8 : 1}
       style={[
         st.tile,
-        { backgroundColor: COLORS.card, borderColor: COLORS.border },
+        { backgroundColor: COLORS.card, borderColor: COLORS.border, alignItems: language === 'ar' ? 'flex-end' : 'flex-start' },
         ADMIN_CARD_SHADOW,
       ]}
     >
@@ -473,8 +473,9 @@ export function AdminStatTile({
 }
 const st = StyleSheet.create({
   tile: {
-    width: '47%',
-    borderRadius: BORDER_RADIUS.md,
+    flexGrow: 1,
+    flexBasis: '45%',
+    borderRadius: BORDER_RADIUS.lg,
     padding: 14,
     borderWidth: StyleSheet.hairlineWidth,
     gap: 4,

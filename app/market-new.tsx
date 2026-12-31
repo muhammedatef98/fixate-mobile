@@ -231,7 +231,7 @@ export default function MarketNewScreen() {
                 </View>
               ))}
             </View>
-            <Text style={{ color: COLORS.textSecondary, fontSize: 11, marginTop: 4 }}>
+            <Text style={{ color: COLORS.textSecondary, fontSize: 12, marginTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
               {isRTL ? 'يمكنك إضافة حتى 8 صور' : 'You can add up to 8 photos'}
             </Text>
           </Field>

@@ -33,6 +33,7 @@ import { fmtAdminDate } from '../utils/dateFormat';
 import { getFriendlyError } from '../utils/errorMessages';
 import { logger } from '../utils/logger';
 import ScreenHeader from '../components/ui/ScreenHeader';
+import SegmentedTabs from '../components/ui/SegmentedTabs';
 
 interface AdminCourierRow {
   id: string;
@@ -430,28 +431,16 @@ export default function AdminCouriersScreen() {
         onBack={() => (router.canGoBack() ? router.back() : router.replace('/admin' as any))}
       />
 
-      <View style={[styles.tabs, { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.card, borderColor: COLORS.border }]}>
-        {(
-          [
-            { id: 'applications', ar: 'الطلبات', en: 'Applications' },
-            { id: 'couriers', ar: 'الأسطول', en: 'Fleet' },
-            { id: 'tasks', ar: 'المهمات', en: 'Tasks' },
-          ] as { id: TabKey; ar: string; en: string }[]
-        ).map((t) => (
-          <TouchableOpacity
-            key={t.id}
-            style={[styles.tab, tab === t.id && { backgroundColor: COLORS.primary }]}
-            onPress={() => setTab(t.id)}
-          >
-            <Text style={{ color: tab === t.id ? '#fff' : COLORS.textSecondary, fontWeight: '700', fontSize: 13 }}>
-              {isRTL ? t.ar : t.en}
-              {t.id === 'applications' && pendingApps.length > 0 ? ` (${pendingApps.length})` : ''}
-              {t.id === 'couriers' && roster.length > 0 ? ` (${roster.length})` : ''}
-              {t.id === 'tasks' && activeTasks.length > 0 ? ` (${activeTasks.length})` : ''}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <SegmentedTabs
+        tabs={[
+          { key: 'applications', label: isRTL ? 'الطلبات' : 'Applications', count: pendingApps.length },
+          { key: 'couriers', label: isRTL ? 'الأسطول' : 'Fleet', count: roster.length },
+          { key: 'tasks', label: isRTL ? 'المهمات' : 'Tasks', count: activeTasks.length },
+        ]}
+        value={tab}
+        onChange={setTab}
+        style={styles.segments}
+      />
 
       {loading ? (
         <View style={styles.center}>
@@ -790,15 +779,6 @@ export default function AdminCouriersScreen() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  tabs: {
-    margin: SPACING.lg,
-    marginBottom: 0,
-    borderRadius: BORDER_RADIUS.md,
-    borderWidth: 1,
-    padding: 4,
-    gap: 4,
-  },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: BORDER_RADIUS.sm },
   card: { borderRadius: BORDER_RADIUS.lg, borderWidth: 1, padding: SPACING.lg },
   decisionBtn: {
     flex: 1,
@@ -808,6 +788,7 @@ const styles = StyleSheet.create({
     borderRadius: BORDER_RADIUS.sm,
   },
   decisionText: { color: '#fff', fontWeight: '700', fontSize: 12 },
+  segments: { marginHorizontal: SPACING.md, marginTop: 6 },
   empty: { alignItems: 'center', paddingVertical: 50, paddingHorizontal: 30 },
   sheetHead: {
     alignItems: 'center',

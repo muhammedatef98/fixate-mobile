@@ -22,6 +22,7 @@ import SegmentedTabs from '../../components/ui/SegmentedTabs';
 import HeroCard from '../../components/ui/HeroCard';
 import { ListGroup, ListRow } from '../../components/ui/ListGroup';
 import EmptyState from '../../components/ui/EmptyState';
+import { deviceName } from '../../utils/deviceName';
 
 const { width } = Dimensions.get('window');
 
@@ -120,7 +121,7 @@ export default function EarningsScreen() {
       <View style={styles.earningHeader}>
         <View style={styles.earningInfo}>
           <Text style={[styles.earningTitle, { color: COLORS.text }]}>
-            {order.device_brand} {order.device_model}
+            {deviceName(order.device_brand, order.device_model)}
           </Text>
           <Text style={[styles.earningDate, { color: COLORS.textSecondary }]}>
             {formatAppDate(completionDate(order), isRTL)}

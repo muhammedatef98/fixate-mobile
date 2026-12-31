@@ -36,6 +36,7 @@ import ScreenHeader from '../components/ui/ScreenHeader';
 import HeaderAction from '../components/ui/HeaderAction';
 import HeroCard from '../components/ui/HeroCard';
 import { ListGroup, ListRow } from '../components/ui/ListGroup';
+import { deviceName } from '../utils/deviceName';
 
 interface Stats {
   totalUsers: number;
@@ -189,7 +190,7 @@ export default function AdminDashboardScreen() {
           kind: 'order' as const,
           title:
             (o.order_number ? `#${o.order_number} · ` : '') +
-            ([o.device_brand, o.device_model].filter(Boolean).join(' ') ||
+            (deviceName(o.device_brand, o.device_model) ||
               (isRTL ? 'طلب جديد' : 'New order')),
           meta:
             (isRTL ? 'الحالة: ' : 'Status: ') +

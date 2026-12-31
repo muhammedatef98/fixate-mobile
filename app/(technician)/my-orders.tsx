@@ -18,6 +18,7 @@ import { SkeletonOrderCard } from '../../components/SkeletonLoader';
 import { getFriendlyError } from '../../utils/errorMessages';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import EmptyState from '../../components/ui/EmptyState';
+import { deviceName } from '../../utils/deviceName';
 
 // Status filter chips — same pill-chip style as the customer orders screen
 // (reuses AdminFilterChips). RTL order: الكل · مكتملة · قيد التنفيذ · مقبولة ·
@@ -157,7 +158,7 @@ export default function MyOrdersScreen() {
         <View style={styles.orderHeader}>
           <View style={styles.orderInfo}>
             <Text style={[styles.orderTitle, { color: COLORS.text }]}>
-              {order.device_brand} {order.device_model}
+              {deviceName(order.device_brand, order.device_model)}
             </Text>
             <Text style={[styles.orderIssue, { color: COLORS.textSecondary }]} numberOfLines={2}>
               {order.issue_description}

@@ -42,6 +42,7 @@ import {
   PAYMENT_MODE_DESCRIPTIONS,
 } from '../utils/paymentPlan';
 import ScreenHeader from '../components/ui/ScreenHeader';
+import HeaderAction from '../components/ui/HeaderAction';
 
 interface FormState {
   inspectionFee: string;
@@ -298,14 +299,11 @@ export default function AdminPlatformSettingsScreen() {
         title={isRTL ? 'إعدادات المنصة' : 'Platform Settings'}
         onBack={() => safeBack('/admin')}
         right={
-          <TouchableOpacity
-            onPress={() => { setRefreshing(true); load(); }}
-            disabled={loading || refreshing || saving}
-            style={{ padding: 4 }}
-            accessibilityRole="button"
-          >
-            <Ionicons name="refresh" size={20} color={COLORS.primary} />
-          </TouchableOpacity>
+          <HeaderAction
+            icon="refresh"
+            onPress={() => { if (!loading && !refreshing && !saving) { setRefreshing(true); load(); } }}
+            accessibilityLabel={isRTL ? 'تحديث' : 'Refresh'}
+          />
         }
       />
 

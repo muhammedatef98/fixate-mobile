@@ -392,12 +392,12 @@ function Chip({ active, label, onPress, COLORS }: any) {
         paddingHorizontal: 14,
         paddingVertical: 8,
         borderRadius: 999,
-        backgroundColor: active ? COLORS.primary : COLORS.card,
+        backgroundColor: active ? COLORS.text : COLORS.card,
         borderWidth: 1,
-        borderColor: active ? COLORS.primary : COLORS.border,
+        borderColor: active ? COLORS.text : COLORS.border,
       }}
     >
-      <Text style={{ color: active ? '#fff' : COLORS.text, fontWeight: '700', fontSize: 12 }}>{label}</Text>
+      <Text style={{ color: active ? COLORS.background : COLORS.text, fontWeight: '700', fontSize: 12 }}>{label}</Text>
     </TouchableOpacity>
   );
 }

@@ -28,7 +28,6 @@ import { useApp } from '../contexts/AppContext';
 import { requests, auth } from '../lib/supabase-api';
 import type { Order } from '../lib/supabase-api';
 import { logger } from '../utils/logger';
-import LiveTrackingMap from '../components/LiveTrackingMap';
 import * as reviewService from '../services/reviewService';
 import { supabase } from '../services/supabaseClient';
 import ImageViewer from '../components/ImageViewer';
@@ -58,6 +57,8 @@ import { formatAppDate } from '../lib/formatDate';
 import GearLoader from '../components/GearLoader';
 import { getOrderStatusColor, ORDER_STATUS_LABELS_AR, ORDER_STATUS_LABELS_EN } from '../types/order';
 import ScreenHeader from '../components/ui/ScreenHeader';
+import { deviceName } from '../utils/deviceName';
+import HeroCard from '../components/ui/HeroCard';
 
 const ORDER_TIMELINE: { status: string; arLabel: string; enLabel: string; icon: string }[] = [
   { status: 'pending', arLabel: 'بانتظار العروض', enLabel: 'Awaiting offers', icon: 'clock-outline' },
@@ -75,6 +76,8 @@ const ORDER_TIMELINE: { status: string; arLabel: string; enLabel: string; icon: 
   // happy-path stepper (filtered below alongside 'cancelled').
   { status: 'quoted', arLabel: 'بانتظار تأكيد السعر', enLabel: 'Price confirmation', icon: 'cash-check' },
 ];
+
+const PROGRESS_STEPS = ORDER_TIMELINE.filter((step) => step.status !== 'cancelled' && step.status !== 'quoted');
 
 // How many status-log rows a FINISHED order shows before "View more". Three is
 // enough to carry the ending (e.g. delivering → delivered → completed) without
@@ -137,14 +140,11 @@ export default function OrderDetailsScreen() {
   };
 
   // FEAT-04/05 — refs + animation state for the status hero and stepper.
-  const timelineRef = useRef<ScrollView>(null);
   const statusAnim = useRef(new Animated.Value(1)).current;
   const statusTranslate = useRef(new Animated.Value(0)).current;
   const prevStatusRef = useRef<string | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
 
-  // Approx width of one stepper item: circle (38) + connector block (28 + 12).
-  const STEP_ITEM_WIDTH = 78;
 
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion).catch(() => {});
@@ -197,23 +197,6 @@ export default function OrderDetailsScreen() {
     }
     prevStatusRef.current = order.status;
   }, [order?.status, reduceMotion]);
-
-  // FEAT-05 — on load / status change, scroll the horizontal stepper so the
-  // active stage is in view rather than the far end of the bar. RTL reverses
-  // the stage order (stage 1 on the right), so the active index is mirrored.
-  useEffect(() => {
-    if (!order) return;
-    const steps = ORDER_TIMELINE.filter((s) => s.status !== 'cancelled' && s.status !== 'quoted');
-    const cur = Math.min(
-      steps.findIndex((s) => s.status === order.status),
-      steps.length - 1
-    );
-    if (cur < 0) return;
-    const orderedIndex = isRTL ? steps.length - 1 - cur : cur;
-    const x = Math.max(0, orderedIndex * STEP_ITEM_WIDTH - STEP_ITEM_WIDTH);
-    const t = setTimeout(() => timelineRef.current?.scrollTo({ x, animated: true }), 350);
-    return () => clearTimeout(t);
-  }, [order?.status, isRTL]);
 
   useEffect(() => {
     if (!order) return;
@@ -421,7 +404,18 @@ export default function OrderDetailsScreen() {
     historyCollapsible && !historyExpanded
       ? timeline.slice(-HISTORY_COLLAPSED_COUNT)
       : timeline;
-  const statusColor = getStatusColor(order.status);
+  const statusMeta = ORDER_TIMELINE.find((step) => step.status === order.status);
+  const statusIcon = (statusMeta?.icon ??
+    (order.status === 'rejected'
+      ? 'close-octagon'
+      : order.status === 'expired'
+        ? 'timer-off-outline'
+        : 'progress-clock')) as keyof typeof MaterialCommunityIcons.glyphMap;
+  const statusLabel = isRTL
+    ? statusMeta?.arLabel ?? (order.status === 'rejected' ? 'مرفوض' : order.status === 'expired' ? 'انتهت المهلة' : '')
+    : statusMeta?.enLabel ?? (order.status === 'rejected' ? 'Rejected' : order.status === 'expired' ? 'Expired' : '');
+  const progressIndex = PROGRESS_STEPS.findIndex((step) => step.status === order.status);
+  const nextStep = PROGRESS_STEPS[progressIndex + 1];
   const orderFulfillment = (order as any).fulfillment_type ?? order.service_type;
   const usesServiceCenter = orderFulfillment === 'personal_handoff';
   // Payment architecture v2 — all money figures derive from one helper so
@@ -461,51 +455,55 @@ export default function OrderDetailsScreen() {
           />
         }
       >
-        {/* Prominent status hero (FEAT-04 animated on status change) */}
+        {/* Status hero: where the order stands and how far it has come. */}
         <Animated.View
-          style={[
-            styles.heroStatus,
-            { backgroundColor: statusColor, opacity: statusAnim, transform: [{ translateY: statusTranslate }] },
-          ]}
+          style={[styles.heroStatus, { opacity: statusAnim, transform: [{ translateY: statusTranslate }] }]}
         >
-          <MaterialCommunityIcons
-            name={
-              (ORDER_TIMELINE.find(t => t.status === order.status)?.icon as any) ||
-              (order.status === 'rejected'
-                ? 'close-octagon'
-                : order.status === 'expired'
-                  ? 'timer-off-outline'
-                  : 'progress-clock')
-            }
-            size={36}
-            color="#fff"
-          />
-          <Text style={styles.heroStatusLabel}>
-            {isRTL
-              ? ORDER_TIMELINE.find(t => t.status === order.status)?.arLabel ??
-                (order.status === 'rejected' ? 'مرفوض' : order.status === 'expired' ? 'انتهت المهلة' : '')
-              : ORDER_TIMELINE.find(t => t.status === order.status)?.enLabel ??
-                (order.status === 'rejected' ? 'Rejected' : order.status === 'expired' ? 'Expired' : '')}
-          </Text>
-          <TouchableOpacity
-            onPress={copyOrderRef}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={isRTL ? 'نسخ رقم الطلب' : 'Copy order number'}
-            style={styles.heroOrderIdRow}
-          >
-            <Text style={styles.heroStatusOrderId}>
-              {(order as any).order_number ?? `#${order.id?.slice(0, 8)}`}
-            </Text>
-            <MaterialCommunityIcons
-              name={copiedRef ? 'check' : 'content-copy'}
-              size={13}
-              color="rgba(255,255,255,0.85)"
-            />
-            {copiedRef && (
-              <Text style={styles.heroCopiedText}>{isRTL ? 'تم النسخ' : 'Copied'}</Text>
+          <HeroCard watermark={statusIcon} muted={isCancelled}>
+            <View style={styles.heroTop}>
+              <View style={styles.heroStatusIcon}>
+                <MaterialCommunityIcons name={statusIcon} size={26} color="#fff" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.heroStatusLabel}>{statusLabel}</Text>
+                <TouchableOpacity
+                  onPress={copyOrderRef}
+                  activeOpacity={0.7}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={isRTL ? 'نسخ رقم الطلب' : 'Copy order number'}
+                  style={styles.heroOrderIdRow}
+                >
+                  <Text style={styles.heroStatusOrderId}>
+                    {(order as any).order_number ?? `#${order.id?.slice(0, 8)}`}
+                  </Text>
+                  <MaterialCommunityIcons name={copiedRef ? 'check' : 'content-copy'} size={14} color="#ffffffd9" />
+                  {copiedRef && (
+                    <Text style={styles.heroCopiedText}>{isRTL ? 'تم النسخ' : 'Copied'}</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+            {!isCancelled && progressIndex >= 0 && (
+              <>
+                <View style={styles.heroBar}>
+                  {PROGRESS_STEPS.map((step, index) => (
+                    <View
+                      key={step.status}
+                      style={[styles.heroBarStep, index <= progressIndex && styles.heroBarStepDone]}
+                    />
+                  ))}
+                </View>
+                <Text style={styles.heroProgress}>
+                  {nextStep
+                    ? isRTL
+                      ? `خطوة ${progressIndex + 1} من ${PROGRESS_STEPS.length}، التالي: ${nextStep.arLabel}`
+                      : `Step ${progressIndex + 1} of ${PROGRESS_STEPS.length}, next: ${nextStep.enLabel}`
+                    : isRTL ? 'اكتملت كل الخطوات' : 'All steps done'}
+                </Text>
+              </>
             )}
-          </TouchableOpacity>
+          </HeroCard>
         </Animated.View>
 
         {/* Estimated repair time — the technician's repair-duration promise,
@@ -766,96 +764,6 @@ export default function OrderDetailsScreen() {
           );
         })()}
 
-        {/* Technician live tracking — MOBILE technician orders only: he is the
-            one travelling to the customer. On pickup & delivery orders all the
-            movement is the courier's, tracked from the custody strip above. */}
-        {!isCancelled &&
-          order.technician_id &&
-          orderFulfillment === 'mobile' &&
-          ['accepted', 'picking_up', 'diagnosing', 'repairing', 'delivering'].includes(order.status) && (
-            <View style={{ paddingHorizontal: SPACING.lg, marginBottom: SPACING.md }}>
-              <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-                <MaterialCommunityIcons name="map-marker-account" size={18} color={COLORS.primary} />
-                <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 15 }}>
-                  {isRTL ? 'تتبّع الفني' : 'Track your technician'}
-                </Text>
-              </View>
-              <LiveTrackingMap
-                orderId={order.id as string}
-                customerLat={order.latitude as any}
-                customerLng={order.longitude as any}
-              />
-            </View>
-          )}
-
-        {!isCancelled && (() => {
-          // Drop the "cancelled" terminal state from the happy-path timeline
-          // so it doesn't show as a step every customer is heading toward.
-          const visibleSteps = ORDER_TIMELINE.filter((s) => s.status !== 'cancelled' && s.status !== 'quoted');
-          const visibleCurrent = Math.min(
-            visibleSteps.findIndex((s) => s.status === order.status),
-            visibleSteps.length - 1,
-          );
-          // FEAT-05 — compute the per-step nodes in logical order (so the
-          // completed / current / line-fill logic stays correct), then reverse
-          // the rendered order for RTL so stage 1 sits on the right and the
-          // progress flows leftward. Layout direction stays a plain 'row', which
-          // keeps scroll offsets predictable for the initial-scroll effect.
-          const nodes = visibleSteps.map((step, index) => {
-            const isCompleted = visibleCurrent >= 0 && index <= visibleCurrent;
-            const isCurrent = index === visibleCurrent;
-            const isLast = index === visibleSteps.length - 1;
-            const lineFilled = visibleCurrent >= 0 && index < visibleCurrent;
-            return (
-              <View key={step.status} style={styles.timelineItem}>
-                <View
-                  style={[
-                    styles.timelineCircle,
-                    {
-                      backgroundColor: isCompleted ? getStatusColor(step.status) : COLORS.border,
-                      borderColor: isCurrent ? getStatusColor(step.status) : 'transparent',
-                      borderWidth: isCurrent ? 3 : 0,
-                    },
-                  ]}
-                >
-                  <MaterialCommunityIcons
-                    name={step.icon as any}
-                    size={18}
-                    color={isCompleted ? '#fff' : COLORS.textSecondary}
-                  />
-                </View>
-                {!isLast && (
-                  <View
-                    style={[
-                      styles.timelineLine,
-                      { backgroundColor: lineFilled ? getStatusColor(step.status) : COLORS.border },
-                    ]}
-                  />
-                )}
-              </View>
-            );
-          });
-          const orderedNodes = isRTL ? [...nodes].reverse() : nodes;
-          return (
-            <Animated.View
-              style={[
-                styles.timelineCard,
-                { backgroundColor: COLORS.card, opacity: statusAnim, transform: [{ translateY: statusTranslate }] },
-                SHADOWS.small,
-              ]}
-            >
-              <ScrollView
-                ref={timelineRef}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.timelineScroll}
-              >
-                {orderedNodes}
-              </ScrollView>
-            </Animated.View>
-          );
-        })()}
-
         {/* FEAT-03 — rejection notice shown to the client when a technician
             declined the request, with the reason they provided. Warm,
             apologetic tone + a CTA to encourage re-submitting a new request. */}
@@ -973,7 +881,7 @@ export default function OrderDetailsScreen() {
                 {isRTL ? 'الجهاز' : 'Device'}
               </Text>
               <Text style={[styles.infoValue, { color: COLORS.text }]}>
-                {order.device_brand} {order.device_model}
+                {deviceName(order.device_brand, order.device_model)}
               </Text>
             </View>
 
@@ -1687,62 +1595,24 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
 
   scrollView: { flex: 1 },
 
-  heroStatus: {
-    margin: 16,
-    borderRadius: 22,
-    paddingVertical: 32,
-    paddingHorizontal: 20,
+  heroStatus: { margin: 16 },
+  heroTop: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 14 },
+  heroStatusIcon: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
     alignItems: 'center',
-    gap: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 6,
-  },
-  heroStatusLabel: { color: '#fff', fontSize: 24, fontWeight: '700', textAlign: 'center' },
-  heroStatusOrderId: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '600' },
-  heroOrderIdRow: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 4,
-    paddingVertical: 2,
-  },
-  heroCopiedText: { color: '#fff', fontSize: 11, fontWeight: '700' },
-
-  timelineCard: {
-    marginHorizontal: 16,
-    marginBottom: 16,
-    paddingVertical: 18,
-    borderRadius: BORDER_RADIUS.md,
-    overflow: 'hidden',
-  },
-  // Horizontal scroller — gives every step real breathing room instead of
-  // squashing 11 circles into ~32px each.
-  timelineScroll: {
-    alignItems: 'center',
-    paddingHorizontal: 18,
-  },
-  timelineItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  timelineCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
     justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: '#ffffff33',
   },
-  // Connector line lives between circles, not as a per-item flex child, so
-  // the spacing is a fixed visual gap regardless of how many steps render.
-  timelineLine: {
-    height: 2,
-    width: 28,
-    marginHorizontal: 6,
-    borderRadius: 2,
-  },
+  heroStatusLabel: { color: '#fff', fontSize: 22, lineHeight: 32, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
+  heroStatusOrderId: { color: '#ffffffd9', fontSize: 13, fontWeight: '600' },
+  heroOrderIdRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 },
+  heroCopiedText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  heroBar: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 4, marginTop: 20 },
+  heroBarStep: { flex: 1, height: 5, borderRadius: 3, backgroundColor: '#ffffff40' },
+  heroBarStepDone: { backgroundColor: '#fff' },
+  heroProgress: { color: '#ffffffe6', fontSize: 13, lineHeight: 20, marginTop: 10, textAlign: isRTL ? 'right' : 'left' },
 
   card: {
     marginHorizontal: 16,

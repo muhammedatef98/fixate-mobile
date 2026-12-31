@@ -43,6 +43,7 @@ import HeroSwitch from '../../components/ui/HeroSwitch';
 import { ListGroup, ListRow } from '../../components/ui/ListGroup';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import SegmentedTabs from '../../components/ui/SegmentedTabs';
+import { deviceName } from '../../utils/deviceName';
 
 const { width } = Dimensions.get('window');
 
@@ -312,7 +313,7 @@ export default function TechnicianHomeScreen() {
           </View>
           <View style={styles.orderInfo}>
             <Text style={[styles.orderTitle, { color: COLORS.text }]}>
-              {order.device_brand} {order.device_model}
+              {deviceName(order.device_brand, order.device_model)}
             </Text>
             <Text style={[styles.orderSubtitle, { color: COLORS.textSecondary }]} numberOfLines={2}>
               {order.issue_description || (isRTL ? 'لا يوجد وصف' : 'No description')}

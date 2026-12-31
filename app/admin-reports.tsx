@@ -34,6 +34,7 @@ import { AdminFilterChips, type AdminFilterChip } from '../components/admin/Admi
 import { supabase } from '../services/supabaseClient';
 import GearLoader from '../components/GearLoader';
 import ScreenHeader from '../components/ui/ScreenHeader';
+import { deviceName } from '../utils/deviceName';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -358,7 +359,7 @@ export default function AdminReportsScreen() {
       const orderRows: ExportOrderRow[] = data.rawOrders.map((o: any) => ({
         id: String(o.id ?? ''),
         customer: String(o.customer_name ?? o.customer_id ?? ''),
-        device: [o.device_brand, o.device_model].filter(Boolean).join(' '),
+        device: deviceName(o.device_brand, o.device_model),
         issue: String(o.issue_description ?? o.issue ?? ''),
         status: String(o.status ?? ''),
         city: String(o.delivery_area ?? o.city ?? o.delivery_city ?? ''),
@@ -487,7 +488,7 @@ export default function AdminReportsScreen() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            style={isRTL && styles.flip}
+            style={[styles.kpiScroll, isRTL && styles.flip]}
             contentContainerStyle={{ gap: 12, paddingVertical: 2 }}
           >
             <View style={[styles.kpiCard, isRTL && styles.flip, { backgroundColor: isDark ? '#0B7D5F' : COLORS.primary, minWidth: 200 }]}>
@@ -1007,7 +1008,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderColor: C.border,
       padding: 14,
     },
-    muted: { color: C.textSecondary, fontSize: 13 },
+    muted: { color: C.textSecondary, fontSize: 13, textAlign: isRTL ? 'right' : 'left' },
     barRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -1035,6 +1036,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     // scaleX(-1) — applied to the horizontal KPI scroller AND each card in
     // RTL so the list is mirrored (starts at the right) while card content
     // renders un-mirrored.
+    kpiScroll: { overflow: 'visible' },
     flip: { transform: [{ scaleX: -1 }] },
     statRow: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 10 },
     kvRow: {

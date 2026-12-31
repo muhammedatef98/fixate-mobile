@@ -1,15 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   SafeAreaView,
   FlatList,
-  TouchableOpacity,
   StatusBar,
   RefreshControl,
   ActivityIndicator,
-  ScrollView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../services/supabaseClient';
@@ -17,12 +14,13 @@ import { getColors, SPACING } from '../constants/theme';
 import { useApp } from '../contexts/AppContext';
 import { safeBack } from '../utils/navigation';
 import { EmptyState } from '../components/ui/EmptyState';
-import { AdminActivityRow, AdminEmptyState } from '../components/admin/AdminUI';
+import { AdminActivityRow, AdminEmptyState, AdminFilterChips } from '../components/admin/AdminUI';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { logger } from '../utils/logger';
 import GearLoader from '../components/GearLoader';
 import { ORDER_STATUS_LABELS_AR, ORDER_STATUS_LABELS_EN } from '../types/order';
 import ScreenHeader from '../components/ui/ScreenHeader';
+import { deviceName } from '../utils/deviceName';
 
 type ActivityKind = 'order' | 'listing' | 'user';
 type Filter = 'all' | ActivityKind;
@@ -78,12 +76,12 @@ export default function AdminActivityScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [hasMore, setHasMore] = useState(true);
 
-  const FILTERS: { id: Filter; ar: string; en: string }[] = useMemo(
+  const FILTERS: { key: Filter; ar: string; en: string }[] = useMemo(
     () => [
-      { id: 'all', ar: 'الكل', en: 'All' },
-      { id: 'order', ar: 'الطلبات', en: 'Orders' },
-      { id: 'listing', ar: 'الإعلانات', en: 'Listings' },
-      { id: 'user', ar: 'المستخدمون', en: 'Users' },
+      { key: 'all', ar: 'الكل', en: 'All' },
+      { key: 'order', ar: 'الطلبات', en: 'Orders' },
+      { key: 'listing', ar: 'الإعلانات', en: 'Listings' },
+      { key: 'user', ar: 'المستخدمون', en: 'Users' },
     ],
     []
   );
@@ -130,7 +128,7 @@ export default function AdminActivityScreen() {
           kind: 'order' as const,
           title:
             (o.order_number ? `#${o.order_number} · ` : '') +
-            ([o.device_brand, o.device_model].filter(Boolean).join(' ') ||
+            (deviceName(o.device_brand, o.device_model) ||
               (isRTL ? 'طلب' : 'Order')),
           meta:
             (isRTL ? 'الحالة: ' : 'Status: ') +
@@ -241,30 +239,7 @@ export default function AdminActivityScreen() {
 
       <ScreenHeader title={isRTL ? 'سجل النشاط' : 'Activity log'} onBack={() => safeBack('/admin')} />
 
-      {/* Filter chips */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterRow}
-        style={{ flexGrow: 0 }}
-      >
-        {FILTERS.map((f) => {
-          const active = filter === f.id;
-          return (
-            <TouchableOpacity
-              key={f.id}
-              onPress={() => setFilter(f.id)}
-              style={[styles.chip, active && styles.chipActive]}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-            >
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                {isRTL ? f.ar : f.en}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+      <AdminFilterChips filters={FILTERS} value={filter} onChange={setFilter} />
 
       {loading ? (
         <View style={styles.loader}>
@@ -325,21 +300,4 @@ const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
     loader: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-    filterRow: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      gap: 8,
-      paddingHorizontal: 16,
-      paddingBottom: 10,
-    },
-    chip: {
-      paddingHorizontal: 14,
-      paddingVertical: 7,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: C.border,
-      backgroundColor: C.card,
-    },
-    chipActive: { backgroundColor: C.primary, borderColor: C.primary },
-    chipText: { fontSize: 13, fontWeight: '700', color: C.textSecondary },
-    chipTextActive: { color: '#fff' },
   });
