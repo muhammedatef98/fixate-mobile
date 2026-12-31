@@ -7,6 +7,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { RTLMaterialIcon } from '../components/RTLIcon';
 import { useApp } from '../contexts/AppContext';
 import { markOnboardingSeen } from '../utils/onboardingPreference';
+import { LinearGradient } from 'expo-linear-gradient';
 
 const { width, height } = Dimensions.get('window');
 
@@ -100,8 +101,15 @@ export default function OnboardingScreen() {
   const renderItem = ({ item }: any) => (
     <View style={styles.slide}>
       <View style={styles.imageContainer}>
-        <View style={styles.iconCircle}>
-          <MaterialIcons name={item.icon} size={64} color={COLORS.primary} />
+        <View style={styles.iconRing}>
+          <LinearGradient
+            colors={[COLORS.gradientStart, COLORS.gradientEnd]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 1, y: 1 }}
+            style={styles.iconCircle}
+          >
+            <MaterialIcons name={item.icon} size={72} color="#fff" />
+          </LinearGradient>
         </View>
       </View>
 
@@ -115,7 +123,7 @@ export default function OnboardingScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={handleSkip} accessibilityRole="button">
+        <TouchableOpacity onPress={handleSkip} hitSlop={12} accessibilityRole="button">
           <Text style={styles.skipText}>{isRTL ? 'تخطي' : 'Skip'}</Text>
         </TouchableOpacity>
       </View>
@@ -175,8 +183,10 @@ const makeStyles = (COLORS: any, isRTL: boolean) => StyleSheet.create({
     backgroundColor: COLORS.background,
   },
   header: {
-    padding: SPACING.l,
-    alignItems: 'flex-end',
+    paddingHorizontal: SPACING.lg,
+    minHeight: 56,
+    justifyContent: 'center',
+    alignItems: isRTL ? 'flex-start' : 'flex-end',
   },
   skipText: {
     fontSize: 16,
@@ -195,32 +205,37 @@ const makeStyles = (COLORS: any, isRTL: boolean) => StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  iconCircle: {
-    width: 180,
-    height: 180,
-    borderRadius: 90,
-    backgroundColor: `${COLORS.primary}10`,
+  iconRing: {
+    width: 236,
+    height: 236,
+    borderRadius: 118,
+    backgroundColor: `${COLORS.primary}14`,
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: `${COLORS.primary}30`,
+  },
+  iconCircle: {
+    width: 164,
+    height: 164,
+    borderRadius: 52,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   textContainer: {
     alignItems: 'center',
   },
   title: {
-    fontSize: 32,
-    fontWeight: 'bold',
+    fontSize: 30,
+    fontWeight: '700',
     color: COLORS.text,
     textAlign: 'center',
     marginBottom: SPACING.m,
-    lineHeight: 40,
+    lineHeight: 46,
   },
   subtitle: {
     fontSize: 16,
     color: COLORS.textSecondary,
     textAlign: 'center',
-    lineHeight: 24,
+    lineHeight: 28,
   },
   footer: {
     padding: SPACING.xl,
@@ -244,21 +259,16 @@ const makeStyles = (COLORS: any, isRTL: boolean) => StyleSheet.create({
   },
   button: {
     backgroundColor: COLORS.primary,
-    paddingVertical: 16,
-    borderRadius: 16,
+    minHeight: 56,
+    borderRadius: 18,
     flexDirection: isRTL ? 'row-reverse' : 'row',
     justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
-    shadowColor: COLORS.primary,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 4,
   },
   buttonText: {
     color: '#FFF',
-    fontSize: 18,
-    fontWeight: 'bold',
+    fontSize: 16,
+    fontWeight: '700',
   },
 });

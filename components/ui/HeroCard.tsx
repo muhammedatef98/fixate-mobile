@@ -7,20 +7,20 @@ import { getColors, getShadows } from '../../constants/theme';
 
 const MUTED_GRADIENT = ['#5B6573', '#2C333D'] as const;
 
-interface CourierHeroProps {
+interface HeroCardProps {
   children: React.ReactNode;
   /** Oversized decorative icon behind the content. */
-  watermark: keyof typeof MaterialCommunityIcons.glyphMap;
-  /** Slate instead of green: the courier is offline, or the task was cancelled. */
+  watermark?: keyof typeof MaterialCommunityIcons.glyphMap;
+  /** Slate instead of green, for an inactive or cancelled state. */
   muted?: boolean;
   style?: StyleProp<ViewStyle>;
 }
 
 /**
- * The courier portal's lead surface: the same green gradient, soft circles and
- * watermark as the customer home's main action. White content goes inside.
+ * The one lead surface of a screen: green gradient, soft circles and a watermark.
+ * White content goes inside. Use at most one per screen.
  */
-export default function CourierHero({ children, watermark, muted = false, style }: CourierHeroProps) {
+export default function HeroCard({ children, watermark, muted = false, style }: HeroCardProps) {
   const { language, isDark } = useApp();
   const COLORS = getColors(isDark);
   const SHADOWS = getShadows(isDark);
@@ -44,12 +44,14 @@ export default function CourierHero({ children, watermark, muted = false, style 
         />
         <View pointerEvents="none" style={[styles.circleTop, { [farSide]: -35 }]} />
         <View pointerEvents="none" style={[styles.circleBottom, { [farSide]: 70 }]} />
-        <MaterialCommunityIcons
-          name={watermark}
-          size={120}
-          color="#ffffff14"
-          style={[styles.watermark, { [farSide]: -10 }]}
-        />
+        {!!watermark && (
+          <MaterialCommunityIcons
+            name={watermark}
+            size={120}
+            color="#ffffff14"
+            style={[styles.watermark, { [farSide]: -10 }]}
+          />
+        )}
         {children}
       </View>
     </View>

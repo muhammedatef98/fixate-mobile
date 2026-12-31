@@ -50,6 +50,8 @@ import { formatAppDateOnly } from '../lib/formatDate';
 import { toWhatsAppPhone } from '../utils/validation';
 import { submitMarketReport } from '../services/marketReportsService';
 import { Riyal } from '../components/Riyal';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import HeaderAction from '../components/ui/HeaderAction';
 
 // Fixed set of report reasons (Arabic strings stored verbatim in the DB).
 const REPORT_REASONS = [
@@ -539,22 +541,14 @@ export default function MarketDetailScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={isRTL ? 'رجوع' : 'Back'}>
-          <RTLIonicon name="chevron-back" size={26} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.title} numberOfLines={1}>
-          {isRTL ? 'تفاصيل الإعلان' : 'Listing details'}
-        </Text>
-        <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 6 }}>
-          <TouchableOpacity onPress={handleShare} style={styles.headerIconBtn} accessibilityLabel={isRTL ? 'مشاركة' : 'Share'}>
-            <Ionicons name="share-outline" size={22} color={COLORS.text} />
-          </TouchableOpacity>
-          <TouchableOpacity onPress={handleReport} style={styles.headerIconBtn} accessibilityLabel={isRTL ? 'إبلاغ' : 'Report'}>
-            <MaterialCommunityIcons name="flag-outline" size={22} color={COLORS.text} />
-          </TouchableOpacity>
-        </View>
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'تفاصيل الإعلان' : 'Listing details'}
+        onBack={() => router.back()}
+        right={<View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8 }}>
+          <HeaderAction icon="share-outline" onPress={handleShare} accessibilityLabel={isRTL ? 'مشاركة' : 'Share'} />
+          <HeaderAction icon="flag-outline" onPress={handleReport} accessibilityLabel={isRTL ? 'إبلاغ' : 'Report'} />
+        </View>}
+      />
 
       {loading ? (
         <View style={styles.center}>
@@ -574,7 +568,7 @@ export default function MarketDetailScreen() {
             style={{ marginTop: 16, backgroundColor: COLORS.primary, paddingHorizontal: 20, paddingVertical: 11, borderRadius: BORDER_RADIUS.md }}
             accessibilityRole="button"
           >
-            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>
+            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>
               {isRTL ? 'العودة للسوق' : 'Back to market'}
             </Text>
           </TouchableOpacity>
@@ -1189,20 +1183,7 @@ function OwnerActions(props: {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.lg,
-      paddingTop: SPACING.md,
-      paddingBottom: SPACING.sm,
-    },
-    title: { fontSize: 17, fontWeight: '800', color: C.text },
-    headerIconBtn: {
-      width: 36, height: 36, borderRadius: 18,
-      alignItems: 'center', justifyContent: 'center',
-      backgroundColor: C.card, borderWidth: 1, borderColor: C.border,
-    },
+    title: { fontSize: 18, fontWeight: '700', color: C.text },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 8 },
     emptyText: { color: C.text, fontWeight: '700', marginTop: 6 },
 
@@ -1257,10 +1238,10 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 10,
       borderRadius: 999,
     },
-    soldBadgeText: { color: '#fff', fontSize: 16, fontWeight: '800', letterSpacing: 0.5 },
+    soldBadgeText: { color: '#fff', fontSize: 16, fontWeight: '700', },
 
     body: { padding: SPACING.lg, gap: 4 },
-    listingTitle: { color: C.text, fontSize: 22, fontWeight: '800', lineHeight: 28, textAlign: isRTL ? 'right' : 'left' },
+    listingTitle: { color: C.text, fontSize: 22, fontWeight: '700', lineHeight: 28, textAlign: isRTL ? 'right' : 'left' },
     certifiedBanner: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -1272,8 +1253,8 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderRadius: 999,
       marginBottom: 10,
     },
-    certifiedBannerText: { color: '#fff', fontSize: 13, fontWeight: '800' },
-    price: { color: C.primary, fontSize: 26, fontWeight: '900', marginTop: 4, textAlign: isRTL ? 'right' : 'left' },
+    certifiedBannerText: { color: '#fff', fontSize: 13, fontWeight: '700' },
+    price: { color: C.primary, fontSize: 26, fontWeight: '700', marginTop: 4, textAlign: isRTL ? 'right' : 'left' },
     // New price block — label on the start side, big value on the end.
     priceBlock: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -1289,7 +1270,6 @@ const createStyles = (C: any, isRTL: boolean) =>
       color: C.textSecondary,
       fontSize: 13,
       fontWeight: '700',
-      letterSpacing: 0.2,
     },
     priceValueWrap: {
       // Riyal symbol always LEFT of the amount in both languages; the pair
@@ -1302,13 +1282,12 @@ const createStyles = (C: any, isRTL: boolean) =>
     priceAmount: {
       color: C.primary,
       fontSize: 26,
-      fontWeight: '900',
-      letterSpacing: -0.5,
+      fontWeight: '700',
     },
     priceCurrency: {
       color: C.primary,
       fontSize: 14,
-      fontWeight: '800',
+      fontWeight: '700',
     },
 
     pillsRow: { flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 6, marginTop: 12 },
@@ -1325,8 +1304,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     blockLabel: {
       color: C.textSecondary,
       fontSize: 12,
-      fontWeight: '800',
-      letterSpacing: 0.8,
+      fontWeight: '700',
       textTransform: 'uppercase',
       marginTop: 20,
       marginBottom: 8,
@@ -1360,7 +1338,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     },
     sellerName: {
       color: C.text,
-      fontWeight: '800',
+      fontWeight: '700',
       fontSize: 15,
       textAlign: isRTL ? 'right' : 'left',
     },
@@ -1370,7 +1348,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       marginTop: 2,
       textAlign: isRTL ? 'right' : 'left',
     },
-    sellerPhone: { color: C.primary, fontWeight: '800', fontSize: 13 },
+    sellerPhone: { color: C.primary, fontWeight: '700', fontSize: 13 },
 
     contactRow: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8 },
     contactBtn: {
@@ -1383,7 +1361,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       justifyContent: 'center',
     },
     contactBtnNarrow: { flex: 0, paddingHorizontal: 16 },
-    contactBtnText: { color: '#fff', fontWeight: '800', fontSize: 14 },
+    contactBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
 
     ownerPrimary: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -1393,7 +1371,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 13,
       borderRadius: BORDER_RADIUS.md,
     },
-    ownerPrimaryText: { color: '#fff', fontWeight: '800', fontSize: 14 },
+    ownerPrimaryText: { color: '#fff', fontWeight: '700', fontSize: 14 },
     ownerSecondary: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -1406,7 +1384,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderWidth: 1.5,
       borderColor: C.border,
     },
-    ownerSecondaryText: { fontWeight: '800', fontSize: 13 },
+    ownerSecondaryText: { fontWeight: '700', fontSize: 13 },
     ownerBanner: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'flex-start',
@@ -1416,7 +1394,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderRadius: BORDER_RADIUS.md,
       borderWidth: 1,
     },
-    ownerBannerTitle: { fontWeight: '800', fontSize: 13, textAlign: isRTL ? 'right' : 'left' },
+    ownerBannerTitle: { fontWeight: '700', fontSize: 13, textAlign: isRTL ? 'right' : 'left' },
     ownerBannerBody: {
       color: C.textSecondary,
       fontSize: 12,
@@ -1431,7 +1409,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderTopColor: C.border,
       paddingTop: 18,
     },
-    sectionTitle: { color: C.text, fontWeight: '800', fontSize: 15, textAlign: isRTL ? 'right' : 'left' },
+    sectionTitle: { color: C.text, fontWeight: '700', fontSize: 15, textAlign: isRTL ? 'right' : 'left' },
     desc: { color: C.text, fontSize: 14, lineHeight: 22, textAlign: isRTL ? 'right' : 'left' },
 
     noComments: { color: C.textSecondary, fontStyle: 'italic', marginTop: 8, textAlign: isRTL ? 'right' : 'left' },
@@ -1442,7 +1420,6 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderBottomWidth: 1,
       borderBottomColor: C.border,
     },
-    replyRow: { paddingLeft: isRTL ? 0 : 28, paddingRight: isRTL ? 28 : 0, borderBottomWidth: 0, paddingVertical: 8 },
     // Nested-reply thread line (mirrors the community threaded comments).
     commentThread: {
       borderBottomWidth: 0,
@@ -1509,7 +1486,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     },
     reportHandle: { width: 40, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 12 },
     reportTitle: {
-      color: C.text, fontWeight: '800', fontSize: 17, marginBottom: 4,
+      color: C.text, fontWeight: '700', fontSize: 18, marginBottom: 4,
       textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr',
     },
     reportSubtitle: {
@@ -1546,10 +1523,10 @@ const createStyles = (C: any, isRTL: boolean) =>
       flex: 1, paddingVertical: 13, alignItems: 'center', justifyContent: 'center',
       borderRadius: BORDER_RADIUS.md, borderWidth: 1.5,
     },
-    reportCancelText: { fontWeight: '800', fontSize: 14 },
+    reportCancelText: { fontWeight: '700', fontSize: 14 },
     reportSubmit: {
       flex: 1.6, paddingVertical: 13, alignItems: 'center', justifyContent: 'center',
       borderRadius: BORDER_RADIUS.md,
     },
-    reportSubmitText: { color: '#fff', fontWeight: '800', fontSize: 14 },
+    reportSubmitText: { color: '#fff', fontWeight: '700', fontSize: 14 },
   });

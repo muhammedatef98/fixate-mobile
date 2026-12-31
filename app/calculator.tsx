@@ -8,6 +8,7 @@ import { useApp } from '../contexts/AppContext';
 import { RTLMaterialIcon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
 import { Riyal } from '../components/Riyal';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 const { width } = Dimensions.get('window');
 
@@ -75,15 +76,7 @@ export default function PriceCalculatorScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => safeBack()} style={styles.backBtn}>
-          <RTLMaterialIcon name="arrow-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>
-          {isRTL ? 'حاسبة الأسعار' : 'Price Calculator'}
-        </Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'حاسبة الأسعار' : 'Price Calculator'} onBack={() => safeBack()} />
 
       <ScrollView contentContainerStyle={styles.content}>
         {/* Brand Selection */}
@@ -163,33 +156,21 @@ export default function PriceCalculatorScreen() {
       </ScrollView>
 
       {/* Price Result Footer */}
-      <View style={[styles.footer, SHADOWS.neuLarge]}>
+      <View style={styles.footer}>
         <View style={styles.priceContainer}>
           <Text style={styles.priceLabel}>
-            {isRTL ? 'عرض السعر:' : 'Quotation:'}
+            {isRTL ? 'السعر المتوقع' : 'Estimated price'}
           </Text>
           <Text style={styles.priceValue}>
             {totalPrice.min > 0 ? <>{'\u2066'}<Riyal /> {totalPrice.min}-{totalPrice.max}{'\u2069'}</> : '--'}
           </Text>
         </View>
-        <View style={styles.disclaimerContainer}>
-          <MaterialCommunityIcons name="information" size={16} color={COLORS.textSecondary} style={{ marginTop: 2 }} />
-          <View style={{ flex: 1, marginLeft: isRTL ? 0 : 8, marginRight: isRTL ? 8 : 0 }}>
-            <Text style={styles.disclaimer}>
-              {isRTL 
-                ? '• السعر النهائي يتحدد بعد فحص الجهاز'
-                : '• Final price determined after device inspection'
-              }
-            </Text>
-            <Text style={styles.disclaimer}>
-              {isRTL
-                ? '• الأسعار شاملة ضريبة القيمة المضافة'
-                : '• Prices include VAT'
-              }
-            </Text>
-          </View>
-        </View>
-        
+        <Text style={styles.disclaimer}>
+          {isRTL
+            ? 'الأسعار شاملة الضريبة، والسعر النهائي يتحدد بعد الفحص'
+            : 'Prices include VAT. The final price is set after inspection'}
+        </Text>
+
         <TouchableOpacity 
           style={[styles.bookBtn, totalPrice.min === 0 && styles.disabledBtn]}
           disabled={totalPrice.min === 0}
@@ -210,35 +191,13 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  header: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    padding: SPACING.lg,
-    backgroundColor: COLORS.surface,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  backBtn: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: COLORS.background,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: COLORS.text,
-  },
   content: {
     padding: SPACING.lg,
-    paddingBottom: 100,
+    paddingBottom: SPACING.lg,
   },
   sectionTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: '700',
     color: COLORS.text,
     marginBottom: SPACING.md,
     marginTop: SPACING.sm,
@@ -272,7 +231,7 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
   },
   selectedText: {
     color: COLORS.primary,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   list: {
     gap: SPACING.sm,
@@ -283,7 +242,7 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
     alignItems: 'center',
     backgroundColor: COLORS.surface,
     padding: SPACING.lg,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: COLORS.border,
   },
@@ -297,11 +256,10 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
     textAlign: isRTL ? 'right' : 'left',
   },
   footer: {
-    padding: SPACING.lg,
-    paddingBottom: 34,
-    backgroundColor: COLORS.surface,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.border,
+    paddingHorizontal: SPACING.md,
+    paddingTop: 14,
+    paddingBottom: 8,
+    backgroundColor: COLORS.background,
   },
   priceContainer: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -310,46 +268,36 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
     marginBottom: SPACING.sm,
   },
   priceLabel: {
-    fontSize: 18,
-    color: COLORS.text,
-    fontWeight: 'bold',
+    fontSize: 15,
+    color: COLORS.textSecondary,
+    fontWeight: '600',
   },
   priceValue: {
     fontSize: 24,
     color: COLORS.primary,
-    fontWeight: 'bold',
-  },
-  disclaimerContainer: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    backgroundColor: COLORS.surface,
-    padding: SPACING.md,
-    borderRadius: 12,
-    marginBottom: SPACING.md,
-    borderWidth: 1,
-    borderColor: COLORS.border,
+    fontWeight: '700',
   },
   disclaimer: {
     fontSize: 12,
     color: COLORS.textSecondary,
     textAlign: isRTL ? 'right' : 'left',
-    marginBottom: 4,
+    marginBottom: 12,
   },
   bookBtn: {
     backgroundColor: COLORS.primary,
-    padding: SPACING.lg,
-    borderRadius: 16,
+    height: 54,
+    borderRadius: 18,
     flexDirection: isRTL ? 'row-reverse' : 'row',
     justifyContent: 'center',
     alignItems: 'center',
     gap: 8,
   },
   disabledBtn: {
-    backgroundColor: COLORS.textSecondary,
-    opacity: 0.5,
+    opacity: 0.4,
   },
   bookBtnText: {
     color: '#FFF',
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 });

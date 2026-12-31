@@ -15,8 +15,9 @@ import {
 import { computeCourierStats, type CourierStats } from '../../utils/deliveryTasks';
 import { formatAppDateOnly } from '../../lib/formatDate';
 import { COURIER_NAV_HEIGHT } from '../../components/BottomNavCourier';
-import { SettingRow, StatTile } from '../../components/courier/ProfileParts';
-import CourierHero from '../../components/courier/CourierHero';
+import { ListGroup, ListRow } from '../../components/ui/ListGroup';
+import { StatTile } from '../../components/courier/ProfileParts';
+import HeroCard from '../../components/ui/HeroCard';
 import { Riyal, formatAmount } from '../../components/Riyal';
 import { logger } from '../../utils/logger';
 import { getFriendlyError } from '../../utils/errorMessages';
@@ -150,7 +151,7 @@ export default function CourierProfileScreen() {
             {loadError} {isRTL ? 'اضغط لإعادة المحاولة.' : 'Tap to retry.'}
           </Text>
         )}
-        <CourierHero watermark="moped">
+        <HeroCard watermark="moped">
           <View style={[styles.identity, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
             <View style={styles.avatar}>
               <Text style={styles.avatarText}>{displayName.trim().charAt(0).toUpperCase()}</Text>
@@ -189,7 +190,7 @@ export default function CourierProfileScreen() {
               )}
             </View>
           )}
-        </CourierHero>
+        </HeroCard>
 
         {/* Performance — real numbers from the courier's own tasks. */}
         <View style={{ gap: 12 }}>
@@ -285,12 +286,9 @@ export default function CourierProfileScreen() {
         </View>
 
         {/* Settings & session */}
-        <View style={[styles.card, { backgroundColor: COLORS.card, borderColor: COLORS.border }, SHADOWS.small]}>
-          <Text style={[styles.sectionTitle, { color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }]}>
-            {isRTL ? 'الإعدادات' : 'Settings'}
-          </Text>
+        <ListGroup title={isRTL ? 'الإعدادات' : 'Settings'}>
           {/* Dark mode — direct toggle, same preference the whole app uses. */}
-          <SettingRow
+          <ListRow
             icon={isDark ? 'weather-night' : 'white-balance-sunny'}
             label={isRTL ? 'الوضع الداكن' : 'Dark mode'}
             trailing={
@@ -304,7 +302,7 @@ export default function CourierProfileScreen() {
               />
             }
           />
-          <SettingRow
+          <ListRow
             icon="translate"
             label={isRTL ? 'اللغة' : 'Language'}
             onPress={() => setLanguage(isRTL ? 'en' : 'ar')}
@@ -314,34 +312,33 @@ export default function CourierProfileScreen() {
               </Text>
             }
           />
-          <SettingRow
+          <ListRow
             icon="bell-outline"
             label={isRTL ? 'إعدادات الإشعارات' : 'Notification preferences'}
             onPress={() => router.push('/notifications-settings')}
           />
-          <SettingRow
+          <ListRow
             icon="account-cog-outline"
             label={isRTL ? 'إعدادات الحساب' : 'Account settings'}
             onPress={() => router.push('/settings')}
           />
-          <SettingRow
+          <ListRow
             icon="lifebuoy"
             label={isRTL ? 'المساعدة والدعم' : 'Help & support'}
             onPress={() => router.push('/contact')}
           />
-          <SettingRow
+          <ListRow
             icon="swap-horizontal"
             label={isRTL ? 'تبديل الدور' : 'Switch role'}
             onPress={() => router.replace('/role-selection')}
           />
-          <SettingRow
+          <ListRow
             icon="logout"
             label={isRTL ? 'تسجيل الخروج' : 'Sign out'}
             onPress={confirmSignOut}
             danger
-            isLast
           />
-        </View>
+        </ListGroup>
       </ScrollView>
     </SafeAreaView>
   );
@@ -365,7 +362,7 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: '#ffffff66',
   },
-  avatarText: { color: '#fff', fontSize: 25, fontWeight: '700' },
+  avatarText: { color: '#fff', fontSize: 24, fontWeight: '700' },
   heroName: { color: '#fff', fontSize: 20, fontWeight: '700' },
   heroEmail: { color: '#ffffffe6', fontSize: 13, marginTop: 2 },
   heroChip: {
@@ -376,9 +373,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  heroChipText: { color: '#fff', fontSize: 12.5, fontWeight: '600' },
+  heroChipText: { color: '#fff', fontSize: 13, fontWeight: '600' },
   heroDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#fff' },
-  sectionTitle: { fontSize: 17, fontWeight: '700' },
+  sectionTitle: { fontSize: 18, fontWeight: '700' },
   row: { alignItems: 'center', gap: 12, paddingVertical: 8 },
   rowIcon: {
     width: 34,

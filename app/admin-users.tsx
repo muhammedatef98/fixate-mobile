@@ -18,9 +18,7 @@ import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import { supabase } from '../services/supabaseClient';
 import Avatar from '../components/Avatar';
 import {
@@ -33,6 +31,8 @@ import {
 import { getFriendlyError } from '../utils/errorMessages';
 import { fmtAdminDate } from '../utils/dateFormat';
 import GearLoader from '../components/GearLoader';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import HeaderAction from '../components/ui/HeaderAction';
 
 interface AdminUser {
   id: string;
@@ -138,18 +138,7 @@ export default function AdminUsersScreen() {
   if (!isAdmin) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <AnimatedBackButton
-            onPress={() => safeBack('/admin')}
-            color={COLORS.text}
-            backgroundColor={COLORS.surface ?? COLORS.background}
-            size={42}
-            iconSize={22}
-            rtl
-          />
-          <Text style={styles.title}>{isRTL ? 'المستخدمون' : 'Users'}</Text>
-          <View style={{ width: 26 }} />
-        </View>
+        <ScreenHeader title={isRTL ? 'المستخدمون' : 'Users'} onBack={() => safeBack('/admin')} />
         <View style={styles.empty}>
           <MaterialCommunityIcons name="shield-alert-outline" size={64} color={COLORS.error} />
           <Text style={{ color: COLORS.text, fontWeight: '700', marginTop: 12 }}>
@@ -179,20 +168,11 @@ export default function AdminUsersScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <AnimatedBackButton
-          onPress={() => safeBack('/admin')}
-          color={COLORS.text}
-          backgroundColor={COLORS.surface ?? COLORS.background}
-          size={42}
-          iconSize={22}
-          rtl
-        />
-        <Text style={styles.title}>{isRTL ? 'إدارة المستخدمين' : 'User Management'}</Text>
-        <TouchableOpacity onPress={() => setSort(sort === 'newest' ? 'name' : 'newest')}>
-          <Ionicons name="swap-vertical" size={20} color={COLORS.primary} />
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'إدارة المستخدمين' : 'User Management'}
+        onBack={() => safeBack('/admin')}
+        right={<HeaderAction icon="swap-vertical" onPress={() => setSort(sort === 'newest' ? 'name' : 'newest')} accessibilityLabel={isRTL ? 'تغيير الترتيب' : 'Change sort order'} />}
+      />
 
       <View style={styles.searchBox}>
         <Ionicons name="search" size={18} color={COLORS.textSecondary} />
@@ -434,14 +414,6 @@ function UserDetailModal({
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.m,
-      paddingVertical: SPACING.m,
-    },
-    title: { fontSize: 20, fontWeight: '800', color: C.text },
     searchBox: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -483,11 +455,11 @@ const createStyles = (C: any, isRTL: boolean) =>
       padding: 12,
       marginBottom: 10,
     },
-    name: { color: C.text, fontWeight: '800', fontSize: 14, textAlign: isRTL ? 'right' : 'left' },
+    name: { color: C.text, fontWeight: '700', fontSize: 14, textAlign: isRTL ? 'right' : 'left' },
     sub: { color: C.textSecondary, fontSize: 12, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
     statusDot: { width: 9, height: 9, borderRadius: 5 },
     rolePill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-    rolePillText: { fontSize: 11, fontWeight: '800' },
+    rolePillText: { fontSize: 11, fontWeight: '700' },
     empty: { alignItems: 'center', paddingVertical: 60 },
 
     backdrop: { flex: 1, backgroundColor: C.overlay, justifyContent: 'flex-end' },
@@ -510,10 +482,10 @@ const createStyles = (C: any, isRTL: boolean) =>
       gap: 12,
       marginBottom: 10,
     },
-    sheetName: { color: C.text, fontSize: 16, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' },
+    sheetName: { color: C.text, fontSize: 16, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     sheetSub: { color: C.textSecondary, fontSize: 12, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
     sheetLabel: {
-      color: C.text, fontWeight: '800', fontSize: 13,
+      color: C.text, fontWeight: '700', fontSize: 13,
       marginTop: 16, marginBottom: 4, textAlign: isRTL ? 'right' : 'left',
     },
     sheetHint: { color: C.textSecondary, fontSize: 11, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' },
@@ -525,7 +497,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderWidth: 1.5,
       alignItems: 'center',
     },
-    statusBtnText: { fontWeight: '800', fontSize: 13 },
+    statusBtnText: { fontWeight: '700', fontSize: 13 },
     notesInput: {
       borderWidth: 1,
       borderColor: C.border,
@@ -544,7 +516,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 11,
       alignItems: 'center',
     },
-    saveNotesText: { color: '#fff', fontWeight: '800' },
+    saveNotesText: { color: '#fff', fontWeight: '700' },
     logRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',

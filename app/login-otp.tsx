@@ -29,6 +29,7 @@ import {
   RESEND_COOLDOWN_SECONDS,
 } from '../services/phoneOtpService';
 import { supabase } from '../services/supabaseClient';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 /**
  * Phone-only OTP login/registration. The same screen handles both cases —
@@ -203,41 +204,31 @@ export default function LoginOtpScreen() {
   const styles = createStyles(COLORS, isRTL);
   const shake = shakeAnim.interpolate({ inputRange: [-1, 1], outputRange: [-8, 8] });
 
+  const handleBack = () => {
+    setError(null);
+    if (step === 'otp') {
+      setStep('phone');
+    } else if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace('/role-selection');
+    }
+  };
+
   // Render the OTP as individual boxes driven off the hidden input.
   const otpDigits = code.padEnd(OTP_LENGTH, ' ').split('');
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        {step === 'name' ? (
-          <View style={{ width: 32 }} />
-        ) : (
-          <TouchableOpacity
-            onPress={() => {
-              setError(null);
-              if (step === 'otp') {
-                setStep('phone');
-              } else if (router.canGoBack()) {
-                router.back();
-              } else {
-                router.replace('/role-selection');
-              }
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-            style={styles.headerBtn}
-          >
-            <RTLIonicon name="chevron-back" size={22} color={COLORS.text} />
-          </TouchableOpacity>
-        )}
-        <Text style={styles.headerTitle}>
-          {step === 'name'
+      <ScreenHeader
+        title={
+          step === 'name'
             ? (isRTL ? 'إكمال الحساب' : 'Complete your account')
-            : (isRTL ? 'دخول بكود' : 'Sign in with code')}
-        </Text>
-        <View style={{ width: 32 }} />
-      </View>
+            : (isRTL ? 'دخول بكود' : 'Sign in with code')
+        }
+        onBack={step === 'name' ? undefined : handleBack}
+      />
 
       {/* Step pill — three dots showing the user's place in the flow. */}
       <View style={styles.stepRow}>
@@ -291,7 +282,7 @@ export default function LoginOtpScreen() {
                   autoCapitalize="none"
                   autoCorrect={false}
                   style={styles.phoneInput}
-                  textAlign={isRTL ? 'right' : 'left'}
+                  textAlign="left"
                   maxLength={13}
                   returnKeyType="send"
                   onSubmitEditing={() => isPhoneValid && !loading && sendCode()}
@@ -380,7 +371,7 @@ export default function LoginOtpScreen() {
               </Text>
               <Text style={styles.sub}>
                 {isRTL ? `أُرسل إلى ` : `Sent to `}
-                <Text style={{ color: COLORS.text, fontWeight: '800' }}>{sentTo}</Text>
+                <Text style={{ color: COLORS.text, fontWeight: '700' }}>{sentTo}</Text>
               </Text>
 
               {/* Hidden TextInput collects the digits; the visible row of
@@ -477,7 +468,7 @@ export default function LoginOtpScreen() {
                 <View style={styles.resendRow}>
                   <Text style={styles.resendDisabled}>
                     {isRTL ? `إعادة الإرسال خلال ` : `Resend in `}
-                    <Text style={{ fontWeight: '800' }}>{resendIn}s</Text>
+                    <Text style={{ fontWeight: '700' }}>{resendIn}s</Text>
                   </Text>
                 </View>
               ) : (
@@ -558,20 +549,6 @@ export default function LoginOtpScreen() {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.lg,
-      paddingTop: SPACING.md,
-      paddingBottom: SPACING.sm,
-    },
-    headerBtn: {
-      width: 32, height: 32, borderRadius: 16,
-      alignItems: 'center', justifyContent: 'center',
-      backgroundColor: C.card,
-    },
-    headerTitle: { fontSize: 15, fontWeight: '700', color: C.text },
     stepRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignSelf: 'center',
@@ -591,28 +568,28 @@ const createStyles = (C: any, isRTL: boolean) =>
       marginBottom: 4,
     },
     bigTitle: {
-      fontSize: 26, fontWeight: '800', color: C.text,
+      fontSize: 26, lineHeight: 40, fontWeight: '700', color: C.text,
       textAlign: isRTL ? 'right' : 'left',
       writingDirection: isRTL ? 'rtl' : 'ltr',
-      letterSpacing: -0.3,
     },
     sub: {
-      fontSize: 14, color: C.textSecondary,
+      fontSize: 15, color: C.textSecondary,
       lineHeight: 22,
       textAlign: isRTL ? 'right' : 'left',
       writingDirection: isRTL ? 'rtl' : 'ltr',
     },
     fieldLabel: {
       color: C.textSecondary,
-      fontWeight: '700',
-      fontSize: 12,
+      fontWeight: '600',
+      fontSize: 14,
       marginTop: 8,
       textAlign: isRTL ? 'right' : 'left',
     },
+    // Phone numbers read left to right in both languages.
     phoneRow: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
+      flexDirection: 'row',
       alignItems: 'center',
-      borderWidth: 1.5,
+      borderWidth: 1,
       borderRadius: BORDER_RADIUS.lg,
       overflow: 'hidden',
       backgroundColor: C.card,
@@ -621,25 +598,23 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingHorizontal: 14,
       paddingVertical: 16,
       backgroundColor: C.background,
-      borderRightWidth: isRTL ? 0 : 1,
-      borderLeftWidth: isRTL ? 1 : 0,
+      borderRightWidth: 1,
       borderColor: C.border,
     },
-    dialText: { fontSize: 16, fontWeight: '800', color: C.text },
+    dialText: { fontSize: 16, fontWeight: '700', color: C.text },
     phoneInput: { flex: 1, padding: 16, fontSize: 16, color: C.text },
 
     otpBox: {
       width: 46,
       height: 56,
-      borderWidth: 1.5,
-      borderRadius: BORDER_RADIUS.md,
+      borderWidth: 1,
+      borderRadius: BORDER_RADIUS.lg,
       alignItems: 'center',
       justifyContent: 'center',
     },
     otpBoxText: {
       fontSize: 24,
-      fontWeight: '800',
-      letterSpacing: 0,
+      fontWeight: '700',
     },
     hiddenInput: {
       position: 'absolute',
@@ -663,7 +638,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       minHeight: 56,
       marginTop: 6,
     },
-    btnText: { color: '#fff', fontSize: 16, fontWeight: '800', letterSpacing: 0.2 },
+    btnText: { color: '#fff', fontSize: 16, fontWeight: '700', },
 
     resendRow: { alignItems: 'center', marginTop: 6 },
     resendDisabled: { color: C.textSecondary, fontSize: 13 },
@@ -675,7 +650,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 8,
       marginTop: 2,
     },
-    resend: { color: C.primary, fontWeight: '700', fontSize: 13.5 },
+    resend: { color: C.primary, fontWeight: '700', fontSize: 14 },
 
     errorText: {
       color: C.error,
@@ -701,12 +676,12 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderRadius: 999,
       backgroundColor: C.primary + '12',
     },
-    trustChipText: { color: C.primary, fontWeight: '700', fontSize: 11.5 },
+    trustChipText: { color: C.primary, fontWeight: '700', fontSize: 12 },
 
-    hintLink: { color: C.primary, fontSize: 11.5, fontWeight: '700' },
+    hintLink: { color: C.primary, fontSize: 12, fontWeight: '700' },
     hint: {
       color: C.textSecondary,
-      fontSize: 11.5,
+      fontSize: 12,
       textAlign: 'center',
       lineHeight: 18,
       marginTop: 6,
@@ -720,7 +695,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       marginBottom: 12,
     },
     dividerLine: { flex: 1, height: StyleSheet.hairlineWidth, backgroundColor: C.border },
-    dividerText: { color: C.textSecondary, fontSize: 11.5, fontWeight: '700' },
+    dividerText: { color: C.textSecondary, fontSize: 12, fontWeight: '700' },
     emailBtn: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -728,10 +703,10 @@ const createStyles = (C: any, isRTL: boolean) =>
       gap: 8,
       paddingVertical: 14,
       borderRadius: BORDER_RADIUS.lg,
-      borderWidth: 1.5,
+      borderWidth: 1,
       backgroundColor: 'transparent',
     },
-    emailBtnText: { fontSize: 14.5, fontWeight: '700' },
+    emailBtnText: { fontSize: 15, fontWeight: '700' },
   });
 
 // Re-export so legacy callers that imported the constant directly still build.

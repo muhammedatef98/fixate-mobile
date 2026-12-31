@@ -6,7 +6,6 @@ import {
   TouchableOpacity,
   ScrollView,
   TextInput,
-  Platform,
   SafeAreaView,
   StatusBar,
   Image,
@@ -28,6 +27,7 @@ import {
   type AssistantImage,
   type AssistantTurn,
 } from '../services/aiAssistantService';
+import ChatHeader from '../components/ui/ChatHeader';
 
 interface Message {
   id: string;
@@ -1051,6 +1051,8 @@ export default function ChatbotScreen() {
     });
 
   useEffect(() => {
+    // Only the greeting so far: stay at the top instead of jumping past it.
+    if (messages.length <= 1) return;
     const t = setTimeout(() => scrollViewRef.current?.scrollToEnd({ animated: true }), 120);
     return () => clearTimeout(t);
   }, [messages]);
@@ -1355,7 +1357,7 @@ export default function ChatbotScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <StatusBar barStyle="light-content" />
+      <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         // 'padding' on BOTH platforms: with SDK 54's always-on edge-to-edge,
@@ -1365,23 +1367,16 @@ export default function ChatbotScreen() {
         behavior="padding"
       >
         {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => safeBack('/contact')} style={styles.headerBtn}>
-            <RTLIonicon name="arrow-back" size={24} color="#fff" />
-          </TouchableOpacity>
-          <View style={styles.headerInfo}>
-            <Text style={styles.headerTitle}>
-              {isRTL ? 'مساعد Fixate' : 'Fixate Assistant'}
-            </Text>
-            <View style={styles.onlineRow}>
-              <View style={styles.onlineDot} />
-              <Text style={styles.onlineText}>{isRTL ? 'متصل الآن' : 'Online now'}</Text>
+        <ChatHeader
+          title={isRTL ? 'مساعد Fixate' : 'Fixate Assistant'}
+          subtitle={isRTL ? 'متصل الآن' : 'Online now'}
+          onBack={() => safeBack('/contact')}
+          avatar={
+            <View style={[styles.headerAvatar, { backgroundColor: COLORS.primarySoft }]}>
+              <MaterialCommunityIcons name="robot-happy-outline" size={22} color={COLORS.primary} />
             </View>
-          </View>
-          {/* Support shortcut removed — human handoff appears inline only when
-              the bot can't answer (out-of-scope question). */}
-          <View style={styles.headerBtn} />
-        </View>
+          }
+        />
 
         {/* Messages */}
         <ScrollView
@@ -1451,7 +1446,7 @@ export default function ChatbotScreen() {
                             color={COLORS.primary}
                           />
                           <Text
-                            style={[styles.quickChipText, active && { color: COLORS.primary, fontWeight: '800' }]}
+                            style={[styles.quickChipText, active && { color: COLORS.primary, fontWeight: '700' }]}
                           >
                             {isRTL ? f.q_ar : f.q_en}
                           </Text>
@@ -1532,25 +1527,12 @@ export default function ChatbotScreen() {
 const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 10,
-      backgroundColor: C.primary,
-      paddingHorizontal: SPACING.md,
-      paddingVertical: 14,
-    },
-    headerBtn: { width: 38, height: 38, alignItems: 'center', justifyContent: 'center' },
-    headerInfo: { flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start' },
-    headerTitle: { fontSize: 17, fontWeight: '800', color: '#fff' },
-    onlineRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 5, marginTop: 2 },
-    onlineDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#4ade80' },
-    onlineText: { fontSize: 11, color: '#ffffffcc' },
+    headerAvatar: { width: 42, height: 42, borderRadius: 21, alignItems: 'center', justifyContent: 'center' },
     messages: { flex: 1 },
     bubble: {
       maxWidth: '82%',
       padding: 12,
-      borderRadius: 16,
+      borderRadius: 18,
       marginBottom: 8,
     },
     botBubble: {
@@ -1608,7 +1590,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       borderRadius: 999,
       marginBottom: 12,
     },
-    handoffBtnText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+    handoffBtnText: { color: '#fff', fontWeight: '700', fontSize: 12 },
     quickWrap: { marginTop: 8, gap: 8 },
     catBlock: { gap: 8 },
     catHeader: {
@@ -1628,7 +1610,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       gap: 8,
     },
-    catTitle: { fontSize: 14, fontWeight: '800', color: C.text },
+    catTitle: { fontSize: 14, fontWeight: '700', color: C.text },
     catCount: {
       minWidth: 20,
       height: 20,
@@ -1638,7 +1620,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    catCountText: { fontSize: 11, fontWeight: '800', color: C.primary },
+    catCountText: { fontSize: 11, fontWeight: '700', color: C.primary },
     quickHint: {
       fontSize: 12,
       fontWeight: '700',
@@ -1653,7 +1635,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       backgroundColor: C.card,
       borderWidth: 1,
       borderColor: C.border,
-      borderRadius: 12,
+      borderRadius: 14,
       paddingHorizontal: 12,
       paddingVertical: 11,
     },
@@ -1669,11 +1651,8 @@ const makeStyles = (C: any, isRTL: boolean) =>
       flexDirection: 'row',
       alignItems: 'flex-end',
       gap: 8,
-      padding: 10,
-      paddingBottom: Platform.OS === 'ios' ? 24 : 12,
-      backgroundColor: C.card,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: C.border,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
     },
     input: {
       flex: 1,

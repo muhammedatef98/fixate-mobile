@@ -18,7 +18,6 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { getColors, SPACING } from '../../constants/theme';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { RTLIonicon } from '../../components/RTLIcon';
 import { safeBack } from '../../utils/navigation';
 import { getInputDirection } from '../../utils/rtl';
 import { formatAppTimeOnly } from '../../lib/formatDate';
@@ -53,6 +52,7 @@ import {
   CHAT_SEND_BTN,
   CHAT_TIME_FONT_SIZE,
 } from '../../components/chat/chatGeometry';
+import ChatHeader from '../../components/ui/ChatHeader';
 
 /**
  * Courier chat, scoped to one delivery task. Two isolated threads live on a
@@ -260,40 +260,33 @@ export default function CourierChatScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => safeBack()} style={styles.backBtn} accessibilityRole="button">
-          <RTLIonicon name="chevron-back" size={22} color={COLORS.text} />
-        </TouchableOpacity>
-        <View style={styles.headerCenter}>
+      <ChatHeader
+        onBack={() => safeBack()}
+        avatar={
           <View style={[styles.headerAvatar, { backgroundColor: COLORS.primary }]}>
             <MaterialCommunityIcons
               name={!isCourier ? 'moped' : thread === 'technician' ? 'account-wrench' : 'account-outline'}
-              size={18}
+              size={20}
               color="#fff"
             />
           </View>
-          <View style={{ flex: 1 }}>
-            {/* Courier side: "party name — #order" (order number alone when
-                the name is missing); other sides keep the counterpart label. */}
-            <Text style={[styles.headerTitle, { color: COLORS.text }]} numberOfLines={1}>
-              {isCourier && orderRef
-                ? rawPartyName
-                  ? `${rawPartyName} — ${orderRef}`
-                  : orderRef
-                : counterpartName}
-            </Text>
-            <Text style={[styles.headerSubtitle, { color: COLORS.textSecondary }]} numberOfLines={1}>
-              {(isCourier ? deviceLabel : contextLine)
-                ? (isCourier ? deviceLabel : contextLine)
-                : task.task_type === 'pickup'
-                  ? isRTL ? 'مهمة استلام' : 'Pickup task'
-                  : isRTL ? 'مهمة إعادة' : 'Return task'}
-              {' · '}
-              {deliveryLegLabel(task.task_type, task.status)[isRTL ? 'ar' : 'en']}
-            </Text>
-          </View>
-        </View>
-        {counterpartPhone && chatOpen ? (
+        }
+        // Courier side: "party name — #order" (order number alone when the
+        // name is missing); other sides keep the counterpart label.
+        title={
+          isCourier && orderRef
+            ? rawPartyName
+              ? `${rawPartyName} — ${orderRef}`
+              : orderRef
+            : counterpartName
+        }
+        subtitle={`${
+          (isCourier ? deviceLabel : contextLine) ||
+          (task.task_type === 'pickup'
+            ? isRTL ? 'مهمة استلام' : 'Pickup task'
+            : isRTL ? 'مهمة إعادة' : 'Return task')
+        } · ${deliveryLegLabel(task.task_type, task.status)[isRTL ? 'ar' : 'en']}`}
+        right={counterpartPhone && chatOpen ? (
           <TouchableOpacity
             onPress={() => handleCall(counterpartPhone)}
             style={[styles.callBtn, { backgroundColor: COLORS.primary }]}
@@ -305,10 +298,8 @@ export default function CourierChatScreen() {
           >
             <Ionicons name="call" size={17} color="#fff" />
           </TouchableOpacity>
-        ) : (
-          <View style={{ width: 40 }} />
-        )}
-      </View>
+        ) : null}
+      />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -345,7 +336,7 @@ export default function CourierChatScreen() {
         />
 
         {chatOpen ? (
-          <View style={[styles.inputBar, { backgroundColor: COLORS.card, borderTopColor: COLORS.border, paddingBottom: 8 + insets.bottom }]}>
+          <View style={[styles.inputBar, { paddingBottom: 8 + insets.bottom }]}>
             <TextInput
               style={[
                 styles.input,
@@ -370,9 +361,9 @@ export default function CourierChatScreen() {
             </TouchableOpacity>
           </View>
         ) : (
-          <View style={[styles.lockedBanner, { backgroundColor: COLORS.card, borderTopColor: COLORS.border, paddingBottom: 16 + insets.bottom }]}>
+          <View style={[styles.lockedBanner, { paddingBottom: 16 + insets.bottom }]}>
             <Ionicons name="lock-closed" size={16} color={COLORS.textSecondary} />
-            <Text style={{ color: COLORS.textSecondary, fontSize: 13.5, fontWeight: '700' }}>
+            <Text style={{ color: COLORS.textSecondary, fontSize: 14, fontWeight: '700' }}>
               {task.status === 'cancelled'
                 ? isRTL ? 'أُغلقت المحادثة — المهمة ملغاة' : 'Chat closed — task cancelled'
                 : task.status === 'available'
@@ -389,30 +380,6 @@ export default function CourierChatScreen() {
 const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      backgroundColor: C.card,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: C.border,
-    },
-    backBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      backgroundColor: C.background,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    headerCenter: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      flex: 1,
-      gap: 10,
-      marginHorizontal: 10,
-    },
     headerAvatar: {
       width: 38,
       height: 38,
@@ -420,8 +387,6 @@ const makeStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    headerTitle: { fontSize: 16, fontWeight: '800' },
-    headerSubtitle: { fontSize: 12, marginTop: 2 },
     callBtn: {
       width: 40,
       height: 40,
@@ -443,9 +408,9 @@ const makeStyles = (C: any, isRTL: boolean) =>
       // Send button always on the RIGHT (user preference), in both languages.
       flexDirection: 'row',
       alignItems: 'flex-end',
-      padding: 8,
       gap: 8,
-      borderTopWidth: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
     },
     lockedBanner: {
       flexDirection: isRTL ? 'row-reverse' : 'row',

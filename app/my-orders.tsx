@@ -7,16 +7,14 @@ import {
   TouchableOpacity,
   SafeAreaView,
   RefreshControl,
-  I18nManager,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { MaterialIcons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../constants/theme';
 import { useApp } from '../contexts/AppContext';
 import { useOrders } from '../contexts/OrdersContext';
 import { useAuth } from '../contexts/AuthContext';
 import type { Order } from '../services/orderService';
-import { RTLMaterialIcon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
 import InvoiceDownloadButton from '../components/InvoiceDownloadButton';
 import { formatAppDateOnly } from '../lib/formatDate';
@@ -29,6 +27,7 @@ import {
   ORDER_STATUS_LABELS_EN,
   OrderStatus,
 } from '../types/order';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 
 export default function MyOrdersScreen() {
@@ -187,18 +186,7 @@ export default function MyOrdersScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => safeBack()} style={styles.backButton}>
-          <RTLMaterialIcon name="arrow-back" 
-            size={24} 
-            color={COLORS.text} 
-          />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: COLORS.text }]}>
-          {isRTL ? 'طلباتي' : 'My Orders'}
-        </Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'طلباتي' : 'My Orders'} onBack={() => safeBack()} />
 
       {/* Filter Tabs */}
       <View style={styles.filterContainer}>
@@ -269,23 +257,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
   filterContainer: {
     flexDirection: 'row',
     paddingHorizontal: SPACING.lg,
@@ -329,7 +300,7 @@ const styles = StyleSheet.create({
   },
   deviceName: {
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '700',
     marginBottom: 4,
   },
   orderDate: {
@@ -407,7 +378,7 @@ const styles = StyleSheet.create({
   },
   priceValue: {
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   orderFooter: {
     flexDirection: 'row',

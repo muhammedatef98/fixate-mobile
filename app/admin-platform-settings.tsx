@@ -14,17 +14,14 @@ import {
   KeyboardAvoidingView,
   Platform,
   RefreshControl,
-  Modal,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
 import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import ErrorState from '../components/ErrorState';
-import { supabase } from '../services/supabaseClient';
 import {
   PLATFORM_SETTINGS_KEYS,
   getPlatformSettings,
@@ -365,7 +362,7 @@ export default function AdminPlatformSettingsScreen() {
                       borderWidth: 1.5,
                       borderColor: active ? COLORS.primary : COLORS.border,
                       backgroundColor: active ? COLORS.primary + '10' : 'transparent',
-                      borderRadius: 12,
+                      borderRadius: 14,
                       padding: 12,
                       marginBottom: 8,
                     }}
@@ -378,10 +375,10 @@ export default function AdminPlatformSettingsScreen() {
                       color={active ? COLORS.primary : COLORS.textSecondary}
                     />
                     <View style={{ flex: 1 }}>
-                      <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 13.5, textAlign: isRTL ? 'right' : 'left' }}>
+                      <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 14, textAlign: isRTL ? 'right' : 'left' }}>
                         {PAYMENT_MODE_LABELS[m][isRTL ? 'ar' : 'en']}
                       </Text>
-                      <Text style={{ color: COLORS.textSecondary, fontSize: 11.5, marginTop: 2, lineHeight: 16, textAlign: isRTL ? 'right' : 'left' }}>
+                      <Text style={{ color: COLORS.textSecondary, fontSize: 12, marginTop: 2, lineHeight: 16, textAlign: isRTL ? 'right' : 'left' }}>
                         {PAYMENT_MODE_DESCRIPTIONS[m][isRTL ? 'ar' : 'en']}
                       </Text>
                     </View>
@@ -426,7 +423,7 @@ export default function AdminPlatformSettingsScreen() {
                   COLORS={COLORS} isRTL={isRTL}
                 />
               )}
-              <Text style={{ color: COLORS.textSecondary, fontSize: 11.5, lineHeight: 16, marginTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
+              <Text style={{ color: COLORS.textSecondary, fontSize: 12, lineHeight: 16, marginTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
                 {isRTL
                   ? 'يُثبَّت الوضع على كل طلب لحظة قبول العرض — تغيير السياسة هنا يسري على القبولات الجديدة فقط.'
                   : 'The mode is snapshotted onto each order at offer acceptance — changing it here affects new acceptances only.'}
@@ -841,7 +838,7 @@ function PaymentMethodsSection({
         paddingVertical: 5,
       }}
     >
-      <Text style={{ color: COLORS.text, fontSize: 12.5, flex: 1, textAlign: isRTL ? 'right' : 'left' }}>
+      <Text style={{ color: COLORS.text, fontSize: 13, flex: 1, textAlign: isRTL ? 'right' : 'left' }}>
         {label}
       </Text>
       <Switch
@@ -879,7 +876,7 @@ function PaymentMethodsSection({
           >
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
               <MaterialCommunityIcons name={(m.icon as any) || 'credit-card-outline'} size={20} color={COLORS.primary} />
-              <Text style={{ flex: 1, color: COLORS.text, fontWeight: '800', fontSize: 14, textAlign: isRTL ? 'right' : 'left' }}>
+              <Text style={{ flex: 1, color: COLORS.text, fontWeight: '700', fontSize: 14, textAlign: isRTL ? 'right' : 'left' }}>
                 {isRTL ? m.name_ar : m.name_en}
               </Text>
             </View>
@@ -1020,7 +1017,7 @@ function Header({
         iconSize={22}
         rtl
       />
-      <Text style={{ fontSize: 17, fontWeight: '800', color: COLORS.text }}>{title}</Text>
+      <Text style={{ fontSize: 18, fontWeight: '700', color: COLORS.text }}>{title}</Text>
       <View style={{ width: 32, alignItems: 'flex-end' }}>{right}</View>
     </View>
   );
@@ -1106,7 +1103,7 @@ const createStyles = (COLORS: any, isRTL: boolean) =>
     container: { flex: 1, backgroundColor: COLORS.background },
     centered: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.lg, gap: 10 },
     loadingText: { color: COLORS.textSecondary, marginTop: 8 },
-    deniedTitle: { color: COLORS.text, fontWeight: '800', fontSize: 18, marginTop: 12 },
+    deniedTitle: { color: COLORS.text, fontWeight: '700', fontSize: 18, marginTop: 12 },
     deniedBody: { color: COLORS.textSecondary, fontSize: 13, textAlign: 'center', marginTop: 4 },
     intro: {
       color: COLORS.textSecondary,
@@ -1131,7 +1128,7 @@ const createStyles = (COLORS: any, isRTL: boolean) =>
       width: 40, height: 40, borderRadius: 12,
       alignItems: 'center', justifyContent: 'center',
     },
-    sectionTitle: { color: COLORS.text, fontSize: 15, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' },
+    sectionTitle: { color: COLORS.text, fontSize: 15, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     sectionSubtitle: { color: COLORS.textSecondary, fontSize: 12, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
     sectionBody: {
       paddingHorizontal: 14,
@@ -1166,5 +1163,5 @@ const createStyles = (COLORS: any, isRTL: boolean) =>
       paddingVertical: 14,
       borderRadius: BORDER_RADIUS.md,
     },
-    saveBtnText: { color: '#fff', fontWeight: '800' },
+    saveBtnText: { color: '#fff', fontWeight: '700' },
   });

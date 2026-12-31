@@ -4,7 +4,7 @@ import {
   RefreshControl, ActivityIndicator, StatusBar,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { getColors, getShadows, BORDER_RADIUS, SPACING } from '../../constants/theme';
@@ -15,6 +15,9 @@ import { logger } from '../../utils/logger';
 import { selection } from '../../utils/haptics';
 import { formatAppDateOnly, formatAppTimeOnly } from '../../lib/formatDate';
 import { deliveryLegLabel, type DeliveryTaskStatus, type DeliveryTaskType } from '../../utils/deliveryTasks';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import { EmptyState } from '../../components/ui/EmptyState';
+import SegmentedTabs from '../../components/ui/SegmentedTabs';
 
 /**
  * Technician "Chats" tab — one row per order the technician is involved in,
@@ -418,77 +421,43 @@ export default function TechnicianChats() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={C.background} />
 
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>{isRTL ? 'المحادثات' : 'Chats'}</Text>
-        <View style={styles.headerCountChip}>
-          <Ionicons name="chatbubbles" size={12} color={C.primary} />
-          <Text style={styles.headerCountText}>
-            {tab === 'customers' ? rows.length : courierRows.length}
-          </Text>
-        </View>
-      </View>
+      <ScreenHeader title={isRTL ? 'المحادثات' : 'Chats'} />
 
       {/* Customer vs courier conversations — separate operational threads. */}
-      <View style={styles.tabsRow}>
-        {([
-          { key: 'customers' as const, label: isRTL ? 'العملاء' : 'Customers', icon: 'account-outline' as const, count: rows.reduce((s, r) => s + r.unread, 0) },
-          { key: 'couriers' as const, label: isRTL ? 'مندوبو التوصيل' : 'Couriers', icon: 'moped' as const, count: courierRows.reduce((s, r) => s + r.unread, 0) },
-        ]).map((t) => {
-          const active = tab === t.key;
-          return (
-            <TouchableOpacity
-              key={t.key}
-              onPress={() => { selection(); setTab(t.key); }}
-              style={[styles.tabBtn, active && { backgroundColor: C.primary }]}
-              accessibilityRole="tab"
-              accessibilityState={{ selected: active }}
-            >
-              <MaterialCommunityIcons
-                name={t.icon}
-                size={15}
-                color={active ? '#fff' : C.textSecondary}
-              />
-              <Text style={[styles.tabBtnText, { color: active ? '#fff' : C.textSecondary }]}>
-                {t.label}
-              </Text>
-              {t.count > 0 && (
-                <View style={[styles.tabBadge, { backgroundColor: active ? '#ffffff30' : C.primary }]}>
-                  <Text style={styles.tabBadgeText}>{t.count}</Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <SegmentedTabs
+        value={tab}
+        onChange={setTab}
+        style={styles.tabs}
+        tabs={[
+          { key: 'customers', label: isRTL ? 'العملاء' : 'Customers', count: rows.reduce((sum, r) => sum + r.unread, 0) },
+          { key: 'couriers', label: isRTL ? 'المندوبون' : 'Couriers', count: courierRows.reduce((sum, r) => sum + r.unread, 0) },
+        ]}
+      />
 
       {loading ? (
         <View style={styles.centerFill}>
           <ActivityIndicator color={C.primary} />
         </View>
       ) : tab === 'customers' && rows.length === 0 ? (
-        <View style={styles.emptyWrap}>
-          <MaterialCommunityIcons name="chat-outline" size={64} color={C.textLight} />
-          <Text style={styles.emptyTitle}>
-            {isRTL ? 'لا توجد محادثات بعد' : 'No conversations yet'}
-          </Text>
-          <Text style={styles.emptyBody}>
-            {isRTL
+        <EmptyState
+          icon="chat-outline"
+          title={isRTL ? 'لا توجد محادثات بعد' : 'No conversations yet'}
+          description={
+            isRTL
               ? 'ستظهر هنا محادثاتك مع العملاء بعد قبول أول طلب صيانة.'
-              : 'Your chats with customers will appear here once you accept your first repair job.'}
-          </Text>
-        </View>
+              : 'Your chats with customers will appear here once you accept your first repair job.'
+          }
+        />
       ) : tab === 'couriers' && courierRows.length === 0 ? (
-        <View style={styles.emptyWrap}>
-          <MaterialCommunityIcons name="moped-outline" size={64} color={C.textLight} />
-          <Text style={styles.emptyTitle}>
-            {isRTL ? 'لا توجد محادثات توصيل' : 'No courier conversations'}
-          </Text>
-          <Text style={styles.emptyBody}>
-            {isRTL
+        <EmptyState
+          icon="moped-outline"
+          title={isRTL ? 'لا توجد محادثات توصيل' : 'No courier conversations'}
+          description={
+            isRTL
               ? 'عندما يقبل مندوب مهمة استلام أو إعادة لأحد طلباتك، تظهر محادثتكما هنا لتنسيق التسليم.'
-              : 'When a courier accepts a pickup or return task on one of your orders, your conversation appears here to coordinate the hand-over.'}
-          </Text>
-        </View>
+              : 'When a courier accepts a pickup or return task on one of your orders, your conversation appears here to coordinate the hand-over.'
+          }
+        />
       ) : tab === 'customers' ? (
         <FlatList
           data={rows}
@@ -535,20 +504,6 @@ export default function TechnicianChats() {
 const createStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center', justifyContent: 'space-between',
-      paddingHorizontal: 16, paddingVertical: 14,
-    },
-    headerTitle: { fontSize: 22, fontWeight: '800', color: C.text, letterSpacing: -0.3 },
-    headerCountChip: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center', gap: 6,
-      paddingHorizontal: 10, paddingVertical: 5,
-      borderRadius: 999,
-      backgroundColor: C.primarySoft,
-    },
-    headerCountText: { color: C.primary, fontWeight: '800', fontSize: 12 },
 
     centerFill: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
@@ -566,7 +521,7 @@ const createStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center', justifyContent: 'space-between', gap: 8,
     },
-    name: { flex: 1, color: C.text, fontWeight: '800', fontSize: 15,
+    name: { flex: 1, color: C.text, fontWeight: '700', fontSize: 15,
       textAlign: isRTL ? 'right' : 'left' },
     orderNo: { flex: 1, marginHorizontal: 8, color: C.textSecondary, fontSize: 12, fontWeight: '700',
       textAlign: isRTL ? 'right' : 'left' },
@@ -587,49 +542,18 @@ const createStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       maxWidth: '75%',
     },
     statusDot: { width: 6, height: 6, borderRadius: 3 },
-    statusChipText: { fontSize: 10.5, fontWeight: '800' },
+    statusChipText: { fontSize: 11, fontWeight: '700' },
     unreadBadge: {
       minWidth: 20, height: 20, borderRadius: 10,
       backgroundColor: C.primary,
       alignItems: 'center', justifyContent: 'center',
       paddingHorizontal: 6,
     },
-    unreadText: { color: '#fff', fontSize: 11, fontWeight: '800' },
-
-    tabsRow: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      gap: 8,
-      paddingHorizontal: 16,
-      paddingBottom: 10,
-    },
-    tabBtn: {
-      flex: 1,
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: 6,
-      paddingVertical: 9,
-      borderRadius: 999,
-      backgroundColor: C.card,
-      borderWidth: 1,
-      borderColor: C.border,
-    },
-    tabBtnText: { fontSize: 13, fontWeight: '800' },
-    tabBadge: {
-      minWidth: 18, height: 18, borderRadius: 9,
-      alignItems: 'center', justifyContent: 'center',
-      paddingHorizontal: 5,
-    },
-    tabBadgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
+    unreadText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+    tabs: { marginHorizontal: SPACING.md, marginBottom: SPACING.sm },
     courierAvatar: {
       width: 50, height: 50, borderRadius: 25,
       alignItems: 'center', justifyContent: 'center',
       backgroundColor: '#0EA5E918',
     },
-    emptyWrap: {
-      flex: 1, alignItems: 'center', justifyContent: 'center',
-      paddingHorizontal: SPACING.xl, gap: 10,
-    },
-    emptyTitle: { color: C.text, fontSize: 17, fontWeight: '800', marginTop: 6 },
-    emptyBody: { color: C.textSecondary, fontSize: 13, lineHeight: 19, textAlign: 'center' },
   });

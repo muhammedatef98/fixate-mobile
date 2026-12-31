@@ -22,7 +22,6 @@ import {
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { MaterialIcons, MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
-import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../constants/theme';
 import { useApp } from '../contexts/AppContext';
@@ -58,6 +57,7 @@ import { getPendingOfferCount, subscribeToOrderOffers } from '../services/offerM
 import { formatAppDate } from '../lib/formatDate';
 import GearLoader from '../components/GearLoader';
 import { getOrderStatusColor, ORDER_STATUS_LABELS_AR, ORDER_STATUS_LABELS_EN } from '../types/order';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 const ORDER_TIMELINE: { status: string; arLabel: string; enLabel: string; icon: string }[] = [
   { status: 'pending', arLabel: 'بانتظار العروض', enLabel: 'Awaiting offers', icon: 'clock-outline' },
@@ -435,23 +435,10 @@ export default function OrderDetailsScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={COLORS.background} />
 
-      <View style={[
-        { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between',
-          paddingHorizontal: 16, paddingVertical: 12, backgroundColor: COLORS.card, borderBottomWidth: 1, borderBottomColor: COLORS.border }
-      ]}>
-        <TouchableOpacity
-          onPress={() => safeBack('/(customer)/orders')}
-          style={{ padding: 6 }}
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        >
-          <RTLIonicon name="chevron-back" size={26} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={{ fontSize: 17, fontWeight: '700', color: COLORS.text }}>
-          {isRTL ? 'تفاصيل الطلب' : 'Order Details'}
-        </Text>
-        <View style={{ width: 32 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'تفاصيل الطلب' : 'Order Details'}
+        onBack={() => safeBack('/(customer)/orders')}
+      />
 
       {/* Rating/review keyboard fix: the whole content column lives inside a
           KeyboardAvoidingView so the review input at the bottom stays visible
@@ -606,7 +593,7 @@ export default function OrderDetailsScreen() {
                   style={{
                     flex: 1,
                     color: COLORS.text,
-                    fontSize: 13.5,
+                    fontSize: 14,
                     fontWeight: '700',
                     lineHeight: 19,
                     textAlign: isRTL ? 'right' : 'left',
@@ -644,7 +631,7 @@ export default function OrderDetailsScreen() {
                     accessibilityLabel={label}
                   >
                     <MaterialCommunityIcons name="handshake" size={18} color="#fff" />
-                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13.5 }}>
+                    <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>
                       {label}
                     </Text>
                   </TouchableOpacity>
@@ -691,7 +678,7 @@ export default function OrderDetailsScreen() {
                       borderTopColor: COLORS.primary + '30',
                     }}
                   >
-                    <Text style={{ color: COLORS.textSecondary, fontSize: 12.5, fontWeight: '700' }}>
+                    <Text style={{ color: COLORS.textSecondary, fontSize: 13, fontWeight: '700' }}>
                       {given
                         ? (isRTL ? 'تقييمك للمندوب — اضغط للتعديل' : 'Your courier rating — tap to edit')
                         : (isRTL ? 'قيّم مندوب التوصيل' : 'Rate the courier')}
@@ -739,7 +726,7 @@ export default function OrderDetailsScreen() {
                     accessibilityLabel={isRTL ? 'مراسلة المندوب' : 'Chat with the courier'}
                   >
                     <MaterialCommunityIcons name="chat-outline" size={17} color="#fff" />
-                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13.5 }}>
+                    <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>
                       {isRTL ? 'مراسلة المندوب' : 'Chat courier'}
                     </Text>
                   </TouchableOpacity>
@@ -768,7 +755,7 @@ export default function OrderDetailsScreen() {
                       accessibilityLabel={isRTL ? 'تتبع المندوب' : 'Track courier'}
                     >
                       <MaterialCommunityIcons name="map-marker-path" size={17} color="#fff" />
-                      <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13.5 }}>
+                      <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>
                         {isRTL ? 'تتبع المندوب' : 'Track courier'}
                       </Text>
                     </TouchableOpacity>
@@ -789,7 +776,7 @@ export default function OrderDetailsScreen() {
             <View style={{ paddingHorizontal: SPACING.lg, marginBottom: SPACING.md }}>
               <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
                 <MaterialCommunityIcons name="map-marker-account" size={18} color={COLORS.primary} />
-                <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 15 }}>
+                <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 15 }}>
                   {isRTL ? 'تتبّع الفني' : 'Track your technician'}
                 </Text>
               </View>
@@ -927,7 +914,7 @@ export default function OrderDetailsScreen() {
               accessibilityRole="button"
             >
               <Ionicons name="add-circle-outline" size={18} color="#fff" />
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>
+              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>
                 {isRTL ? 'إنشاء طلب جديد' : 'Create a new request'}
               </Text>
             </TouchableOpacity>
@@ -964,7 +951,7 @@ export default function OrderDetailsScreen() {
               accessibilityRole="button"
             >
               <Ionicons name="add-circle-outline" size={18} color="#fff" />
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>
+              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>
                 {isRTL ? 'إنشاء طلب جديد' : 'Create a new request'}
               </Text>
             </TouchableOpacity>
@@ -1238,7 +1225,7 @@ export default function OrderDetailsScreen() {
                   </View>
                 )}
                 <View style={styles.priceRow}>
-                  <Text style={[styles.priceLabel, { color: COLORS.text, fontWeight: '800' }]}>
+                  <Text style={[styles.priceLabel, { color: COLORS.text, fontWeight: '700' }]}>
                     {isRTL ? 'الإجمالي' : 'Total'}
                   </Text>
                   <Text style={[styles.priceAmount, { color: COLORS.primary }]}>
@@ -1611,7 +1598,7 @@ export default function OrderDetailsScreen() {
                     marginTop: 12,
                     borderWidth: 1,
                     borderColor: COLORS.primary,
-                    borderRadius: 12,
+                    borderRadius: 14,
                     paddingVertical: 10,
                     alignItems: 'center',
                     flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -1621,7 +1608,7 @@ export default function OrderDetailsScreen() {
                   accessibilityRole="button"
                 >
                   <MaterialIcons name="edit" size={16} color={COLORS.primary} />
-                  <Text style={{ color: COLORS.primary, fontWeight: '800', fontSize: 13.5 }}>
+                  <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 14 }}>
                     {isRTL ? 'تعديل التقييم' : 'Edit rating'}
                   </Text>
                 </TouchableOpacity>
@@ -1641,7 +1628,7 @@ export default function OrderDetailsScreen() {
                   style={{
                     marginTop: 12,
                     minHeight: 70,
-                    borderRadius: 12,
+                    borderRadius: 14,
                     borderWidth: 1,
                     borderColor: COLORS.border,
                     backgroundColor: COLORS.background,
@@ -1658,14 +1645,14 @@ export default function OrderDetailsScreen() {
                   style={{
                     marginTop: 12,
                     backgroundColor: myRating < 1 ? COLORS.border : COLORS.primary,
-                    borderRadius: 12,
+                    borderRadius: 14,
                     paddingVertical: 12,
                     alignItems: 'center',
                     opacity: submittingRating ? 0.6 : 1,
                   }}
                   accessibilityRole="button"
                 >
-                  <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>
+                  <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>
                     {submittingRating
                       ? (isRTL ? 'جارٍ الإرسال...' : 'Submitting...')
                       : hasReviewed
@@ -1698,20 +1685,11 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   errorText: { fontSize: 16, marginTop: 16 },
 
-  header: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    height: 56,
-    borderBottomWidth: 1,
-  },
-  backButton: { padding: 8 },
-
   scrollView: { flex: 1 },
 
   heroStatus: {
     margin: 16,
-    borderRadius: 20,
+    borderRadius: 22,
     paddingVertical: 32,
     paddingHorizontal: 20,
     alignItems: 'center',
@@ -1722,7 +1700,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     shadowRadius: 12,
     elevation: 6,
   },
-  heroStatusLabel: { color: '#fff', fontSize: 24, fontWeight: 'bold', textAlign: 'center' },
+  heroStatusLabel: { color: '#fff', fontSize: 24, fontWeight: '700', textAlign: 'center' },
   heroStatusOrderId: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '600' },
   heroOrderIdRow: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -1732,31 +1710,6 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     paddingVertical: 2,
   },
   heroCopiedText: { color: '#fff', fontSize: 11, fontWeight: '700' },
-
-  headerSection: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    gap: 12,
-  },
-  orderIdRow: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  orderIdLabel: { fontSize: 14, fontWeight: '500' },
-  orderId: { fontSize: 16, fontWeight: 'bold' },
-
-  statusBadge: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-    alignSelf: isRTL ? 'flex-end' : 'flex-start',
-    gap: 8,
-  },
-  statusDot: { width: 8, height: 8, borderRadius: 4 },
-  statusText: { fontSize: 13, fontWeight: '600' },
 
   timelineCard: {
     marginHorizontal: 16,
@@ -1813,7 +1766,6 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  infoBlock: { width: '100%' },
   infoLabel: { fontSize: 13, fontWeight: '500', textAlign: isRTL ? 'right' : 'left' },
   infoValue: {
     fontSize: 14,
@@ -1831,7 +1783,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     alignItems: 'center',
   },
   priceLabel: { fontSize: 14, fontWeight: '500', textAlign: isRTL ? 'right' : 'left' },
-  priceAmount: { fontSize: 20, fontWeight: 'bold' },
+  priceAmount: { fontSize: 20, fontWeight: '700' },
   historyCard: {
     marginHorizontal: 16,
     marginBottom: 12,
@@ -1840,13 +1792,13 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     padding: 16,
   },
   historyHeader: { alignItems: 'center', gap: 8, marginBottom: 14 },
-  historyTitle: { fontSize: 15, fontWeight: '800' },
+  historyTitle: { fontSize: 15, fontWeight: '700' },
   historyRow: { alignItems: 'stretch', gap: 12 },
   historyRail: { width: 14, alignItems: 'center' },
   historyDot: { width: 12, height: 12, borderRadius: 6, marginTop: 2 },
   historyLine: { width: 2, flex: 1, marginTop: 2 },
-  historyStatus: { fontSize: 14, fontWeight: '800' },
-  historyMeta: { fontSize: 11.5, fontWeight: '600', marginTop: 3 },
+  historyStatus: { fontSize: 14, fontWeight: '700' },
+  historyMeta: { fontSize: 12, fontWeight: '600', marginTop: 3 },
   historyNote: { fontSize: 12, marginTop: 3, lineHeight: 18 },
   historyCountPill: {
     minWidth: 22,
@@ -1856,7 +1808,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  historyCountText: { fontSize: 11, fontWeight: '800' },
+  historyCountText: { fontSize: 11, fontWeight: '700' },
   historyToggle: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
     alignItems: 'center',
@@ -1866,7 +1818,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     paddingTop: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  historyToggleText: { fontSize: 13, fontWeight: '800' },
+  historyToggleText: { fontSize: 13, fontWeight: '700' },
 
   actionContainer: {
     paddingHorizontal: 16,

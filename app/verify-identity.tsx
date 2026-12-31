@@ -30,7 +30,6 @@ import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getColors, SPACING } from '../constants/theme';
 import { safeBack } from '../utils/navigation';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import {
   submitUserVerification,
   getMyVerification,
@@ -38,6 +37,7 @@ import {
   type IdDocumentType,
   type UserVerificationRow,
 } from '../services/userVerificationService';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 export default function VerifyIdentityScreen() {
   const router = useRouter();
@@ -162,21 +162,7 @@ export default function VerifyIdentityScreen() {
 
   // ── Header (reused across all states)
   const renderHeader = () => (
-    <View style={styles.header}>
-      <AnimatedBackButton
-        onPress={() => safeBack()}
-        color={COLORS.text}
-        backgroundColor={COLORS.surface ?? COLORS.background}
-        size={42}
-        iconSize={22}
-        rtl
-        accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-      />
-      <Text style={styles.headerTitle}>
-        {isRTL ? 'توثيق الحساب' : 'Account Verification'}
-      </Text>
-      <View style={{ width: 42 }} />
-    </View>
+    <ScreenHeader title={isRTL ? 'توثيق الحساب' : 'Account Verification'} onBack={() => safeBack()} />
   );
 
   if (loading) {
@@ -411,7 +397,7 @@ function UploadTile({
         borderWidth: 1.5,
         borderColor: uri ? COLORS.primary : COLORS.border,
         borderStyle: uri ? 'solid' : 'dashed',
-        borderRadius: 16,
+        borderRadius: 18,
         backgroundColor: COLORS.card,
         overflow: 'hidden',
         marginBottom: 6,
@@ -437,14 +423,6 @@ function UploadTile({
 const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  header: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-  },
-  headerTitle: { fontSize: 17, fontWeight: '800', color: C.text },
   intro: {
     color: C.textSecondary,
     fontSize: 13,
@@ -486,11 +464,11 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
   submitBtn: {
     marginTop: 24,
     paddingVertical: 14,
-    borderRadius: 16,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  submitBtnText: { fontSize: 15, fontWeight: '800' },
+  submitBtnText: { fontSize: 15, fontWeight: '700' },
   footnote: {
     color: C.textSecondary,
     fontSize: 11,
@@ -515,7 +493,7 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
   stateTitle: {
     color: C.text,
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '700',
     textAlign: 'center',
     marginBottom: 8,
   },
@@ -539,7 +517,7 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
     gap: 6,
     marginBottom: 6,
   },
-  rejectionTitle: { color: '#991B1B', fontWeight: '800', fontSize: 13 },
+  rejectionTitle: { color: '#991B1B', fontWeight: '700', fontSize: 13 },
   rejectionBody: { color: '#7F1D1D', fontSize: 12, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' },
   challengeCard: {
     backgroundColor: C.primary + '12',
@@ -559,7 +537,7 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
   challengeText: {
     color: C.text,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     textAlign: isRTL ? 'right' : 'left',
     lineHeight: 24,
   },

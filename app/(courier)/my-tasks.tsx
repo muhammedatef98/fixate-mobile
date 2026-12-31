@@ -14,6 +14,8 @@ import { COURIER_NAV_HEIGHT } from '../../components/BottomNavCourier';
 import { SkeletonOrderCard } from '../../components/SkeletonLoader';
 import { getFriendlyError } from '../../utils/errorMessages';
 import { logger } from '../../utils/logger';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 /**
  * My Tasks tab: everything the courier has accepted — active work first,
@@ -82,26 +84,20 @@ export default function CourierMyTasksScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }} edges={['top']}>
-      <View style={[styles.header, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-        <View>
-          <Text style={{ fontSize: 22, fontWeight: '800', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }}>
-            {isRTL ? 'مهماتي' : 'My Tasks'}
-          </Text>
-          <Text style={{ fontSize: 13, color: COLORS.textSecondary, marginTop: 2, textAlign: isRTL ? 'right' : 'left' }}>
-            {isRTL ? 'المهمات النشطة والمكتملة' : 'Active and completed deliveries'}
-          </Text>
-        </View>
-        <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: SPACING.md }}>
+      <ScreenHeader
+        title={isRTL ? 'مهماتي' : 'My Tasks'}
+        subtitle={isRTL ? 'المهمات النشطة والمكتملة' : 'Active and completed deliveries'}
+        right={<View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: SPACING.md }}>
           {activeMine.length > 0 && (
             <View style={[styles.countPill, { backgroundColor: COLORS.primary + '18' }]}>
-              <Text style={{ color: COLORS.primary, fontWeight: '800', fontSize: 14 }}>
+              <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 14 }}>
                 {activeMine.length}
               </Text>
             </View>
           )}
-          <NotificationBell color={COLORS.text} size={24} />
-        </View>
-      </View>
+          <NotificationBell />
+        </View>}
+      />
 
       {loading ? (
         <View style={{ paddingTop: 16, paddingHorizontal: 16 }}>
@@ -148,7 +144,7 @@ export default function CourierMyTasksScreen() {
                   {i > 0 && <View style={[styles.statDivider, { backgroundColor: COLORS.border }]} />}
                   <View style={styles.stat}>
                     <MaterialCommunityIcons name={s.icon as any} size={20} color={s.color} />
-                    <Text style={{ color: COLORS.text, fontSize: 21, fontWeight: '700', writingDirection: isRTL ? 'rtl' : 'ltr' }} numberOfLines={1} adjustsFontSizeToFit>
+                    <Text style={{ color: COLORS.text, fontSize: 22, fontWeight: '700', writingDirection: isRTL ? 'rtl' : 'ltr' }} numberOfLines={1} adjustsFontSizeToFit>
                       {formatAmount(s.value)}
                       {s.key === 'fees' && <> <Riyal bold size={15} /></>}
                     </Text>
@@ -160,30 +156,20 @@ export default function CourierMyTasksScreen() {
           )}
 
           {errorMessage && mine.length === 0 ? null : mine.length === 0 ? (
-            <View style={styles.empty}>
-              <MaterialCommunityIcons name="clipboard-text-outline" size={64} color={COLORS.textSecondary} />
-              <Text style={{ color: COLORS.textSecondary, fontSize: 15, textAlign: 'center', marginTop: 12 }}>
-                {isRTL
-                  ? 'لم تقبل أي مهمة بعد. تصفح المهمات المتاحة وابدأ التوصيل.'
-                  : "You haven't accepted any tasks yet. Browse available tasks to get started."}
-              </Text>
-              <TouchableOpacity
-                style={[styles.browseBtn, { backgroundColor: COLORS.primary }]}
-                onPress={() => router.replace('/(courier)' as any)}
-                accessibilityRole="button"
-              >
-                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>
-                  {isRTL ? 'تصفح المهمات المتاحة' : 'Browse available tasks'}
-                </Text>
-              </TouchableOpacity>
-            </View>
+            <EmptyState
+              icon="clipboard-text-outline"
+              title={isRTL ? 'لم تقبل أي مهمة بعد' : 'No tasks accepted yet'}
+              description={isRTL ? 'تصفح المهمات المتاحة وابدأ التوصيل.' : 'Browse available tasks to get started.'}
+              actionLabel={isRTL ? 'تصفح المهمات المتاحة' : 'Browse available tasks'}
+              onAction={() => router.replace('/(courier)' as any)}
+            />
           ) : (
             <>
               {activeMine.length > 0 && (
                 <Text
                   style={{
                     color: COLORS.text,
-                    fontSize: 17,
+                    fontSize: 18,
                     fontWeight: '700',
                     textAlign: isRTL ? 'right' : 'left',
                   }}
@@ -205,7 +191,7 @@ export default function CourierMyTasksScreen() {
                 <Text
                   style={{
                     color: COLORS.text,
-                    fontSize: 17,
+                    fontSize: 18,
                     fontWeight: '700',
                     marginTop: 8,
                     textAlign: isRTL ? 'right' : 'left',
@@ -226,12 +212,6 @@ export default function CourierMyTasksScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-  },
   countPill: {
     minWidth: 34,
     height: 34,
@@ -240,22 +220,15 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 10,
   },
-  empty: { alignItems: 'center', paddingVertical: 60, gap: 4 },
   statsCard: { alignItems: 'center', borderWidth: 1, borderRadius: BORDER_RADIUS.xl, paddingVertical: 16 },
   stat: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 6 },
   statDivider: { width: StyleSheet.hairlineWidth, height: 44 },
-  browseBtn: {
-    marginTop: 16,
-    paddingHorizontal: 22,
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
   errorBanner: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 12,
   },
 });

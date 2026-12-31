@@ -21,7 +21,6 @@ import { useApp } from '../contexts/AppContext';
 import { translations } from '../constants/translations';
 import { auth } from '../lib/supabase';
 import { RTLMaterialIcon } from '../components/RTLIcon';
-import { getFriendlyError } from '../utils/errorMessages';
 import { signInWithGoogle, isGoogleSignInAvailable } from '../services/googleAuthService';
 import { signInWithApple, isAppleSignInAvailable } from '../services/appleAuthService';
 
@@ -401,7 +400,7 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
   },
   appName: {
     fontSize: 28,
-    fontWeight: 'bold',
+    fontWeight: '700',
     color: COLORS.primary,
     marginBottom: SPACING.xs,
   },
@@ -463,7 +462,7 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
   actionButtonText: {
     color: '#FFF',
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   dividerRow: {
     flexDirection: 'row',
@@ -520,7 +519,7 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
   },
   googleIconText: {
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
     color: '#4285F4',
     lineHeight: 16,
   },

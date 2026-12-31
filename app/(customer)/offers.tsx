@@ -6,7 +6,6 @@ import {
   FlatList,
   SafeAreaView,
   StatusBar,
-  TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
   Image,
@@ -15,10 +14,11 @@ import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../../contexts/AppContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../../constants/theme';
-import { AnimatedBackButton } from '../../components/AnimatedBackButton';
 import { formatAppDateOnly } from '../../lib/formatDate';
 import { logger } from '../../utils/logger';
 import { listActiveOffers, type Offer } from '../../services/offersService';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 export default function OffersScreen() {
   const router = useRouter();
@@ -86,18 +86,7 @@ export default function OffersScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <AnimatedBackButton
-          onPress={() => router.back()}
-          color={COLORS.text}
-          backgroundColor={COLORS.surface ?? COLORS.background}
-          size={42}
-          iconSize={22}
-          rtl
-        />
-        <Text style={styles.headerTitle}>{isRTL ? 'عروض وخصومات' : 'Offers & Discounts'}</Text>
-        <View style={{ width: 42 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'عروض وخصومات' : 'Offers & Discounts'} onBack={() => router.back()} />
 
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={COLORS.primary} /></View>
@@ -109,14 +98,11 @@ export default function OffersScreen() {
           contentContainerStyle={{ padding: SPACING.md, paddingBottom: 32 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
           ListEmptyComponent={
-            <View style={styles.emptyWrap}>
-              <View style={[styles.emptyIcon, { backgroundColor: COLORS.primary + '18' }]}>
-                <MaterialCommunityIcons name="tag-heart-outline" size={40} color={COLORS.primary} />
-              </View>
-              <Text style={styles.emptyText}>
-                {isRTL ? 'لا توجد عروض حالياً، تابعنا قريباً! 🎉' : 'No offers right now — check back soon! 🎉'}
-              </Text>
-            </View>
+            <EmptyState
+              icon="tag-heart-outline"
+              title={isRTL ? 'لا توجد عروض حالياً' : 'No offers right now'}
+              description={isRTL ? 'تابعنا، العروض الجديدة تظهر هنا أولاً' : 'Check back soon, new offers show up here first'}
+            />
           }
         />
       )}
@@ -128,14 +114,6 @@ const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.md,
-      paddingVertical: 12,
-    },
-    headerTitle: { fontSize: 18, fontWeight: '800', color: C.text },
     card: {
       backgroundColor: C.card,
       borderRadius: BORDER_RADIUS.lg,
@@ -157,9 +135,9 @@ const makeStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 6,
       borderRadius: 999,
     },
-    discountText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+    discountText: { color: '#fff', fontWeight: '700', fontSize: 13 },
     cardBanner: { width: '100%', height: 150, borderRadius: BORDER_RADIUS.md, marginBottom: 12, backgroundColor: C.border + '40' },
-    cardTitle: { color: C.text, fontWeight: '800', fontSize: 16, textAlign: isRTL ? 'right' : 'left' },
+    cardTitle: { color: C.text, fontWeight: '700', fontSize: 16, textAlign: isRTL ? 'right' : 'left' },
     cardDesc: { color: C.textSecondary, fontSize: 13, lineHeight: 20, marginTop: 6, textAlign: isRTL ? 'right' : 'left' },
     validityRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -168,7 +146,4 @@ const makeStyles = (C: any, isRTL: boolean) =>
       marginTop: 12,
     },
     validityText: { color: C.textSecondary, fontSize: 12, fontWeight: '600' },
-    emptyWrap: { alignItems: 'center', paddingVertical: 80, paddingHorizontal: 32, gap: 16 },
-    emptyIcon: { width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center' },
-    emptyText: { color: C.textSecondary, fontSize: 15, textAlign: 'center', lineHeight: 22 },
   });

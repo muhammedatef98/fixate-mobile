@@ -9,12 +9,11 @@ import {
   FlatList,
   Platform,
   ActivityIndicator,
-  I18nManager,
 } from 'react-native';
 import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { MaterialIcons, Ionicons } from '@expo/vector-icons';
-import { getColors, SPACING, SHADOWS } from '../constants/theme';
+import { Ionicons } from '@expo/vector-icons';
+import { getColors, SPACING } from '../constants/theme';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import * as messagingService from '../services/messagingService';
@@ -223,40 +222,6 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-  },
-  header: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    padding: SPACING.m,
-    borderBottomWidth: 1,
-  },
-  backButton: {
-    padding: SPACING.s,
-  },
-  headerInfo: {
-    marginLeft: isRTL ? 0 : SPACING.m,
-    marginRight: isRTL ? SPACING.m : 0,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
-  },
-  onlineStatus: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    marginTop: 2,
-  },
-  onlineDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#10B981',
-    marginRight: isRTL ? 0 : 4,
-    marginLeft: isRTL ? 4 : 0,
-  },
-  onlineText: {
-    fontSize: 12,
-    color: '#10B981',
   },
   messagesList: {
     padding: SPACING.m,

@@ -41,12 +41,13 @@ import { logger } from '../../../utils/logger';
 import { fmtSAR } from '../../../utils/orderMoney';
 import { Riyal, formatAmount } from '../../../components/Riyal';
 import { formatAppDate } from '../../../lib/formatDate';
-import CourierHero from '../../../components/courier/CourierHero';
+import HeroCard from '../../../components/ui/HeroCard';
 import RouteTimeline from '../../../components/courier/RouteTimeline';
 import TaskSteps from '../../../components/courier/TaskSteps';
 import GearLoader from '../../../components/GearLoader';
 import ErrorState from '../../../components/ErrorState';
 import { confirmDeliveryStep } from '../../../utils/confirmStatusChange';
+import ScreenHeader from '../../../components/ui/ScreenHeader';
 
 interface Stop {
   kind: 'pickup' | 'dropoff';
@@ -273,21 +274,12 @@ export default function CourierTaskDetailScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }}>
-      <View style={[styles.header, { flexDirection: isRTL ? 'row-reverse' : 'row', borderBottomColor: COLORS.border }]}>
-        <TouchableOpacity
-          onPress={goBack}
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        >
-          <RTLIonicon name="chevron-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={{ fontSize: 17, fontWeight: '800', color: COLORS.text }}>
-          {isPickupLeg
+      <ScreenHeader
+        title={isPickupLeg
             ? isRTL ? 'مهمة استلام' : 'Pickup task'
             : isRTL ? 'مهمة إعادة' : 'Return task'}
-        </Text>
-        <View style={{ width: 24 }} />
-      </View>
+        onBack={goBack}
+      />
 
       <ScrollView
         contentContainerStyle={{ padding: SPACING.lg, gap: SPACING.md, paddingBottom: 40 }}
@@ -296,11 +288,11 @@ export default function CourierTaskDetailScreen() {
         }
       >
         {/* Progress */}
-        <CourierHero watermark={isPickupLeg ? 'package-up' : 'package-down'} muted={task.status === 'cancelled'}>
+        <HeroCard watermark={isPickupLeg ? 'package-up' : 'package-down'} muted={task.status === 'cancelled'}>
           <Text style={{ color: '#ffffffe6', fontSize: 12, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' }}>
             {isRTL ? 'الحالة الحالية' : 'Current status'}
           </Text>
-          <Text style={{ color: '#fff', fontSize: 20, fontWeight: '800', marginTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
+          <Text style={{ color: '#fff', fontSize: 20, fontWeight: '700', marginTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
             {deliveryLegLabel(task.task_type, task.status)[isRTL ? 'ar' : 'en']}
           </Text>
           {!!task.completed_at && (
@@ -351,7 +343,7 @@ export default function CourierTaskDetailScreen() {
                     <Text
                       style={{
                         color: '#fff',
-                        fontSize: 12.5,
+                        fontSize: 13,
                         fontWeight: '700',
                         textAlign: isRTL ? 'right' : 'left',
                       }}
@@ -364,7 +356,7 @@ export default function CourierTaskDetailScreen() {
               </View>
             );
           })()}
-        </CourierHero>
+        </HeroCard>
 
         {!isDone && cashDue > 0 && (
           <View style={[styles.moneyCard, { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.warningSoft }]}>
@@ -398,12 +390,12 @@ export default function CourierTaskDetailScreen() {
                 size={20}
                 color={COLORS.primary}
               />
-              <Text style={{ flex: 1, color: COLORS.text, fontWeight: '800', fontSize: 15, textAlign: isRTL ? 'right' : 'left' }}>
+              <Text style={{ flex: 1, color: COLORS.text, fontWeight: '700', fontSize: 15, textAlign: isRTL ? 'right' : 'left' }}>
                 {currentStop.label}
               </Text>
               {task.status !== 'delivered' && (
                 <View style={{ backgroundColor: COLORS.primary + '18', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 999 }}>
-                  <Text style={{ color: COLORS.primary, fontSize: 11, fontWeight: '800' }}>
+                  <Text style={{ color: COLORS.primary, fontSize: 11, fontWeight: '700' }}>
                     {isRTL ? 'وجهتك الآن' : 'Your stop now'}
                   </Text>
                 </View>
@@ -508,7 +500,7 @@ export default function CourierTaskDetailScreen() {
                   size={16}
                   color={COLORS.primary}
                 />
-                <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 13 }}>
+                <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 13 }}>
                   {currentStop === technicianStop
                     ? isRTL ? 'موقع الفني (مباشر عند توفره)' : 'Technician location (live when available)'
                     : isRTL ? 'موقع العميل' : 'Customer location'}
@@ -532,7 +524,7 @@ export default function CourierTaskDetailScreen() {
                   />
                 </View>
               ) : (
-                <Text style={{ color: COLORS.textSecondary, fontSize: 12.5, textAlign: isRTL ? 'right' : 'left' }}>
+                <Text style={{ color: COLORS.textSecondary, fontSize: 13, textAlign: isRTL ? 'right' : 'left' }}>
                   {isRTL
                     ? 'لا يتوفر موقع دقيق — استخدم الاتصال أو المحادثة للتنسيق.'
                     : 'No precise location available — coordinate by phone or chat.'}
@@ -558,7 +550,7 @@ export default function CourierTaskDetailScreen() {
               </Text>
             </View>
             {!!(otherStop.address || otherStop.name) && (
-              <Text style={{ color: COLORS.textSecondary, fontSize: 12.5, marginTop: 6, textAlign: isRTL ? 'right' : 'left' }} numberOfLines={2}>
+              <Text style={{ color: COLORS.textSecondary, fontSize: 13, marginTop: 6, textAlign: isRTL ? 'right' : 'left' }} numberOfLines={2}>
                 {[otherStop.name, otherStop.address].filter(Boolean).join(' — ')}
               </Text>
             )}
@@ -577,7 +569,7 @@ export default function CourierTaskDetailScreen() {
                 accessibilityRole="button"
               >
                 <MaterialCommunityIcons name="chat-outline" size={14} color={COLORS.primary} />
-                <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 12.5 }}>
+                <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 13 }}>
                   {otherStop === technicianStop
                     ? isRTL ? 'مراسلة الفني' : 'Chat with technician'
                     : isRTL ? 'مراسلة العميل' : 'Chat with customer'}
@@ -596,7 +588,7 @@ export default function CourierTaskDetailScreen() {
 
         {!!task.notes && (
           <View style={[styles.card, { backgroundColor: COLORS.card, borderColor: COLORS.border }, SHADOWS.small]}>
-            <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 14, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 14, textAlign: isRTL ? 'right' : 'left' }}>
               {isRTL ? 'ملاحظات' : 'Notes'}
             </Text>
             <Text style={{ color: COLORS.textSecondary, fontSize: 13, marginTop: 6, lineHeight: 20, textAlign: isRTL ? 'right' : 'left' }}>
@@ -632,7 +624,7 @@ export default function CourierTaskDetailScreen() {
               <ActivityIndicator color="#fff" />
             ) : (
               <>
-                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 16 }}>
+                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 16 }}>
                   {isRTL ? action.ar : action.en}
                 </Text>
                 <MaterialCommunityIcons name={isRTL ? 'arrow-left' : 'arrow-right'} size={20} color="#fff" />
@@ -647,13 +639,6 @@ export default function CourierTaskDetailScreen() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  header: {
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-    borderBottomWidth: 1,
-  },
   card: {
     borderRadius: BORDER_RADIUS.xl,
     borderWidth: 1,

@@ -98,7 +98,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(239,68,68,0.9)',
     paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 12,
+    borderRadius: 14,
   },
   liveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#fff' },
   liveText: { color: '#fff', fontSize: 11, fontWeight: '700' },

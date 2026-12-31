@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
   SafeAreaView,
   StatusBar,
   Switch,
@@ -15,10 +14,10 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../../constants/theme';
-import { RTLIonicon } from '../../components/RTLIcon';
 import { SERVICE_CATALOG } from '../../constants/serviceCatalog';
 import * as availabilityService from '../../services/serviceAvailabilityService';
 import type { AvailabilityMap } from '../../services/serviceAvailabilityService';
+import ScreenHeader from '../../components/ui/ScreenHeader';
 
 export default function ServiceAvailabilityScreen() {
   const router = useRouter();
@@ -59,13 +58,10 @@ export default function ServiceAvailabilityScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => router.back()} style={styles.backBtn} accessibilityRole="button">
-          <RTLIonicon name="chevron-back" size={24} color={C.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{isRTL ? 'الخدمات المتاحة' : 'Service Availability'}</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'الخدمات المتاحة' : 'Service Availability'}
+        onBack={() => router.back()}
+      />
 
       {loading ? (
         <View style={styles.center}>
@@ -128,16 +124,6 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      backgroundColor: C.background,
-    },
-    backBtn: { padding: 8 },
-    headerTitle: { fontSize: 22, fontWeight: '800', color: C.text },
     intro: { color: C.textSecondary, fontSize: 13, lineHeight: 20, marginBottom: 16, textAlign: isRTL ? 'right' : 'left' },
     summaryPill: {
       flexDirection: isRTL ? 'row-reverse' : 'row',

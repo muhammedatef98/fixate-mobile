@@ -10,7 +10,7 @@ import {
   RefreshControl,
   } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import ErrorState from '../components/ErrorState';
 import { getFriendlyError } from '../utils/errorMessages';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
@@ -34,6 +34,7 @@ import {
 } from '../utils/warranty';
 import { certificateNumber } from '../services/warrantyPdf';
 import WarrantyViewerModal from '../components/WarrantyViewerModal';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 interface WarrantyRow extends WarrantyOrderLike {
   order_number?: string | null;
@@ -122,18 +123,10 @@ export default function WarrantyScreen() {
         backgroundColor={COLORS.background}
       />
 
-      <View style={styles.header}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(customer)'))}
-          style={styles.backButton}
-        >
-          <RTLIonicon name="arrow-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{isRTL ? 'ضمان الإصلاح' : 'Repair warranty'}</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'ضمان الإصلاح' : 'Repair warranty'}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)'))}
+      />
 
       {loading ? (
         <View style={styles.loader}>
@@ -358,16 +351,6 @@ function ExpiredWarrantyRow({
 const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      backgroundColor: C.background,
-    },
-    backButton: { padding: 8 },
-    headerTitle: { fontSize: 22, fontWeight: '800', color: C.text },
     loader: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
     introCard: {
@@ -396,8 +379,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
 
     sectionHeader: {
       fontSize: 12,
-      fontWeight: '800',
-      letterSpacing: 0.4,
+      fontWeight: '700',
       textTransform: 'uppercase',
       color: C.textSecondary,
       textAlign: isRTL ? 'right' : 'left',
@@ -425,7 +407,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       gap: 8,
     },
-    certBannerTitle: { color: '#fff', fontWeight: '800', fontSize: 14 },
+    certBannerTitle: { color: '#fff', fontWeight: '700', fontSize: 14 },
     activePill: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -436,17 +418,17 @@ const makeStyles = (C: any, isRTL: boolean) =>
       borderRadius: 999,
     },
     activeDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#fff' },
-    activePillText: { color: '#fff', fontWeight: '800', fontSize: 11 },
+    activePillText: { color: '#fff', fontWeight: '700', fontSize: 11 },
 
     certBody: { padding: 16, gap: 4 },
     certDevice: {
       fontSize: 18,
-      fontWeight: '800',
+      fontWeight: '700',
       color: C.text,
       textAlign: isRTL ? 'right' : 'left',
     },
     certRef: {
-      fontSize: 12.5,
+      fontSize: 13,
       color: C.textSecondary,
       textAlign: isRTL ? 'right' : 'left',
       marginBottom: 8,
@@ -470,7 +452,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
     },
     dateValue: {
       fontSize: 14,
-      fontWeight: '800',
+      fontWeight: '700',
       color: C.text,
       textAlign: isRTL ? 'right' : 'left',
     },
@@ -501,7 +483,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       borderRadius: BORDER_RADIUS.md,
       backgroundColor: C.primary,
     },
-    certActionText: { color: '#fff', fontWeight: '800', fontSize: 13.5 },
+    certActionText: { color: '#fff', fontWeight: '700', fontSize: 14 },
 
     // Expired
     expiredPdfBtn: {
@@ -536,7 +518,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       textAlign: isRTL ? 'right' : 'left',
     },
     expiredMeta: {
-      fontSize: 11.5,
+      fontSize: 12,
       color: C.textSecondary,
       textAlign: isRTL ? 'right' : 'left',
       marginTop: 2,

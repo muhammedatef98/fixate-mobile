@@ -11,7 +11,7 @@ const STEPS: { status: DeliveryTaskStatus; ar: string; en: string }[] = [
   { status: 'completed', ar: 'الاكتمال', en: 'Completed' },
 ];
 
-/** Labelled delivery progress, drawn in white for use inside CourierHero. */
+/** Labelled delivery progress, drawn in white for use inside HeroCard. */
 export default function TaskSteps({ status }: { status: DeliveryTaskStatus }) {
   const { language } = useApp();
   const isRTL = language === 'ar';
@@ -55,5 +55,5 @@ const styles = StyleSheet.create({
   dot: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   dotReached: { backgroundColor: '#fff' },
   dotPending: { borderWidth: 2, borderColor: '#ffffff66' },
-  label: { color: '#fff', fontSize: 11.5, fontWeight: '600' },
+  label: { color: '#fff', fontSize: 12, fontWeight: '600' },
 });

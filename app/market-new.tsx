@@ -13,13 +13,12 @@ import {
   Platform,
  Image } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import {
   createListing,
   MARKET_DEVICE_TYPES,
@@ -31,6 +30,7 @@ import { uploadMarketMedia } from '../services/storageService';
 import SaudiCityPicker from '../components/SaudiCityPicker';
 import ImagePickerSheet from '../components/ImagePickerSheet';
 import SelectField from '../components/SelectField';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 const CONDITIONS: { id: string; ar: string; en: string }[] = [
   { id: 'new', ar: 'جديد', en: 'New' },
@@ -188,13 +188,7 @@ export default function MarketNewScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => router.back()}>
-          <RTLIonicon name="chevron-back" size={26} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.title}>{isRTL ? 'إعلان جديد' : 'New listing'}</Text>
-        <View style={{ width: 26 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'إعلان جديد' : 'New listing'} onBack={() => router.back()} />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -414,15 +408,6 @@ function Field({ label, children, COLORS, isRTL }: any) {
 
 const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
-  header: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: SPACING.lg,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: C.border,
-  },
-  title: { fontSize: 17, fontWeight: '700', color: C.text },
   input: {
     borderWidth: 1,
     borderColor: C.border,

@@ -311,7 +311,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       justifyContent: 'space-between',
       gap: 8,
     },
-    device: { flex: 1, fontSize: 15, fontWeight: '800', color: C.text, textAlign: isRTL ? 'right' : 'left' },
+    device: { flex: 1, fontSize: 15, fontWeight: '700', color: C.text, textAlign: isRTL ? 'right' : 'left' },
     metaRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -320,7 +320,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
     },
     meta: { fontSize: 12, color: C.textSecondary },
     dot: { fontSize: 12, color: C.textLight },
-    remaining: { fontSize: 11.5, fontWeight: '700', color: C.primary, textAlign: isRTL ? 'right' : 'left' },
+    remaining: { fontSize: 12, fontWeight: '700', color: C.primary, textAlign: isRTL ? 'right' : 'left' },
     viewBtn: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -333,5 +333,5 @@ const makeStyles = (C: any, isRTL: boolean) =>
       borderWidth: 1.5,
       borderColor: C.primary,
     },
-    viewBtnText: { fontSize: 12, fontWeight: '800', color: C.primary },
+    viewBtnText: { fontSize: 12, fontWeight: '700', color: C.primary },
   });

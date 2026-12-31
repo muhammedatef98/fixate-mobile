@@ -17,9 +17,9 @@ import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useLoyalty } from '../contexts/LoyaltyContext';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { LOYALTY_CONFIG } from '../constants/loyalty';
 import * as loyaltyService from '../services/loyaltyService';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 export default function LoyaltyScreen() {
   const router = useRouter();
@@ -112,13 +112,7 @@ export default function LoyaltyScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => router.back()} style={styles.backBtn} accessibilityRole="button">
-          <RTLIonicon name="chevron-back" size={24} color={C.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{isRTL ? 'نقاط الولاء' : 'Loyalty Points'}</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'نقاط الولاء' : 'Loyalty Points'} onBack={() => router.back()} />
 
       <ScrollView
         contentContainerStyle={{ padding: SPACING.lg, paddingBottom: 60 }}
@@ -207,16 +201,6 @@ export default function LoyaltyScreen() {
 const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      backgroundColor: C.background,
-    },
-    backBtn: { padding: 8 },
-    headerTitle: { fontSize: 22, fontWeight: '800', color: C.text },
     balanceCard: {
       borderRadius: 24,
       padding: 24,
@@ -224,7 +208,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       marginBottom: 16,
       ...SHADOWS.medium,
     },
-    balanceValue: { color: '#fff', fontSize: 44, fontWeight: '800', marginTop: 6 },
+    balanceValue: { color: '#fff', fontSize: 44, fontWeight: '700', marginTop: 6 },
     balanceLabel: { color: '#ffffffdd', fontSize: 14, marginTop: 2 },
     balanceSub: { color: '#ffffffbb', fontSize: 12, marginTop: 10 },
     noteBox: {
@@ -239,9 +223,8 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
     noteText: { flex: 1, color: C.textSecondary, fontSize: 12, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' },
     sectionLabel: {
       fontSize: 13,
-      fontWeight: '800',
+      fontWeight: '700',
       color: C.textSecondary,
-      letterSpacing: 1.2,
       marginBottom: 10,
       marginTop: 4,
       textAlign: isRTL ? 'right' : 'left',
@@ -277,7 +260,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
     },
     tierTitle: { color: C.text, fontSize: 14, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     tierDesc: { color: C.textSecondary, fontSize: 11, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
-    tierPoints: { color: C.primary, fontSize: 13, fontWeight: '800', marginTop: 6, textAlign: isRTL ? 'right' : 'left' },
+    tierPoints: { color: C.primary, fontSize: 13, fontWeight: '700', marginTop: 6, textAlign: isRTL ? 'right' : 'left' },
     redeemBtn: {
       backgroundColor: C.primary,
       paddingHorizontal: 18,

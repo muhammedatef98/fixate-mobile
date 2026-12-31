@@ -15,7 +15,6 @@ import { useRouter } from 'expo-router';
 import { supabase } from '../services/supabaseClient';
 import { getColors, SPACING } from '../constants/theme';
 import { useApp } from '../contexts/AppContext';
-import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
 import { EmptyState } from '../components/ui/EmptyState';
 import { AdminActivityRow, AdminEmptyState } from '../components/admin/AdminUI';
@@ -23,6 +22,7 @@ import { useIsAdmin } from '../hooks/useAdminGuard';
 import { logger } from '../utils/logger';
 import GearLoader from '../components/GearLoader';
 import { ORDER_STATUS_LABELS_AR, ORDER_STATUS_LABELS_EN } from '../types/order';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 type ActivityKind = 'order' | 'listing' | 'user';
 type Filter = 'all' | ActivityKind;
@@ -224,18 +224,7 @@ export default function AdminActivityScreen() {
   if (!adminChecking && !isAdmin) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-            onPress={() => safeBack('/admin')}
-            style={styles.backButton}
-          >
-            <RTLIonicon name="arrow-back" size={24} color={COLORS.text} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>{isRTL ? 'سجل النشاط' : 'Activity log'}</Text>
-          <View style={{ width: 40 }} />
-        </View>
+        <ScreenHeader title={isRTL ? 'سجل النشاط' : 'Activity log'} onBack={() => safeBack('/admin')} />
         <AdminEmptyState
           variant="error"
           icon="shield-alert-outline"
@@ -250,18 +239,7 @@ export default function AdminActivityScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={COLORS.background} />
 
-      <View style={styles.header}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-          onPress={() => safeBack('/admin')}
-          style={styles.backButton}
-        >
-          <RTLIonicon name="arrow-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{isRTL ? 'سجل النشاط' : 'Activity log'}</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'سجل النشاط' : 'Activity log'} onBack={() => safeBack('/admin')} />
 
       {/* Filter chips */}
       <ScrollView
@@ -346,16 +324,6 @@ export default function AdminActivityScreen() {
 const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      backgroundColor: C.background,
-    },
-    backButton: { padding: 8 },
-    headerTitle: { fontSize: 22, fontWeight: '800', color: C.text },
     loader: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     filterRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',

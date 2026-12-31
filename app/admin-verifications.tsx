@@ -19,13 +19,11 @@ import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { supabase } from '../services/supabaseClient';
 import { getFriendlyError } from '../utils/errorMessages';
 import { logger } from '../utils/logger';
 import { success, warning } from '../utils/haptics';
 import { safeBack } from '../utils/navigation';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import {
   setTechnicianStatus,
   setTechnicianNotes,
@@ -34,6 +32,7 @@ import {
 import { notifyUsers } from '../services/notifyService';
 import { buildVerificationUpdate } from '../utils/technicianVerification';
 import GearLoader from '../components/GearLoader';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 interface Technician {
   id: string;
@@ -267,18 +266,7 @@ export default function AdminTechniciansScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-        <View style={styles.header}>
-          <AnimatedBackButton
-            onPress={() => safeBack()}
-            color={COLORS.text}
-            backgroundColor={COLORS.surface ?? COLORS.background}
-            size={42}
-            iconSize={22}
-            rtl
-          />
-          <Text style={styles.title}>{isRTL ? 'الإدارة' : 'Admin'}</Text>
-          <View style={{ width: 26 }} />
-        </View>
+        <ScreenHeader title={isRTL ? 'الإدارة' : 'Admin'} onBack={() => safeBack()} />
         <View style={styles.unauthorized}>
           <MaterialCommunityIcons name="shield-alert-outline" size={64} color={COLORS.error} />
           <Text style={[styles.unauthText, { color: COLORS.text }]}>
@@ -292,18 +280,10 @@ export default function AdminTechniciansScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <AnimatedBackButton
-          onPress={() => safeBack('/admin')}
-          color={COLORS.text}
-          backgroundColor={COLORS.surface ?? COLORS.background}
-          size={42}
-          iconSize={22}
-          rtl
-        />
-        <Text style={styles.title}>{isRTL ? 'إدارة الفنيين' : 'Technician Management'}</Text>
-        <View style={{ width: 26 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'إدارة الفنيين' : 'Technician Management'}
+        onBack={() => safeBack('/admin')}
+      />
 
       {/* Filter chips */}
       <View style={styles.filterRow}>
@@ -587,15 +567,6 @@ function Field({ label, value, C }: { label: string; value: string; C: any }) {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.m,
-      paddingVertical: SPACING.m,
-      backgroundColor: C.background,
-    },
-    title: { fontSize: 20, fontWeight: '800', color: C.text },
     filterRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       gap: 8,
@@ -623,7 +594,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    filterBadgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
+    filterBadgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
     card: {
       borderRadius: BORDER_RADIUS.md,
       borderWidth: 1,
@@ -640,9 +611,9 @@ const createStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       gap: 10,
     },
-    name: { fontSize: 16, fontWeight: '800' },
+    name: { fontSize: 16, fontWeight: '700' },
     statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-    statusPillText: { fontSize: 11, fontWeight: '800' },
+    statusPillText: { fontSize: 11, fontWeight: '700' },
     row: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 12 },
     mobileRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -658,7 +629,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingTop: 12,
       borderTopWidth: StyleSheet.hairlineWidth,
     },
-    blockLabel: { fontWeight: '800', fontSize: 13, textAlign: isRTL ? 'right' : 'left' },
+    blockLabel: { fontWeight: '700', fontSize: 13, textAlign: isRTL ? 'right' : 'left' },
     blockHint: {
       color: C.textSecondary,
       fontSize: 11,
@@ -673,7 +644,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderRadius: 999,
       borderWidth: 1.5,
     },
-    lcChipText: { fontWeight: '800', fontSize: 12 },
+    lcChipText: { fontWeight: '700', fontSize: 12 },
     notesInput: {
       borderWidth: 1,
       borderRadius: BORDER_RADIUS.sm,
@@ -718,9 +689,9 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderRadius: BORDER_RADIUS.lg,
       padding: SPACING.lg,
     },
-    modalTitle: { fontSize: 17, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' },
+    modalTitle: { fontSize: 18, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     modalHint: {
-      fontSize: 12.5,
+      fontSize: 13,
       lineHeight: 19,
       marginTop: 6,
       marginBottom: 12,
@@ -728,5 +699,5 @@ const createStyles = (C: any, isRTL: boolean) =>
     },
     empty: { alignItems: 'center', paddingVertical: 60 },
     unauthorized: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.xl },
-    unauthText: { fontSize: 18, fontWeight: 'bold', marginTop: 12 },
+    unauthText: { fontSize: 18, fontWeight: '700', marginTop: 12 },
   });

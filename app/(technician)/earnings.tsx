@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { completionDate } from '../../utils/completionDate';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions, RefreshControl } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, Dimensions, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../../constants/theme';
@@ -13,12 +13,13 @@ import { describeWallet } from '../../utils/walletDisplay';
 import { useAuth } from '../../contexts/AuthContext';
 import { formatAppDate } from '../../lib/formatDate';
 import { Riyal } from '../../components/Riyal';
-import { RTLMaterialIcon } from '../../components/RTLIcon';
 import ErrorState from '../../components/ErrorState';
 import { SkeletonOrderCard } from '../../components/SkeletonLoader';
 import { getPlatformSettings } from '../../services/platformSettingsService';
 import { getFriendlyError } from '../../utils/errorMessages';
 import { jobNetEarning } from '../../utils/technicianEarnings';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import SegmentedTabs from '../../components/ui/SegmentedTabs';
 
 const { width } = Dimensions.get('window');
 
@@ -133,15 +134,7 @@ export default function EarningsScreen() {
   );
 
   const header = (
-    <View style={styles.header}>
-      <TouchableOpacity onPress={() => router.back()} accessibilityRole="button" accessibilityLabel={isRTL ? 'رجوع' : 'Back'} hitSlop={12}>
-        <RTLMaterialIcon name="arrow-back" size={24} color={COLORS.text} />
-      </TouchableOpacity>
-      <Text style={[styles.headerTitle, { color: COLORS.text }]}>
-        {language === 'ar' ? 'الأرباح' : 'Earnings'}
-      </Text>
-      <View style={{ width: 24 }} />
-    </View>
+    <ScreenHeader title={language === 'ar' ? 'الأرباح' : 'Earnings'} onBack={() => router.back()} />
   );
 
   if (loading || (errorMessage && completed.length === 0)) {
@@ -220,30 +213,12 @@ export default function EarningsScreen() {
         </View>
 
         {/* Period Tabs */}
-        <View style={styles.tabs}>
-          {PERIOD_TABS.map((tab) => (
-            <TouchableOpacity
-              key={tab.id}
-              style={[
-                styles.tab,
-                selectedPeriod === tab.id && [
-                  styles.tabActive,
-                  { backgroundColor: COLORS.primary }
-                ]
-              ]}
-              onPress={() => setSelectedPeriod(tab.id)}
-            >
-              <Text
-                style={[
-                  styles.tabText,
-                  { color: selectedPeriod === tab.id ? '#FFFFFF' : COLORS.textSecondary }
-                ]}
-              >
-                {language === 'ar' ? tab.labelAr : tab.labelEn}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+        <SegmentedTabs
+          value={selectedPeriod}
+          onChange={setSelectedPeriod}
+          style={styles.tabs}
+          tabs={PERIOD_TABS.map((tab) => ({ key: tab.id, label: isRTL ? tab.labelAr : tab.labelEn }))}
+        />
 
         {/* Stats Grid */}
         <View style={styles.statsGrid}>
@@ -300,23 +275,12 @@ const makeLocalStyles = (isRTL: boolean) => StyleSheet.create({
     gap: 12,
   },
   walletLabel: { fontSize: 13, fontWeight: '600' },
-  walletAmount: { fontSize: 28, fontWeight: '800', marginTop: 4 },
+  walletAmount: { fontSize: 28, fontWeight: '700', marginTop: 4 },
 });
 
 const makeStyles = (isRTL: boolean) => StyleSheet.create({
   container: {
     flex: 1,
-  },
-  header: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-  },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: 'bold',
   },
   totalCard: {
     marginHorizontal: SPACING.lg,
@@ -334,12 +298,12 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   totalAmount: {
     color: '#FFFFFF',
     fontSize: 36,
-    fontWeight: 'bold',
+    fontWeight: '700',
     marginTop: SPACING.xs,
   },
   totalHint: {
     color: '#FFFFFF',
-    fontSize: 12.5,
+    fontSize: 13,
     marginTop: SPACING.xs,
     opacity: 0.9,
   },
@@ -354,7 +318,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   totalStatValue: {
     color: '#FFFFFF',
     fontSize: 24,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   totalStatLabel: {
     color: '#FFFFFF',
@@ -373,18 +337,6 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     gap: SPACING.sm,
     marginBottom: SPACING.xl,
   },
-  tab: {
-    flex: 1,
-    paddingVertical: SPACING.md,
-    paddingHorizontal: SPACING.sm,
-    borderRadius: BORDER_RADIUS.md,
-    alignItems: 'center',
-  },
-  tabActive: {},
-  tabText: {
-    fontSize: 13,
-    fontWeight: '600',
-  },
   statsGrid: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
     paddingHorizontal: SPACING.lg,
@@ -400,7 +352,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   statValue: {
     fontSize: 24,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   statLabel: {
     fontSize: 12,
@@ -413,7 +365,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   sectionTitle: {
     textAlign: isRTL ? 'right' : 'left',
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: '700',
     marginBottom: SPACING.md,
   },
   earningCard: {
@@ -446,7 +398,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   earningAmountText: {
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   emptyState: {
     padding: SPACING.xl * 2,

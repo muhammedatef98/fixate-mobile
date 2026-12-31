@@ -14,7 +14,6 @@ import { useRouter, useLocalSearchParams } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import Avatar from '../components/Avatar';
 import VerifiedBadge from '../components/VerifiedBadge';
 import { safeBack } from '../utils/navigation';
@@ -26,6 +25,8 @@ import {
   type MarketListing,
   type UserCard,
 } from '../services/marketService';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import { EmptyState } from '../components/ui/EmptyState';
 
 /** Compact relative-time label (mirrors the marketplace grid). */
 const timeAgo = (iso: string | undefined, isRTL: boolean): string => {
@@ -192,18 +193,7 @@ export default function MarketSellerScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.topBar}>
-        <TouchableOpacity
-          onPress={() => safeBack('/market')}
-          hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        >
-          <RTLIonicon name="chevron-back" size={26} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.topBarTitle} numberOfLines={1}>{isRTL ? 'ملف البائع' : 'Seller profile'}</Text>
-        <View style={{ width: 26 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'ملف البائع' : 'Seller profile'} onBack={() => safeBack('/market')} />
 
       {loading ? (
         <View style={styles.centerFill}>
@@ -231,15 +221,15 @@ export default function MarketSellerScreen() {
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />
           }
           ListEmptyComponent={
-            <View style={styles.emptyWrap}>
-              <MaterialCommunityIcons name="store-outline" size={46} color={COLORS.textSecondary} />
-              <Text style={styles.stateTitle}>{isRTL ? 'لا توجد إعلانات أخرى' : 'No other listings'}</Text>
-              <Text style={styles.stateBody}>
-                {isRTL
+            <EmptyState
+              icon="store-outline"
+              title={isRTL ? 'لا توجد إعلانات أخرى' : 'No other listings'}
+              description={
+                isRTL
                   ? 'هذا البائع ليس لديه إعلانات منشورة حالياً.'
-                  : 'This seller has no published listings right now.'}
-              </Text>
-            </View>
+                  : 'This seller has no published listings right now.'
+              }
+            />
           }
         />
       )}
@@ -250,14 +240,6 @@ export default function MarketSellerScreen() {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    topBar: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.lg,
-      paddingVertical: SPACING.m,
-    },
-    topBarTitle: { flex: 1, textAlign: 'center', fontSize: 17, fontWeight: '800', color: C.text },
     centerFill: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.lg, gap: 12 },
     listContent: { paddingHorizontal: SPACING.lg, paddingBottom: 32 },
     columnWrapper: { gap: 12, marginBottom: 12 },
@@ -273,8 +255,8 @@ const createStyles = (C: any, isRTL: boolean) =>
       gap: 6,
       marginTop: 8,
     },
-    sellerHeroName: { fontSize: 19, fontWeight: '900', color: C.text, maxWidth: 240 },
-    sellerHeroMeta: { fontSize: 12.5, color: C.textSecondary, fontWeight: '600' },
+    sellerHeroName: { fontSize: 20, fontWeight: '700', color: C.text, maxWidth: 240 },
+    sellerHeroMeta: { fontSize: 13, color: C.textSecondary, fontWeight: '600' },
     countPill: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -285,7 +267,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderRadius: 999,
       backgroundColor: C.primary + '14',
     },
-    countPillText: { color: C.primary, fontSize: 12.5, fontWeight: '800' },
+    countPillText: { color: C.primary, fontSize: 13, fontWeight: '700' },
 
     card: {
       flex: 1,
@@ -313,19 +295,16 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 5,
       borderRadius: 999,
     },
-    soldBadgeText: { color: '#fff', fontSize: 11, fontWeight: '800' },
+    soldBadgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
     cardBody: { padding: 10, gap: 4 },
     cardTitle: { color: C.text, fontSize: 13, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     priceRow: { flexDirection: 'row', justifyContent: isRTL ? 'flex-end' : 'flex-start', alignItems: 'baseline', gap: 4 },
-    cardPrice: { color: C.primary, fontSize: 15, fontWeight: '900' },
+    cardPrice: { color: C.primary, fontSize: 15, fontWeight: '700' },
     cardCurrency: { color: C.textSecondary, fontSize: 11, fontWeight: '700' },
     cardMetaRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 3 },
-    cardMetaText: { color: C.textSecondary, fontSize: 10.5, fontWeight: '600' },
-    metaDot: { color: C.textSecondary, fontSize: 10.5, marginHorizontal: 1 },
-
-    emptyWrap: { alignItems: 'center', paddingVertical: 40, gap: 8 },
-    stateTitle: { color: C.text, fontSize: 15, fontWeight: '800', textAlign: 'center' },
-    stateBody: { color: C.textSecondary, fontSize: 13, textAlign: 'center', maxWidth: 260, lineHeight: 19 },
+    cardMetaText: { color: C.textSecondary, fontSize: 11, fontWeight: '600' },
+    metaDot: { color: C.textSecondary, fontSize: 11, marginHorizontal: 1 },
+    stateTitle: { color: C.text, fontSize: 15, fontWeight: '700', textAlign: 'center' },
     retryBtn: {
       marginTop: 4,
       paddingHorizontal: 20,
@@ -333,5 +312,5 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderRadius: 999,
       backgroundColor: C.primary,
     },
-    retryText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+    retryText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   });

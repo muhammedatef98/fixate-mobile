@@ -498,11 +498,11 @@ const makeStyles = (C: any, isRTL: boolean) =>
     audienceRow: { gap: 8, marginTop: 10 },
     audienceChip: { flex: 1, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: C.border, backgroundColor: C.card, alignItems: 'center' },
     audienceChipText: { fontSize: 13, fontWeight: '700' },
-    title: { color: C.text, fontWeight: '800', fontSize: 15, textAlign: isRTL ? 'right' : 'left' },
-    desc: { color: C.textSecondary, fontSize: 12.5, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
+    title: { color: C.text, fontWeight: '700', fontSize: 15, textAlign: isRTL ? 'right' : 'left' },
+    desc: { color: C.textSecondary, fontSize: 13, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
     metaRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, marginTop: 12 },
     tag: { backgroundColor: C.primary + '18', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-    tagText: { color: C.primary, fontWeight: '800', fontSize: 11 },
+    tagText: { color: C.primary, fontWeight: '700', fontSize: 11 },
     metaText: { color: C.textSecondary, fontSize: 12 },
     iconBtn: { padding: 6 },
 
@@ -513,8 +513,8 @@ const makeStyles = (C: any, isRTL: boolean) =>
     },
     modalHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: C.border, alignSelf: 'center', marginBottom: 10 },
     modalHeader: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
-    modalTitle: { color: C.text, fontWeight: '800', fontSize: 17 },
-    label: { color: C.textSecondary, fontWeight: '700', fontSize: 12.5, marginTop: 12, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' },
+    modalTitle: { color: C.text, fontWeight: '700', fontSize: 18 },
+    label: { color: C.textSecondary, fontWeight: '700', fontSize: 13, marginTop: 12, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' },
     input: {
       backgroundColor: C.card, borderRadius: BORDER_RADIUS.md, borderWidth: 1, borderColor: C.border,
       paddingHorizontal: 14, paddingVertical: 11, fontSize: 14, color: C.text, textAlign: isRTL ? 'right' : 'left',
@@ -524,5 +524,5 @@ const makeStyles = (C: any, isRTL: boolean) =>
       backgroundColor: C.primary, borderRadius: BORDER_RADIUS.md, paddingVertical: 15,
       alignItems: 'center', marginTop: 22,
     },
-    saveBtnText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+    saveBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   });

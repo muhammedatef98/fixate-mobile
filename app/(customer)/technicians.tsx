@@ -18,9 +18,10 @@ import { getAvailableTechnicians } from '../../services/technicianService';
 import NeuCard from '../../components/NeuCard';
 import BottomNav from '../../components/BottomNav';
 import { logger } from '../../utils/logger';
-import { RTLMaterialIcon } from '../../components/RTLIcon';
 import Avatar from '../../components/Avatar';
 import GearLoader from '../../components/GearLoader';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 export default function TechniciansScreen() {
   const router = useRouter();
@@ -63,20 +64,10 @@ export default function TechniciansScreen() {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={COLORS.background} />
       
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={isRTL ? 'رجوع' : 'Back'} 
-          style={[styles.backButton, SHADOWS.neu]}
-          onPress={() => router.back()}
-        >
-          <RTLMaterialIcon name="arrow-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        
-        <View style={styles.headerContent}>
-          <Text style={styles.headerTitle}>{language === 'ar' ? 'الفنيون المتاحون' : 'Available Technicians'}</Text>
-        </View>
-        
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader
+        title={language === 'ar' ? 'الفنيون المتاحون' : 'Available Technicians'}
+        onBack={() => router.back()}
+      />
 
       {loading ? (
         <View style={styles.loadingContainer}>
@@ -91,15 +82,11 @@ export default function TechniciansScreen() {
           }
         >
           {techniciansList.length === 0 ? (
-            <View style={styles.emptyContainer}>
-              <MaterialIcons name="engineering" size={64} color={COLORS.textSecondary} />
-              <Text style={styles.emptyText}>
-                {language === 'ar' ? 'لا يوجد فنيون متاحون حالياً' : 'No technicians available'}
-              </Text>
-              <Text style={styles.emptySubtext}>
-                {language === 'ar' ? 'يرجى المحاولة لاحقاً' : 'Please try again later'}
-              </Text>
-            </View>
+            <EmptyState
+              icon="account-hard-hat-outline"
+              title={isRTL ? 'لا يوجد فنيون متاحون حالياً' : 'No technicians available'}
+              description={isRTL ? 'يرجى المحاولة لاحقاً' : 'Please try again later'}
+            />
           ) : (
             techniciansList.map((tech) => (
               <NeuCard key={tech.user_id} style={styles.techCard}>
@@ -176,30 +163,6 @@ function createStyles(COLORS: any, SHADOWS: any, isRTL: boolean) {
       flex: 1,
       backgroundColor: COLORS.background,
     },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.lg,
-      paddingVertical: SPACING.md,
-    },
-    backButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: COLORS.background,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    headerContent: {
-      flex: 1,
-      alignItems: 'center',
-    },
-    headerTitle: {
-      fontSize: 20,
-      fontWeight: '700',
-      color: COLORS.text,
-    },
     loadingContainer: {
       flex: 1,
       justifyContent: 'center',
@@ -207,23 +170,6 @@ function createStyles(COLORS: any, SHADOWS: any, isRTL: boolean) {
     },
     scrollContent: {
       paddingHorizontal: SPACING.lg,
-    },
-    emptyContainer: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      paddingVertical: SPACING.xxxl * 2,
-    },
-    emptyText: {
-      fontSize: 18,
-      fontWeight: '600',
-      color: COLORS.text,
-      marginTop: SPACING.lg,
-    },
-    emptySubtext: {
-      fontSize: 14,
-      color: COLORS.textSecondary,
-      marginTop: SPACING.sm,
     },
     techCard: {
       marginBottom: SPACING.md,
@@ -236,11 +182,6 @@ function createStyles(COLORS: any, SHADOWS: any, isRTL: boolean) {
     },
     avatarContainer: {
       position: 'relative',
-    },
-    avatar: {
-      width: 60,
-      height: 60,
-      borderRadius: 30,
     },
     availableBadge: {
       position: 'absolute',

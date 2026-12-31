@@ -5,7 +5,6 @@ import {
   StyleSheet,
   SafeAreaView,
   SectionList,
-  TouchableOpacity,
   StatusBar,
   RefreshControl,
   LayoutAnimation,
@@ -14,10 +13,9 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../../constants/theme';
+import { getColors, getShadows, SPACING } from '../../constants/theme';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { RTLIonicon } from '../../components/RTLIcon';
 import { safeBack } from '../../utils/navigation';
 import { PressableScale } from '../../components/ui/PressableScale';
 import { EmptyState } from '../../components/ui/EmptyState';
@@ -29,6 +27,8 @@ import {
 } from '../../utils/notifications';
 import { formatAppDateOnly } from '../../lib/formatDate';
 import GearLoader from '../../components/GearLoader';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import HeaderAction from '../../components/ui/HeaderAction';
 
 type IconPack = 'ion' | 'mci';
 // Filled glyphs — same palette as the customer notifications screen so
@@ -190,34 +190,11 @@ export default function TechnicianNotificationsScreen() {
         barStyle={isDark ? 'light-content' : 'dark-content'}
         backgroundColor={COLORS.background}
       />
-      <View style={styles.header}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-          onPress={() => safeBack()}
-          style={styles.backButton}
-        >
-          <RTLIonicon name="arrow-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>
-          {isRTL ? 'إشعارات الفني' : 'Technician notifications'}
-        </Text>
-        {unreadCount > 0 ? (
-          <TouchableOpacity
-            onPress={handleMarkAll}
-            style={styles.markAllBtn}
-            accessibilityRole="button"
-            accessibilityLabel={isRTL ? 'تحديد الكل كمقروء' : 'Mark all as read'}
-          >
-            <Ionicons name="checkmark-done" size={16} color={COLORS.primary} />
-            <Text style={styles.markAllText} numberOfLines={1}>
-              {isRTL ? 'قراءة الكل' : 'Mark all'}
-            </Text>
-          </TouchableOpacity>
-        ) : (
-          <View style={{ width: 40 }} />
-        )}
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'إشعارات الفني' : 'Technician notifications'}
+        onBack={() => safeBack()}
+        right={unreadCount > 0 ? <HeaderAction icon="checkmark-done" onPress={handleMarkAll} accessibilityLabel={isRTL ? 'تحديد الكل كمقروء' : 'Mark all as read'} isPrimary /> : null}
+      />
 
       {loading ? (
         <View style={styles.loader}>
@@ -259,30 +236,9 @@ export default function TechnicianNotificationsScreen() {
 const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      backgroundColor: C.background,
-    },
-    backButton: { padding: 8 },
-    headerTitle: { fontSize: 22, fontWeight: '800', color: C.text },
-    markAllBtn: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 4,
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-      borderRadius: 999,
-      backgroundColor: C.primary + '14',
-    },
-    markAllText: { fontSize: 12.5, fontWeight: '800', color: C.primary },
     sectionHeader: {
       fontSize: 12,
-      fontWeight: '800',
-      letterSpacing: 0.4,
+      fontWeight: '700',
       textTransform: 'uppercase',
       color: C.textSecondary,
       textAlign: isRTL ? 'right' : 'left',
@@ -321,9 +277,9 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       flex: 1, fontSize: 14, fontWeight: '600',
       color: C.text, textAlign: isRTL ? 'right' : 'left',
     },
-    titleUnread: { fontWeight: '800' },
+    titleUnread: { fontWeight: '700' },
     body: {
-      fontSize: 12.5, color: C.textSecondary,
+      fontSize: 13, color: C.textSecondary,
       textAlign: isRTL ? 'right' : 'left', lineHeight: 18,
     },
     time: { fontSize: 11, fontWeight: '600', color: C.textSecondary, textAlign: isRTL ? 'left' : 'right' },

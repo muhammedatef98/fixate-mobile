@@ -9,6 +9,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../../contexts/AppContext';
 import { getColors } from '../../constants/theme';
+import ScreenHeader from '../../components/ui/ScreenHeader';
 
 export default function TrackOrderScreen() {
   const { id } = useLocalSearchParams();
@@ -26,16 +27,14 @@ export default function TrackOrderScreen() {
 
   return (
     <ScrollView style={styles.container} contentInsetAdjustmentBehavior="automatic">
-      <View style={styles.header}>
-        <Text style={styles.orderId}>
-          {isRTL ? `طلب رقم: #${id}` : `Order #${id}`}
-        </Text>
-        <View style={styles.statusBadge}>
+      <ScreenHeader
+        title={isRTL ? `طلب رقم: #${id}` : `Order #${id}`}
+        right={<View style={styles.statusBadge}>
           <Text style={styles.statusText}>
             {isRTL ? 'جاري التجهيز' : 'Preparing'}
           </Text>
-        </View>
-      </View>
+        </View>}
+      />
 
       <View style={styles.timeline}>
         {orderStatus.map((item, index) => (
@@ -107,25 +106,11 @@ const makeStyles = (isRTL: boolean, C: any) => StyleSheet.create({
     flex: 1,
     backgroundColor: C.background,
   },
-  header: {
-    backgroundColor: C.card,
-    padding: 24,
-    borderBottomWidth: 1,
-    borderBottomColor: C.border,
-  },
-  orderId: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: C.text,
-    marginBottom: 12,
-    textAlign: isRTL ? 'right' : 'left',
-    writingDirection: isRTL ? 'rtl' : 'ltr',
-  },
   statusBadge: {
     backgroundColor: C.warningSoft,
     paddingHorizontal: 16,
     paddingVertical: 8,
-    borderRadius: 20,
+    borderRadius: 22,
     alignSelf: isRTL ? 'flex-end' : 'flex-start',
   },
   statusText: {
@@ -193,7 +178,7 @@ const makeStyles = (isRTL: boolean, C: any) => StyleSheet.create({
   },
   detailsTitle: {
     fontSize: 20,
-    fontWeight: 'bold',
+    fontWeight: '700',
     color: C.text,
     marginBottom: 16,
     textAlign: isRTL ? 'right' : 'left',

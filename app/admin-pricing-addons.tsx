@@ -408,7 +408,7 @@ function Field({
 const createStyles = (COLORS: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: COLORS.background },
-    sectionTitle: { fontSize: 15, fontWeight: '800', color: COLORS.text, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' },
+    sectionTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' },
     row: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -422,10 +422,10 @@ const createStyles = (COLORS: any, isRTL: boolean) =>
     },
     rowTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
     rowSub: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
-    price: { fontSize: 15, fontWeight: '800', color: COLORS.primary },
+    price: { fontSize: 15, fontWeight: '700', color: COLORS.primary },
     modalWrap: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#00000066' },
     modalCard: { backgroundColor: COLORS.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: SPACING.l, maxHeight: '90%' },
-    modalTitle: { fontSize: 18, fontWeight: '800', color: COLORS.text, marginBottom: 16, textAlign: isRTL ? 'right' : 'left' },
+    modalTitle: { fontSize: 18, fontWeight: '700', color: COLORS.text, marginBottom: 16, textAlign: isRTL ? 'right' : 'left' },
     label: { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' },
     input: {
       backgroundColor: COLORS.card,

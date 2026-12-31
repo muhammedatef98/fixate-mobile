@@ -163,7 +163,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { fontSize: 20, fontWeight: 'bold', textAlign: 'center' },
+  title: { fontSize: 20, fontWeight: '700', textAlign: 'center' },
   subtitle: { fontSize: 14, textAlign: 'center' },
   stars: { flexDirection: 'row', gap: 6, marginVertical: 8 },
   label: { fontSize: 16, fontWeight: '600' },

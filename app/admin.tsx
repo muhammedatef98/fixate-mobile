@@ -17,7 +17,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { usePermissions } from '../hooks/usePermissions';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
 import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import { supabase } from '../services/supabaseClient';
@@ -554,7 +553,7 @@ export default function AdminDashboardScreen() {
                 accessibilityRole="button"
                 accessibilityLabel={isRTL ? 'عرض كل النشاط' : 'View all activity'}
               >
-                <Text style={{ color: COLORS.primary, fontWeight: '800', fontSize: 13 }}>
+                <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 13 }}>
                   {isRTL ? 'عرض الكل' : 'View all'}
                 </Text>
                 <MaterialCommunityIcons name={isRTL ? 'chevron-left' : 'chevron-right'} size={18} color={COLORS.primary} />
@@ -759,7 +758,7 @@ const styles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    title: { fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
+    title: { fontSize: 18, fontWeight: '700', },
 
     hero: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -783,13 +782,12 @@ const styles = (C: any, isRTL: boolean) =>
       width: 3,
     },
     heroEyebrow: {
-      color: C.primary, fontSize: 11, fontWeight: '800',
-      letterSpacing: 0.4, textTransform: 'uppercase',
+      color: C.primary, fontSize: 11, fontWeight: '700', textTransform: 'uppercase',
       textAlign: isRTL ? 'right' : 'left',
     },
     heroTitle: {
-      color: C.text, fontSize: 20, fontWeight: '900',
-      marginTop: 3, letterSpacing: -0.3,
+      color: C.text, fontSize: 20, fontWeight: '700',
+      marginTop: 3,
       textAlign: isRTL ? 'right' : 'left',
     },
     heroMetrics: {
@@ -800,11 +798,11 @@ const styles = (C: any, isRTL: boolean) =>
     },
     heroMetric: { gap: 2 },
     heroMetricValue: {
-      color: C.text, fontSize: 18, fontWeight: '900', letterSpacing: -0.3,
+      color: C.text, fontSize: 18, fontWeight: '700',
       textAlign: isRTL ? 'right' : 'left',
     },
     heroMetricLabel: {
-      color: C.textSecondary, fontSize: 10.5, fontWeight: '700',
+      color: C.textSecondary, fontSize: 11, fontWeight: '700',
       textAlign: isRTL ? 'right' : 'left',
     },
     heroDivider: { width: 1, height: 30 },
@@ -843,8 +841,7 @@ const styles = (C: any, isRTL: boolean) =>
       textAlign: isRTL ? 'right' : 'left',
     },
     revenueValue: {
-      color: '#fff', fontSize: 24, fontWeight: '900', marginTop: 4,
-      letterSpacing: -0.4,
+      color: '#fff', fontSize: 24, fontWeight: '700', marginTop: 4,
       textAlign: isRTL ? 'right' : 'left',
     },
     revenueSub: {
@@ -857,7 +854,7 @@ const styles = (C: any, isRTL: boolean) =>
       paddingVertical: 2,
       borderRadius: 999,
     },
-    revenueChipText: { color: '#fff', fontSize: 10, fontWeight: '800', letterSpacing: 0.3 },
+    revenueChipText: { color: '#fff', fontSize: 10, fontWeight: '700', },
     revenueIconWrap: {
       width: 52, height: 52, borderRadius: 16,
       backgroundColor: 'rgba(255,255,255,0.18)',

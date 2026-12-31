@@ -19,7 +19,6 @@ import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import ErrorState from '../components/ErrorState';
 import {
   getMyCourierProfile,
@@ -30,6 +29,7 @@ import * as userService from '../services/userService';
 import { getFriendlyError } from '../utils/errorMessages';
 import { validateDocNumber } from '../utils/validation';
 import { logger } from '../utils/logger';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 /** A photo picked now, as opposed to the storage path of a saved one. */
 const isLocalImage = (uri: string | null) => !!uri && /^[a-z-]+:/i.test(uri);
@@ -289,26 +289,12 @@ export default function CourierOnboardingScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }}>
-      <View
-        style={[
-          styles.header,
-          { flexDirection: isRTL ? 'row-reverse' : 'row', borderBottomColor: COLORS.border },
-        ]}
-      >
-        <TouchableOpacity
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(courier)' as any))}
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        >
-          <RTLIonicon name="chevron-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: COLORS.text }]}>
-          {isApproved
+      <ScreenHeader
+        title={isApproved
             ? isRTL ? 'تعديل بيانات العمل' : 'Edit work details'
             : isRTL ? 'تسجيل مندوب توصيل' : 'Courier registration'}
-        </Text>
-        <View style={{ width: 24 }} />
-      </View>
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/(courier)' as any))}
+      />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -443,7 +429,7 @@ export default function CourierOnboardingScreen() {
           <Text style={[styles.sectionLabel, { color: COLORS.primary, textAlign: isRTL ? 'right' : 'left', marginTop: 4 }]}>
             {isRTL ? 'مستندات التحقق' : 'Verification documents'}
           </Text>
-          <Text style={{ color: COLORS.textSecondary, fontSize: 12.5, lineHeight: 19, textAlign: isRTL ? 'right' : 'left', marginTop: -SPACING.sm }}>
+          <Text style={{ color: COLORS.textSecondary, fontSize: 13, lineHeight: 19, textAlign: isRTL ? 'right' : 'left', marginTop: -SPACING.sm }}>
             {isRTL
               ? 'مطلوبة للموافقة على حسابك كمندوب. تُستخدم للتحقق فقط ولا تظهر للعملاء.'
               : 'Required to approve your courier account. Used for verification only — never shown to customers.'}
@@ -483,7 +469,7 @@ export default function CourierOnboardingScreen() {
                 textAlign={isRTL ? 'right' : 'left'}
               />
             </View>
-            <Text style={{ color: COLORS.textSecondary, fontSize: 11.5, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ color: COLORS.textSecondary, fontSize: 12, textAlign: isRTL ? 'right' : 'left' }}>
               {isRTL
                 ? `مرتبطة بوسيلة التوصيل المختارة: ${VEHICLES.find((v) => v.id === vehicle)?.ar}.`
                 : `Matched to your selected vehicle: ${VEHICLES.find((v) => v.id === vehicle)?.en}.`}
@@ -492,7 +478,7 @@ export default function CourierOnboardingScreen() {
 
           {/* §7 — document photos + live identity challenge */}
           <View style={{ backgroundColor: COLORS.card, borderColor: COLORS.border, borderWidth: 1, borderRadius: BORDER_RADIUS.lg, padding: SPACING.m, marginBottom: SPACING.m }}>
-            <Text style={{ color: COLORS.text, fontSize: 15, fontWeight: '800', marginBottom: 4, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ color: COLORS.text, fontSize: 15, fontWeight: '700', marginBottom: 4, textAlign: isRTL ? 'right' : 'left' }}>
               {isRTL ? 'صور المستندات والتحقق من الهوية' : 'Document photos & identity check'}
             </Text>
             <Text style={{ color: COLORS.textSecondary, fontSize: 12, marginBottom: 14, textAlign: isRTL ? 'right' : 'left' }}>
@@ -524,7 +510,7 @@ export default function CourierOnboardingScreen() {
             />
 
             {/* Live identity challenge */}
-            <View style={{ backgroundColor: COLORS.primary + '10', borderRadius: BORDER_RADIUS.md, padding: 12, marginTop: 6 }}>
+            <View style={{ backgroundColor: COLORS.primary + '10', borderRadius: BORDER_RADIUS.lg, padding: 12, marginTop: 6 }}>
               <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 13 }}>
                   {isRTL ? 'تحدّي التحقق' : 'Verification challenge'}
@@ -533,10 +519,10 @@ export default function CourierOnboardingScreen() {
                   <MaterialCommunityIcons name="refresh" size={18} color={COLORS.primary} />
                 </TouchableOpacity>
               </View>
-              <Text style={{ color: COLORS.primary, fontSize: 15, fontWeight: '800', marginTop: 6, textAlign: isRTL ? 'right' : 'left' }}>
+              <Text style={{ color: COLORS.primary, fontSize: 15, fontWeight: '700', marginTop: 6, textAlign: isRTL ? 'right' : 'left' }}>
                 {challenge}
               </Text>
-              <Text style={{ color: COLORS.textSecondary, fontSize: 11.5, marginTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
+              <Text style={{ color: COLORS.textSecondary, fontSize: 12, marginTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
                 {isRTL ? 'التقط صورة شخصية مباشرة أثناء تنفيذ التعليمة أعلاه.' : 'Take a live selfie while performing the instruction above.'}
               </Text>
               <DocTile
@@ -596,7 +582,7 @@ function DocTile({
         gap: 12,
         borderWidth: 1,
         borderColor: done ? '#10B981' : COLORS.border,
-        borderRadius: BORDER_RADIUS.md,
+        borderRadius: BORDER_RADIUS.lg,
         padding: 10,
         marginTop: 10,
         marginBottom: 2,
@@ -624,19 +610,11 @@ function DocTile({
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  header: {
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-    borderBottomWidth: 1,
-  },
-  headerTitle: { fontSize: 18, fontWeight: '800' },
   label: { fontSize: 13, fontWeight: '700' },
-  sectionLabel: { fontSize: 13, fontWeight: '800', letterSpacing: 0.3 },
+  sectionLabel: { fontSize: 13, fontWeight: '700', },
   inputWrap: {
     alignItems: 'center',
-    borderRadius: BORDER_RADIUS.md,
+    borderRadius: BORDER_RADIUS.lg,
     borderWidth: 1,
     paddingHorizontal: 14,
     height: 54,
@@ -648,15 +626,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingVertical: 14,
-    borderRadius: BORDER_RADIUS.md,
+    borderRadius: BORDER_RADIUS.lg,
     borderWidth: 1,
   },
   submit: {
     height: 54,
-    borderRadius: BORDER_RADIUS.md,
+    borderRadius: BORDER_RADIUS.lg,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: SPACING.md,
   },
-  submitText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  submitText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });

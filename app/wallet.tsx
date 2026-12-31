@@ -10,11 +10,10 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import * as paymentService from '../services/paymentService';
 import * as customerWallet from '../services/customerWalletService';
 import { showToast } from '../utils/toast';
@@ -25,6 +24,8 @@ import { formatAppDateOnly } from '../lib/formatDate';
 import { Riyal } from '../components/Riyal';
 import GearLoader from '../components/GearLoader';
 import { EmptyState } from '../components/ui/EmptyState';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import HeroCard from '../components/ui/HeroCard';
 
 export default function WalletScreen() {
   const router = useRouter();
@@ -98,26 +99,16 @@ export default function WalletScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => safeBack()}
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        >
-          <RTLIonicon name="chevron-back" size={26} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.title}>{isRTL ? 'المحفظة' : 'Wallet'}</Text>
-        <View style={{ width: 26 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'المحفظة' : 'Wallet'} onBack={() => safeBack()} />
 
       <ScrollView
-        contentContainerStyle={{ padding: SPACING.lg }}
+        contentContainerStyle={{ padding: SPACING.md, paddingBottom: SPACING.xl }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); load(); }} />
         }
       >
         {/* Wallet balance + add funds */}
-        <View style={styles.balanceCard}>
+        <HeroCard watermark="wallet-outline" style={styles.balanceCard}>
           <Text style={styles.balanceLabel}>
             {isRTL ? 'رصيد المحفظة' : 'Wallet balance'}
           </Text>
@@ -132,10 +123,10 @@ export default function WalletScreen() {
             </Text>
           )}
           <TouchableOpacity style={styles.addFundsBtn} onPress={onAddFunds} accessibilityRole="button">
-            <MaterialCommunityIcons name="plus-circle-outline" size={18} color={COLORS.primary} />
+            <MaterialCommunityIcons name="plus-circle-outline" size={20} color="#047857" />
             <Text style={styles.addFundsText}>{isRTL ? 'إضافة رصيد' : 'Add funds'}</Text>
           </TouchableOpacity>
-        </View>
+        </HeroCard>
 
         {/* Wallet ledger (credits / debits) */}
         {walletTxns.length > 0 && (
@@ -227,38 +218,22 @@ export default function WalletScreen() {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: SPACING.lg,
-      backgroundColor: C.card,
-      borderBottomWidth: 1,
-      borderBottomColor: C.border,
-    },
-    title: { fontSize: 18, fontWeight: 'bold', color: C.text },
-    balanceCard: {
-      backgroundColor: C.primary,
-      borderRadius: BORDER_RADIUS.xl,
-      padding: SPACING.xl,
-      alignItems: 'center',
-      marginBottom: SPACING.xl,
-    },
-    balanceLabel: { color: '#fff', opacity: 0.9, fontSize: 14 },
-    balanceValue: { color: '#fff', fontSize: 36, fontWeight: 'bold', marginVertical: SPACING.sm },
-    balanceSub: { color: '#fff', opacity: 0.8, fontSize: 12 },
+    balanceCard: { marginBottom: SPACING.sm },
+    balanceLabel: { color: '#fff', opacity: 0.9, fontSize: 14, textAlign: isRTL ? 'right' : 'left' },
+    balanceValue: { color: '#fff', fontSize: 36, lineHeight: 52, fontWeight: '700', marginVertical: 4, textAlign: isRTL ? 'right' : 'left' },
     addFundsBtn: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
-      gap: 6,
+      justifyContent: 'center',
+      gap: 8,
+      minHeight: 46,
       backgroundColor: '#fff',
       paddingHorizontal: 16,
-      paddingVertical: 9,
       borderRadius: 999,
       marginTop: SPACING.sm,
     },
-    addFundsText: { color: C.primary, fontWeight: '800', fontSize: 13.5 },
-    sectionTitle: { fontSize: 16, fontWeight: 'bold', color: C.text, marginBottom: SPACING.md, textAlign: isRTL ? 'right' : 'left' },
+    addFundsText: { color: '#047857', fontWeight: '700', fontSize: 14 },
+    sectionTitle: { fontSize: 16, fontWeight: '700', color: C.text, marginTop: SPACING.lg, marginBottom: SPACING.md, textAlign: isRTL ? 'right' : 'left' },
     txnRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -272,6 +247,6 @@ const createStyles = (C: any, isRTL: boolean) =>
     txnIcon: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
     txnTitle: { fontWeight: '600', color: C.text, fontSize: 14, textAlign: isRTL ? 'right' : 'left' },
     txnDate: { color: C.textSecondary, fontSize: 12, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
-    txnAmount: { fontWeight: 'bold', fontSize: 14 },
+    txnAmount: { fontWeight: '700', fontSize: 14 },
     txnStatus: { color: C.textSecondary, fontSize: 11, marginTop: 2 },
   });

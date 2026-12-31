@@ -15,12 +15,12 @@ import {
   Platform,
 } from 'react-native';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
 import { useApp } from '../../contexts/AppContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../../constants/theme';
-import { RTLIonicon } from '../RTLIcon';
 import { safeBack } from '../../utils/navigation';
-import { AnimatedBackButton } from '../AnimatedBackButton';
+import { EmptyState } from '../ui/EmptyState';
+import HeaderAction from '../ui/HeaderAction';
+import ScreenHeader from '../ui/ScreenHeader';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -63,12 +63,21 @@ export function orderStatusTone(status: string): { tone: StatusTone; icon: strin
   }
 }
 
-const TONE_COLORS: Record<StatusTone, { bg: string; text: string }> = {
-  success: { bg: '#D1FAE5', text: '#065F46' },
-  warning: { bg: '#FEF3C7', text: '#92400E' },
-  danger: { bg: '#FEE2E2', text: '#991B1B' },
-  info: { bg: '#DBEAFE', text: '#1E40AF' },
-  neutral: { bg: '#F3F4F6', text: '#374151' },
+const TONE_COLORS: Record<'light' | 'dark', Record<StatusTone, { bg: string; text: string }>> = {
+  light: {
+    success: { bg: '#D1FAE5', text: '#065F46' },
+    warning: { bg: '#FEF3C7', text: '#92400E' },
+    danger: { bg: '#FEE2E2', text: '#991B1B' },
+    info: { bg: '#DBEAFE', text: '#1E40AF' },
+    neutral: { bg: '#EEF1F4', text: '#374151' },
+  },
+  dark: {
+    success: { bg: '#10B98126', text: '#6EE7B7' },
+    warning: { bg: '#F59E0B26', text: '#FCD34D' },
+    danger: { bg: '#EF444426', text: '#FCA5A5' },
+    info: { bg: '#3B82F626', text: '#93C5FD' },
+    neutral: { bg: '#FFFFFF14', text: '#CBD5E1' },
+  },
 };
 
 // ─── AdminScreenHeader ────────────────────────────────────────────────────────
@@ -88,55 +97,17 @@ export function AdminScreenHeader({
   rightLabel,
   onRightPress,
 }: AdminScreenHeaderProps) {
-  const { language, isDark } = useApp();
-  const COLORS = getColors(isDark);
-  const isRTL = language === 'ar';
-
   return (
-    <View
-      style={[
-        styles.headerWrap,
-        {
-          backgroundColor: COLORS.card,
-          borderBottomColor: COLORS.border,
-          flexDirection: isRTL ? 'row-reverse' : 'row',
-        },
-      ]}
-    >
-      <AnimatedBackButton
-        onPress={() => safeBack('/admin')}
-        color={COLORS.text}
-        backgroundColor={COLORS.background}
-        size={42}
-        iconSize={22}
-        rtl
-        accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-      />
-
-      <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 8 }}>
-        <Text style={[styles.headerTitle, { color: COLORS.text }]} numberOfLines={1}>
-          {title}
-        </Text>
-        {!!subtitle && (
-          <Text style={[styles.headerSubtitle, { color: COLORS.textSecondary }]} numberOfLines={1}>
-            {subtitle}
-          </Text>
-        )}
-      </View>
-
-      {rightIcon ? (
-        <TouchableOpacity
-          onPress={onRightPress}
-          style={[styles.headerBack, { backgroundColor: COLORS.primary + '15' }]}
-          accessibilityRole="button"
-          accessibilityLabel={rightLabel}
-        >
-          <Ionicons name={rightIcon} size={18} color={COLORS.primary} />
-        </TouchableOpacity>
-      ) : (
-        <View style={{ width: 36 }} />
-      )}
-    </View>
+    <ScreenHeader
+      title={title}
+      subtitle={subtitle}
+      onBack={() => safeBack('/admin')}
+      right={
+        rightIcon && onRightPress ? (
+          <HeaderAction icon={rightIcon} onPress={onRightPress} accessibilityLabel={rightLabel ?? title} isPrimary />
+        ) : null
+      }
+    />
   );
 }
 
@@ -230,18 +201,11 @@ export function AdminFilterChips<T extends string>({
           <TouchableOpacity
             key={f.key}
             onPress={() => onChange(f.key)}
-            // Match the market device-chip style: fixed 40px height,
-            // 14px radius, soft primary-tinted active state with a
-            // 1.5px primary border instead of a harsh solid fill.
-            style={[
+style={[
               styles.chip,
               active
-                ? styles.chipActive
-                : { borderColor: COLORS.border, backgroundColor: COLORS.card },
-              active && {
-                borderColor: COLORS.primary,
-                backgroundColor: COLORS.primarySoft ?? COLORS.primary + '14',
-              },
+                ? { backgroundColor: COLORS.text, borderColor: COLORS.text }
+                : { backgroundColor: COLORS.card, borderColor: COLORS.border },
             ]}
             activeOpacity={0.85}
             accessibilityRole="radio"
@@ -255,12 +219,11 @@ export function AdminFilterChips<T extends string>({
               ellipsizeMode="clip"
               style={[
                 styles.chipText,
-                { color: active ? COLORS.primary : (COLORS.textSecondary ?? COLORS.text) },
-                active && { fontWeight: '800' },
+                { color: active ? COLORS.background : COLORS.text },
               ]}
             >
               {isRTL ? f.ar : f.en}
-              {f.count !== undefined ? ` (${f.count})` : ''}
+              {f.count !== undefined ? <Text style={{ opacity: 0.6 }}>{`  ${f.count}`}</Text> : null}
             </Text>
           </TouchableOpacity>
         );
@@ -278,7 +241,9 @@ interface AdminStatusPillProps {
 }
 
 export function AdminStatusPill({ label, tone, icon }: AdminStatusPillProps) {
-  const { bg, text } = TONE_COLORS[tone] ?? TONE_COLORS.neutral;
+  const { isDark } = useApp();
+  const tones = TONE_COLORS[isDark ? 'dark' : 'light'];
+  const { bg, text } = tones[tone] ?? tones.neutral;
   return (
     <View style={[styles.pill, { backgroundColor: bg }]}>
       {!!icon && <Ionicons name={icon as any} size={12} color={text} style={{ marginRight: 3 }} />}
@@ -306,50 +271,21 @@ export function AdminEmptyState({
   onCtaPress,
   variant = 'default',
 }: AdminEmptyStateProps) {
-  const { isDark } = useApp();
-  const COLORS = getColors(isDark);
-  const iconColor = variant === 'error' ? '#DC2626' : COLORS.primary;
-
   return (
-    <View style={styles.emptyWrap}>
-      <View style={[styles.emptyIconBg, { backgroundColor: iconColor + '18' }]}>
-        <MaterialCommunityIcons name={icon as any} size={36} color={iconColor} />
-      </View>
-      <Text style={[styles.emptyTitle, { color: COLORS.text }]}>{title}</Text>
-      {!!body && <Text style={[styles.emptyBody, { color: COLORS.textSecondary }]}>{body}</Text>}
-      {!!ctaLabel && (
-        <TouchableOpacity
-          onPress={onCtaPress}
-          style={[styles.emptyCta, { backgroundColor: COLORS.primary }]}
-          accessibilityRole="button"
-        >
-          <Text style={styles.emptyCtaText}>{ctaLabel}</Text>
-        </TouchableOpacity>
-      )}
-    </View>
+    <EmptyState
+      icon={icon as any}
+      title={title}
+      description={body}
+      actionLabel={ctaLabel}
+      onAction={onCtaPress}
+      tone={variant}
+    />
   );
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 
 const styles = StyleSheet.create({
-  // Header
-  headerWrap: {
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-  },
-  headerBack: {
-    width: 36,
-    height: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    borderRadius: 12,
-  },
-  headerTitle: { fontSize: 17, fontWeight: '800', letterSpacing: -0.2 },
-  headerSubtitle: { fontSize: 11, marginTop: 2, fontWeight: '600' },
 
   // Search
   searchWrap: {
@@ -358,11 +294,11 @@ const styles = StyleSheet.create({
     marginHorizontal: SPACING.lg,
     marginVertical: SPACING.sm,
     paddingHorizontal: 12,
-    height: 44,
+    height: 48,
     borderRadius: BORDER_RADIUS.md,
     borderWidth: 1,
   },
-  searchInput: { flex: 1, fontSize: 13 },
+  searchInput: { flex: 1, fontSize: 15 },
   searchCount: { fontSize: 12 },
 
   // Chips — geometry mirrors app/market.tsx deviceChip so the admin
@@ -393,22 +329,13 @@ const styles = StyleSheet.create({
     // box clipped their ascenders/descenders on Android.
     minHeight: 40,
     paddingVertical: 6,
-    borderRadius: 14,
+    borderRadius: BORDER_RADIUS.full,
     borderWidth: 1,
     flexShrink: 0,
   },
-  chipActive: {
-    borderWidth: 1.5,
-    // Subtle lift so the selected chip visibly anchors the row.
-    shadowColor: '#10B981',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.18,
-    shadowRadius: 10,
-    elevation: 3,
-  },
   chipText: {
-    fontWeight: '700',
-    fontSize: 13.5,
+    fontWeight: '600',
+    fontSize: 14,
     flexShrink: 0,
     // Android-only text hygiene. `includeFontPadding: false` (the old value)
     // strips the font's ascent/descent padding, which cuts the tops and tails
@@ -417,8 +344,8 @@ const styles = StyleSheet.create({
     // fully showing" bug. iOS ignores includeFontPadding and measures the
     // tighter tracking correctly, so it keeps the original look.
     ...Platform.select({
-      android: { includeFontPadding: true, letterSpacing: 0, textAlignVertical: 'center' as const },
-      default: { letterSpacing: -0.1 },
+      android: { includeFontPadding: true, textAlignVertical: 'center' as const },
+      default: { },
     }),
   },
 
@@ -430,27 +357,7 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 999,
   },
-  pillText: { fontSize: 11, fontWeight: '800' },
-
-  // Empty state
-  emptyWrap: { alignItems: 'center', paddingVertical: 60, paddingHorizontal: SPACING.xl },
-  emptyIconBg: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 12,
-  },
-  emptyTitle: { fontSize: 16, fontWeight: '800', textAlign: 'center' },
-  emptyBody: { fontSize: 13, textAlign: 'center', lineHeight: 19, marginTop: 6 },
-  emptyCta: {
-    marginTop: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: BORDER_RADIUS.md,
-  },
-  emptyCtaText: { color: '#fff', fontWeight: '700', fontSize: 13 },
+  pillText: { fontSize: 11, fontWeight: '700' },
 });
 
 // ─── Card shadow token ────────────────────────────────────────────────────────
@@ -507,9 +414,8 @@ const sl = StyleSheet.create({
   wrap: { alignItems: 'center', gap: 6, marginTop: 20, marginBottom: 10 },
   text: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     textTransform: 'uppercase',
-    letterSpacing: 0.5,
     flex: 1,
   },
   hint: { fontSize: 11, fontWeight: '600' },
@@ -580,7 +486,7 @@ const st = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  value: { fontSize: 22, fontWeight: '900', marginTop: 6, letterSpacing: -0.5 },
+  value: { fontSize: 22, fontWeight: '700', marginTop: 6, },
   label: { fontSize: 12, fontWeight: '600', lineHeight: 16 },
   hint: { fontSize: 11, fontWeight: '700', marginTop: 2 },
 });
@@ -672,7 +578,7 @@ const ac = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 5,
   },
-  badgeText: { color: '#fff', fontSize: 11, fontWeight: '800' },
+  badgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
 });
 
 // ─── AdminAttentionBar ────────────────────────────────────────────────────────
@@ -725,10 +631,10 @@ const ab = StyleSheet.create({
     backgroundColor: '#fef3c7',
     borderColor: '#f59e0b',
   },
-  title: { fontSize: 13, fontWeight: '800', color: '#92400e' },
+  title: { fontSize: 13, fontWeight: '700', color: '#92400e' },
   body: { fontSize: 12, color: '#b45309', marginTop: 2, lineHeight: 17 },
   cta: { backgroundColor: '#f59e0b', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
-  ctaText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+  ctaText: { color: '#fff', fontWeight: '700', fontSize: 12 },
 });
 
 // ─── AdminQuickAction ─────────────────────────────────────────────────────────
@@ -793,7 +699,7 @@ const qa = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 3,
   },
-  badgeText: { color: '#fff', fontSize: 9, fontWeight: '900' },
+  badgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
   label: { fontSize: 11, fontWeight: '700', textAlign: 'center' },
 });
 

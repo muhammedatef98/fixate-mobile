@@ -15,14 +15,16 @@ import {
   type DeliveryTask,
 } from '../../services/courierService';
 import DeliveryTaskCard from '../../components/courier/DeliveryTaskCard';
-import CourierHero from '../../components/courier/CourierHero';
-import HeroSwitch from '../../components/courier/HeroSwitch';
+import HeroCard from '../../components/ui/HeroCard';
+import HeroSwitch from '../../components/ui/HeroSwitch';
 import NotificationBell from '../../components/NotificationBell';
 import { COURIER_NAV_HEIGHT } from '../../components/BottomNavCourier';
 import { SkeletonOrderCard } from '../../components/SkeletonLoader';
 import { getFriendlyError } from '../../utils/errorMessages';
 import { confirmAcceptTask } from '../../utils/confirmStatusChange';
 import { logger } from '../../utils/logger';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 /**
  * Available tab: the open delivery-task pool, realtime. Claiming is atomic
@@ -143,24 +145,15 @@ export default function CourierAvailableScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }} edges={['top']}>
-      <View style={[styles.header, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontSize: 13, color: COLORS.textSecondary, textAlign: isRTL ? 'right' : 'left' }}>
-            {isRTL ? 'بوابة المندوب' : 'Courier portal'}
-          </Text>
-          <Text
-            style={{ fontSize: 23, fontWeight: '700', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }}
-            numberOfLines={1}
-          >
-            {isRTL ? `أهلاً${firstName ? ` ${firstName}` : ''}` : `Hello${firstName ? `, ${firstName}` : ''}`}
-          </Text>
-        </View>
-          <NotificationBell color={COLORS.text} size={24} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'بوابة المندوب' : 'Courier portal'}
+        subtitle={isRTL ? `أهلاً${firstName ? ` ${firstName}` : ''}` : `Hello${firstName ? `, ${firstName}` : ''}`}
+        right={<NotificationBell />}
+      />
 
       {/* Online / offline — the courier's working-status switch. Offline stops
           them from claiming new tasks (also enforced server-side). */}
-      <CourierHero watermark="moped" muted={!isOnline} style={styles.hero}>
+      <HeroCard watermark="moped" muted={!isOnline} style={styles.hero}>
         <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 14 }}>
           <View style={styles.heroIcon}>
             <MaterialCommunityIcons name={isOnline ? 'flash' : 'flash-off'} size={24} color="#fff" />
@@ -184,7 +177,7 @@ export default function CourierAvailableScreen() {
             accessibilityLabel={isRTL ? 'متاح لاستقبال المهمات' : 'Available for tasks'}
           />
         </View>
-      </CourierHero>
+      </HeroCard>
 
       {loading ? (
         <View style={{ paddingTop: 16, paddingHorizontal: 16 }}>
@@ -214,20 +207,18 @@ export default function CourierAvailableScreen() {
           )}
 
           {errorMessage && available.length === 0 ? null : available.length === 0 ? (
-            <View style={styles.empty}>
-              <View style={{ width: 96, height: 96, borderRadius: 48, backgroundColor: COLORS.primarySoft, alignItems: 'center', justifyContent: 'center' }}>
-                <MaterialCommunityIcons name="truck-fast-outline" size={46} color={COLORS.primary} />
-              </View>
-              <Text style={{ color: COLORS.text, fontSize: 16, fontWeight: '800', textAlign: 'center', marginTop: 12 }}>
-                {isRTL ? 'لا توجد مهمات متاحة الآن' : 'No tasks available right now'}
-              </Text>
-              <Text style={{ color: COLORS.textSecondary, fontSize: 13.5, lineHeight: 20, textAlign: 'center', marginTop: 6 }}>
-                {isRTL
-                  ? 'تظهر المهمات الجديدة هنا فوراً — أبقِ التطبيق مفتوحاً أو اسحب للتحديث.'
-                  : 'New tasks appear here instantly — keep the app open or pull to refresh.'}
-              </Text>
+            <View>
+              <EmptyState
+                icon="truck-fast-outline"
+                title={isRTL ? 'لا توجد مهمات متاحة الآن' : 'No tasks available right now'}
+                description={
+                  isRTL
+                    ? 'تظهر المهمات الجديدة هنا فوراً — أبقِ التطبيق مفتوحاً أو اسحب للتحديث.'
+                    : 'New tasks appear here instantly — keep the app open or pull to refresh.'
+                }
+              />
               <View style={[styles.hintCard, { backgroundColor: COLORS.card, borderColor: COLORS.border }]}>
-                <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 13, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' }}>
+                <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 13, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' }}>
                   {isRTL ? 'كيف تعمل المهمات؟' : 'How tasks work'}
                 </Text>
                 {[
@@ -243,7 +234,7 @@ export default function CourierAvailableScreen() {
                 ].map((line, i) => (
                   <View key={i} style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, marginBottom: 6 }}>
                     <MaterialCommunityIcons name="check-circle-outline" size={15} color={COLORS.primary} style={{ marginTop: 2 }} />
-                    <Text style={{ flex: 1, color: COLORS.textSecondary, fontSize: 12.5, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>
+                    <Text style={{ flex: 1, color: COLORS.textSecondary, fontSize: 13, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>
                       {line}
                     </Text>
                   </View>
@@ -253,7 +244,7 @@ export default function CourierAvailableScreen() {
           ) : (
             <>
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
-              <Text style={{ color: COLORS.text, fontSize: 17, fontWeight: '700' }}>
+              <Text style={{ color: COLORS.text, fontSize: 18, fontWeight: '700' }}>
                 {isRTL ? 'المهمات المتاحة' : 'Available tasks'}
               </Text>
               <View style={[styles.countPill, { backgroundColor: COLORS.primarySoft }]}>
@@ -278,12 +269,6 @@ export default function CourierAvailableScreen() {
 }
 
 const styles = StyleSheet.create({
-  header: {
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-  },
   countPill: {
     minWidth: 26,
     height: 26,
@@ -303,7 +288,6 @@ const styles = StyleSheet.create({
   },
   heroTitle: { color: '#fff', fontSize: 18, fontWeight: '700' },
   heroSub: { color: '#ffffffe6', fontSize: 13, lineHeight: 20, marginTop: 1 },
-  empty: { alignItems: 'center', paddingVertical: 40, paddingHorizontal: 8 },
   hintCard: {
     alignSelf: 'stretch',
     borderWidth: 1,
@@ -316,7 +300,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10,
     borderWidth: 1,
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 12,
   },
 });

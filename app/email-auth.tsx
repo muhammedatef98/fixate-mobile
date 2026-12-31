@@ -11,15 +11,12 @@ import {
   Platform,
   ActivityIndicator,
   Animated,
-  Easing,
   ScrollView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
-import { supabase } from '../services/supabaseClient';
 import { validateEmail, validatePassword, validateName, getPasswordChecks } from '../utils/validation';
 import PasswordRequirements from '../components/PasswordRequirements';
 import { tapMedium, success } from '../utils/haptics';
@@ -29,6 +26,8 @@ import {
 } from '../services/authService';
 import { sendOtp, verifyOtp } from '../services/customOtpService';
 import { getFriendlyError } from '../utils/errorMessages';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import SegmentedTabs from '../components/ui/SegmentedTabs';
 
 /**
  * Secondary auth path: email-based login/signup for customers only.
@@ -246,9 +245,9 @@ export default function EmailAuthScreen() {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => {
+      <ScreenHeader
+        title={isRTL ? 'الدخول بالبريد' : 'Sign in with email'}
+        onBack={() => {
             if (mode === 'code' && codeStep === 'otp') {
               goBackFromOtp();
               return;
@@ -256,17 +255,7 @@ export default function EmailAuthScreen() {
             if (router.canGoBack()) router.back();
             else router.replace('/login-otp');
           }}
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-          style={styles.headerBtn}
-        >
-          <RTLIonicon name="chevron-back" size={22} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>
-          {isRTL ? 'الدخول بالبريد' : 'Sign in with email'}
-        </Text>
-        <View style={{ width: 32 }} />
-      </View>
+      />
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
         <ScrollView
@@ -278,32 +267,15 @@ export default function EmailAuthScreen() {
         <Animated.View style={[styles.content, { transform: [{ translateX: shake }] }]}>
           {/* Mode segmented selector — hidden on the OTP digit step. */}
           {codeStep === 'email' && (
-            <View style={styles.segment}>
-              {(['code', 'password'] as const).map((m) => {
-                const active = mode === m;
-                return (
-                  <TouchableOpacity
-                    key={m}
-                    onPress={() => { setMode(m); setError(null); }}
-                    style={[
-                      styles.segmentBtn,
-                      active && { backgroundColor: COLORS.primary },
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.segmentText,
-                        { color: active ? '#fff' : COLORS.textSecondary },
-                      ]}
-                    >
-                      {m === 'code'
-                        ? (isRTL ? 'كود تحقّق' : 'Code')
-                        : (isRTL ? 'كلمة مرور' : 'Password')}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+            <SegmentedTabs
+              tabs={[
+                { key: 'code', label: isRTL ? 'كود تحقّق' : 'Code' },
+                { key: 'password', label: isRTL ? 'كلمة مرور' : 'Password' },
+              ]}
+              value={mode}
+              onChange={(m) => { setMode(m); setError(null); }}
+              style={{ marginBottom: 8 }}
+            />
           )}
 
           {/* CODE MODE */}
@@ -361,7 +333,7 @@ export default function EmailAuthScreen() {
               <Text style={styles.bigTitle}>{isRTL ? 'أدخل كود التحقّق' : 'Enter the code'}</Text>
               <Text style={styles.sub}>
                 {isRTL ? 'أُرسل إلى ' : 'Sent to '}
-                <Text style={{ color: COLORS.text, fontWeight: '800' }}>{email}</Text>
+                <Text style={{ color: COLORS.text, fontWeight: '700' }}>{email}</Text>
               </Text>
 
               <TouchableOpacity activeOpacity={1} onPress={() => hiddenOtpRef.current?.focus()}>
@@ -600,42 +572,13 @@ export default function EmailAuthScreen() {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.lg,
-      paddingTop: SPACING.md,
-      paddingBottom: SPACING.sm,
-    },
-    headerBtn: {
-      width: 32, height: 32, borderRadius: 16,
-      alignItems: 'center', justifyContent: 'center',
-      backgroundColor: C.card,
-    },
-    headerTitle: { fontSize: 15, fontWeight: '700', color: C.text },
     content: { flex: 1, padding: SPACING.lg, gap: 12 },
 
-    segment: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      backgroundColor: C.card,
-      borderRadius: BORDER_RADIUS.lg,
-      padding: 4,
-      gap: 4,
-      marginBottom: 4,
-    },
-    segmentBtn: {
-      flex: 1,
-      paddingVertical: 10,
-      borderRadius: BORDER_RADIUS.md,
-      alignItems: 'center',
-    },
-    segmentText: { fontSize: 13.5, fontWeight: '700' },
 
     subSegment: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       borderWidth: 1,
-      borderRadius: BORDER_RADIUS.md,
+      borderRadius: BORDER_RADIUS.lg,
       padding: 3,
       gap: 4,
       marginTop: 2,
@@ -647,7 +590,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderRadius: BORDER_RADIUS.sm,
       alignItems: 'center',
     },
-    subSegmentText: { fontSize: 12.5, fontWeight: '700' },
+    subSegmentText: { fontSize: 13, fontWeight: '700' },
 
     iconBubble: {
       width: 64, height: 64, borderRadius: 20, backgroundColor: C.primary + '14',
@@ -656,27 +599,26 @@ const createStyles = (C: any, isRTL: boolean) =>
       marginBottom: 4,
     },
     bigTitle: {
-      fontSize: 26, fontWeight: '800', color: C.text,
+      fontSize: 26, lineHeight: 40, fontWeight: '700', color: C.text,
       textAlign: isRTL ? 'right' : 'left',
       writingDirection: isRTL ? 'rtl' : 'ltr',
-      letterSpacing: -0.3,
     },
     sub: {
-      fontSize: 14, color: C.textSecondary, lineHeight: 22,
+      fontSize: 15, color: C.textSecondary, lineHeight: 22,
       textAlign: isRTL ? 'right' : 'left',
       writingDirection: isRTL ? 'rtl' : 'ltr',
     },
     fieldLabel: {
       color: C.textSecondary,
-      fontWeight: '700',
-      fontSize: 12,
+      fontWeight: '600',
+      fontSize: 14,
       marginTop: 8,
       textAlign: isRTL ? 'right' : 'left',
     },
     inputRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
-      borderWidth: 1.5,
+      borderWidth: 1,
       borderRadius: BORDER_RADIUS.lg,
       overflow: 'hidden',
       backgroundColor: C.card,
@@ -685,11 +627,11 @@ const createStyles = (C: any, isRTL: boolean) =>
 
     otpBox: {
       width: 42, height: 56,
-      borderWidth: 1.5,
-      borderRadius: BORDER_RADIUS.md,
+      borderWidth: 1,
+      borderRadius: BORDER_RADIUS.lg,
       alignItems: 'center', justifyContent: 'center',
     },
-    otpBoxText: { fontSize: 22, fontWeight: '800' },
+    otpBoxText: { fontSize: 22, fontWeight: '700' },
     hiddenInput: { position: 'absolute', width: 1, height: 1, opacity: 0 },
 
     expiry: { color: C.textSecondary, fontSize: 12, fontWeight: '600', textAlign: 'center', marginTop: 4 },
@@ -702,9 +644,9 @@ const createStyles = (C: any, isRTL: boolean) =>
       minHeight: 56,
       marginTop: 6,
     },
-    btnText: { color: '#fff', fontSize: 16, fontWeight: '800', letterSpacing: 0.2 },
+    btnText: { color: '#fff', fontSize: 16, fontWeight: '700', },
 
-    resend: { fontWeight: '700', fontSize: 13.5, textAlign: 'center', marginTop: 6 },
+    resend: { fontWeight: '700', fontSize: 14, textAlign: 'center', marginTop: 6 },
     resendDisabled: { color: C.textSecondary, fontSize: 13, textAlign: 'center', marginTop: 6 },
 
     errorText: {

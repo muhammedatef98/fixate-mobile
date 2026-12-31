@@ -3,7 +3,6 @@ import {
   View,
   Text,
   StyleSheet,
-  TextInput,
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
@@ -11,13 +10,11 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
-import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
-import { safeBack } from '../utils/navigation';
+import { getColors, SPACING } from '../constants/theme';
 import { supabase } from '../services/supabaseClient';
 import {
   AdminScreenHeader,
@@ -324,33 +321,6 @@ export default function AdminOrdersScreen() {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.m,
-      paddingVertical: SPACING.m,
-    },
-    title: { fontSize: 20, fontWeight: '800', color: C.text },
-    searchWrap: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 8,
-      marginHorizontal: SPACING.lg,
-      marginBottom: SPACING.sm,
-      paddingHorizontal: 12,
-      height: 44,
-      borderRadius: BORDER_RADIUS.md,
-      borderWidth: 1,
-      borderColor: C.border,
-      backgroundColor: C.card,
-    },
-    searchInput: {
-      flex: 1,
-      color: C.text,
-      fontSize: 13,
-      textAlign: isRTL ? 'right' : 'left',
-    },
     cardNumRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -366,17 +336,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 3,
       borderRadius: 999,
     },
-    numBadgeText: { color: C.primary, fontWeight: '800', fontSize: 11 },
-    filterRow: { paddingHorizontal: SPACING.lg, gap: 8, alignItems: 'center' },
-    filterChip: {
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: C.border,
-      backgroundColor: C.card,
-    },
-    filterChipText: { color: C.text, fontWeight: '700', fontSize: 13 },
+    numBadgeText: { color: C.primary, fontWeight: '700', fontSize: 11 },
     card: {
       backgroundColor: C.card,
       borderRadius: 18,
@@ -399,19 +359,16 @@ const createStyles = (C: any, isRTL: boolean) =>
       justifyContent: 'space-between',
       gap: 10,
     },
-    device: { color: C.text, fontWeight: '800', fontSize: 15, flex: 1 },
-    statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-    statusPillText: { fontSize: 11, fontWeight: '800' },
+    device: { color: C.text, fontWeight: '700', fontSize: 15, flex: 1 },
     cardBottom: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       marginTop: 8,
     },
-    meta: { color: C.textSecondary, fontSize: 13 },
     metaPrimary: {
       color: C.text,
-      fontSize: 13.5,
+      fontSize: 14,
       fontWeight: '700',
       textAlign: isRTL ? 'right' : 'left',
     },
@@ -421,7 +378,6 @@ const createStyles = (C: any, isRTL: boolean) =>
       marginTop: 2,
       textAlign: isRTL ? 'right' : 'left',
     },
-    price: { color: C.primary, fontWeight: '800', fontSize: 14 },
+    price: { color: C.primary, fontWeight: '700', fontSize: 14 },
     date: { color: C.textLight, fontSize: 11, marginTop: 6, textAlign: isRTL ? 'right' : 'left' },
-    empty: { alignItems: 'center', paddingVertical: 60 },
   });

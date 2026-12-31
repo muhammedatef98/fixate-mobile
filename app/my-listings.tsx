@@ -18,7 +18,6 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import SkeletonLoader from '../components/SkeletonLoader';
 import MarketBottomTabs, { MARKET_TABS_HEIGHT } from '../components/MarketBottomTabs';
 import { Riyal } from '../components/Riyal';
@@ -31,6 +30,10 @@ import {
   type MarketListing,
   type ListingStatus,
 } from '../services/marketService';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import HeaderAction from '../components/ui/HeaderAction';
+import { EmptyState } from '../components/ui/EmptyState';
+import { AdminFilterChips } from '../components/admin/AdminUI';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 
@@ -338,57 +341,16 @@ export default function MyListingsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => router.back()} accessibilityRole="button">
-          <RTLIonicon name="chevron-back" size={26} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.title}>{isRTL ? 'إعلاناتي' : 'My Listings'}</Text>
-        <TouchableOpacity accessibilityLabel={isRTL ? 'إضافة إعلان' : 'Add listing'}
-          onPress={() => router.push('/market-new')}
-          style={styles.addBtn}
-          accessibilityRole="button"
-        >
-          <Ionicons name="add" size={20} color="#fff" />
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'إعلاناتي' : 'My Listings'}
+        right={<HeaderAction icon="add" onPress={() => router.push('/market-new')} accessibilityLabel={isRTL ? 'إضافة إعلان' : 'Add listing'} isPrimary />}
+      />
 
-      {/* Segment chips with counts */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ maxHeight: 56 }}
-        contentContainerStyle={styles.segmentRow}
-      >
-        {SEGMENT_META.map((s) => {
-          const active = segment === s.id;
-          const count = counts[s.id];
-          return (
-            <TouchableOpacity
-              key={s.id}
-              onPress={() => setSegment(s.id)}
-              style={[
-                styles.segmentChip,
-                active && { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
-              ]}
-            >
-              <Text style={[styles.segmentText, active && { color: '#fff' }]}>
-                {isRTL ? s.ar : s.en}
-              </Text>
-              <View style={[
-                styles.segmentCount,
-                { backgroundColor: active ? 'rgba(255,255,255,0.22)' : COLORS.cardAlt },
-              ]}>
-                <Text style={[
-                  styles.segmentCountText,
-                  { color: active ? '#fff' : COLORS.textSecondary },
-                ]}>
-                  {count}
-                </Text>
-              </View>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+      <AdminFilterChips
+        filters={SEGMENT_META.map((s) => ({ key: s.id, ar: s.ar, en: s.en, count: counts[s.id] }))}
+        value={segment}
+        onChange={setSegment}
+      />
 
       {loading && filtered.length === 0 ? (
         <ScrollView contentContainerStyle={{ padding: SPACING.lg, gap: 12 }}>
@@ -406,26 +368,13 @@ export default function MyListingsScreen() {
           ))}
         </ScrollView>
       ) : filtered.length === 0 ? (
-        <View style={styles.empty}>
-          <View style={[styles.emptyBubble, { backgroundColor: COLORS.primary + '14' }]}>
-            <MaterialCommunityIcons
-              name={STATUS_META[segmentStatuses[0]]?.icon as any ?? 'storefront-outline'}
-              size={44}
-              color={COLORS.primary}
-            />
-          </View>
-          <Text style={styles.emptyTitle}>{emptyTitle(segment, isRTL)}</Text>
-          <Text style={styles.emptyBody}>{emptyBody(segment, isRTL)}</Text>
-          {segment === 'live' && counts.live === 0 && (
-            <TouchableOpacity
-              style={[styles.emptyCta, { backgroundColor: COLORS.primary }]}
-              onPress={() => router.push('/market-new')}
-            >
-              <Ionicons name="add-circle" size={18} color="#fff" />
-              <Text style={styles.emptyCtaText}>{isRTL ? 'انشر إعلاناً' : 'Post a listing'}</Text>
-            </TouchableOpacity>
-          )}
-        </View>
+        <EmptyState
+          icon={(STATUS_META[segmentStatuses[0]]?.icon as any) ?? 'storefront-outline'}
+          title={emptyTitle(segment, isRTL)}
+          description={emptyBody(segment, isRTL)}
+          actionLabel={segment === 'live' && counts.live === 0 ? (isRTL ? 'انشر إعلاناً' : 'Post a listing') : undefined}
+          onAction={() => router.push('/market-new')}
+        />
       ) : (
         <ScrollView
           contentContainerStyle={{ padding: SPACING.lg, gap: 12, paddingBottom: MARKET_TABS_HEIGHT + 24 }}
@@ -519,47 +468,7 @@ const emptyBody = (seg: Segment, isRTL: boolean): string => {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.lg,
-      paddingTop: SPACING.md,
-      paddingBottom: SPACING.sm,
-    },
-    title: { fontSize: 18, fontWeight: '800', color: C.text },
-    addBtn: {
-      width: 34, height: 34, borderRadius: 17,
-      backgroundColor: C.primary,
-      alignItems: 'center', justifyContent: 'center',
-    },
-    segmentRow: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      gap: 8,
-      paddingHorizontal: SPACING.lg,
-      paddingVertical: 8,
-    },
-    segmentChip: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 6,
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: C.border,
-      backgroundColor: C.card,
-    },
-    segmentText: { color: C.text, fontSize: 13, fontWeight: '700' },
-    segmentCount: {
-      paddingHorizontal: 7,
-      paddingVertical: 1,
-      borderRadius: 999,
-      minWidth: 20,
-      alignItems: 'center',
-    },
-    segmentCountText: { fontSize: 11, fontWeight: '800' },
-
+    title: { fontSize: 18, fontWeight: '700', color: C.text },
     card: {
       backgroundColor: C.card,
       borderRadius: BORDER_RADIUS.lg,
@@ -585,7 +494,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 2,
       borderRadius: 999,
     },
-    thumbSoldText: { color: '#fff', fontSize: 10, fontWeight: '800', letterSpacing: 0.2 },
+    thumbSoldText: { color: '#fff', fontSize: 10, fontWeight: '700', },
 
     cardTitleRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -594,8 +503,8 @@ const createStyles = (C: any, isRTL: boolean) =>
     },
     cardTitle: {
       color: C.text,
-      fontWeight: '800',
-      fontSize: 14.5,
+      fontWeight: '700',
+      fontSize: 15,
       flex: 1,
       textAlign: isRTL ? 'right' : 'left',
     },
@@ -607,7 +516,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 3,
       borderRadius: 999,
     },
-    statusPillText: { fontSize: 10, fontWeight: '800' },
+    statusPillText: { fontSize: 10, fontWeight: '700' },
 
     metaRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -615,7 +524,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       gap: 5,
       flexWrap: 'wrap',
     },
-    price: { color: C.primary, fontWeight: '800', fontSize: 13.5 },
+    price: { color: C.primary, fontWeight: '700', fontSize: 14 },
     metaDim: { color: C.textSecondary, fontSize: 11 },
     helperLine: { fontSize: 11, marginTop: 2, lineHeight: 16, textAlign: isRTL ? 'right' : 'left' },
 
@@ -647,7 +556,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 7,
       borderRadius: BORDER_RADIUS.md,
     },
-    actionText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+    actionText: { color: '#fff', fontWeight: '700', fontSize: 12 },
     actionBtnGhost: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -658,36 +567,5 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderWidth: 1,
       backgroundColor: 'transparent',
     },
-    actionGhostText: { fontWeight: '800', fontSize: 12 },
-
-    empty: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      padding: 32,
-      gap: 8,
-    },
-    emptyBubble: {
-      width: 88, height: 88, borderRadius: 44,
-      alignItems: 'center', justifyContent: 'center',
-      marginBottom: 6,
-    },
-    emptyTitle: { color: C.text, fontWeight: '800', fontSize: 16, marginTop: 6 },
-    emptyBody: {
-      color: C.textSecondary,
-      textAlign: 'center',
-      fontSize: 13,
-      lineHeight: 19,
-      maxWidth: SCREEN_W * 0.75,
-    },
-    emptyCta: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 6,
-      paddingVertical: 12,
-      paddingHorizontal: 22,
-      borderRadius: BORDER_RADIUS.md,
-      marginTop: 14,
-    },
-    emptyCtaText: { color: '#fff', fontWeight: '800', fontSize: 14 },
+    actionGhostText: { fontWeight: '700', fontSize: 12 },
   });

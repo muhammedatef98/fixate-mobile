@@ -14,7 +14,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
 import { supabase } from '../services/supabaseClient';
 import { getFriendlyError } from '../utils/errorMessages';
@@ -27,6 +26,7 @@ import {
   getPaymentPageMethods,
   type PaymentMethod,
 } from '../services/paymentMethodsService';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 /**
  * The payment page — reached immediately after the customer accepts a
@@ -198,15 +198,7 @@ export default function PaymentScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => safeBack()} style={styles.backBtn}>
-          <RTLIonicon name="chevron-back" size={22} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={[styles.title, { color: COLORS.text }]}>
-          {isRTL ? 'الدفع' : 'Payment'}
-        </Text>
-        <View style={{ width: 36 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'الدفع' : 'Payment'} onBack={() => safeBack()} />
 
       <ScrollView contentContainerStyle={{ padding: SPACING.m, paddingBottom: 40 }}>
         {totals && (
@@ -294,20 +286,20 @@ export default function PaymentScreen() {
             )}
             <View style={[styles.bdDivider, { backgroundColor: COLORS.border }]} />
             <View style={styles.bdRow}>
-              <Text style={[styles.bdLabel, { color: COLORS.text, fontWeight: '900', fontSize: 15 }]}>
+              <Text style={[styles.bdLabel, { color: COLORS.text, fontWeight: '700', fontSize: 15 }]}>
                 {isRTL ? 'الإجمالي' : 'Total'}
               </Text>
-              <Text style={[styles.bdValue, { color: COLORS.text, fontSize: 16, fontWeight: '900' }]}>
+              <Text style={[styles.bdValue, { color: COLORS.text, fontSize: 16, fontWeight: '700' }]}>
                 {fmtSAR(totals.total, isRTL)}
               </Text>
             </View>
             {/* A single full payment would only repeat the total above. */}
             {isSplitMode && (
               <View style={styles.bdRow}>
-                <Text style={[styles.bdLabel, { color: COLORS.text, fontWeight: '900', fontSize: 15 }]}>
+                <Text style={[styles.bdLabel, { color: COLORS.text, fontWeight: '700', fontSize: 15 }]}>
                   {isCash ? (isRTL ? 'عند بدء الخدمة' : 'When the service starts') : dueLabel}
                 </Text>
-                <Text style={[styles.bdValue, { color: COLORS.primary, fontSize: 18, fontWeight: '900' }]}>
+                <Text style={[styles.bdValue, { color: COLORS.primary, fontSize: 18, fontWeight: '700' }]}>
                   {fmtSAR(totals.dueNow, isRTL)}
                 </Text>
               </View>
@@ -376,14 +368,14 @@ export default function PaymentScreen() {
                     </Text>
                     {disabled && (
                       <View style={{ backgroundColor: COLORS.textSecondary + '20', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 }}>
-                        <Text style={{ color: COLORS.textSecondary, fontSize: 10, fontWeight: '800' }}>
+                        <Text style={{ color: COLORS.textSecondary, fontSize: 10, fontWeight: '700' }}>
                           {isRTL ? 'قريباً' : 'Soon'}
                         </Text>
                       </View>
                     )}
                     {m.code === 'cod' && !disabled && (
                       <View style={{ backgroundColor: '#10b98115', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 }}>
-                        <Text style={{ color: '#10b981', fontSize: 10, fontWeight: '800' }}>
+                        <Text style={{ color: '#10b981', fontSize: 10, fontWeight: '700' }}>
                           {isRTL ? 'موصى به' : 'Recommended'}
                         </Text>
                       </View>
@@ -443,19 +435,6 @@ export default function PaymentScreen() {
 const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      backgroundColor: C.background,
-    },
-    backBtn: {
-      width: 36, height: 36, borderRadius: 18,
-      alignItems: 'center', justifyContent: 'center',
-    },
-    title: { fontSize: 22, fontWeight: '800' },
     amountCard: {
       borderRadius: BORDER_RADIUS.md,
       borderWidth: 1,
@@ -464,7 +443,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       marginBottom: 20,
     },
     amountLabel: { fontSize: 12, fontWeight: '500' },
-    amountValue: { fontSize: 30, fontWeight: '800', marginTop: 4 },
+    amountValue: { fontSize: 30, fontWeight: '700', marginTop: 4 },
     breakdownCard: {
       borderRadius: BORDER_RADIUS.md,
       borderWidth: 1,
@@ -473,7 +452,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
     },
     breakdownTitle: {
       fontSize: 15,
-      fontWeight: '800',
+      fontWeight: '700',
       marginBottom: 10,
       textAlign: isRTL ? 'right' : 'left',
     },
@@ -505,7 +484,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
     bdRemoveBtn: { padding: 2 },
     sectionLabel: {
       fontSize: 18,
-      fontWeight: '800',
+      fontWeight: '700',
       marginBottom: 12,
       textAlign: isRTL ? 'right' : 'left',
     },
@@ -539,5 +518,5 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       justifyContent: 'center',
       ...SHADOWS.small,
     },
-    confirmText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+    confirmText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   });

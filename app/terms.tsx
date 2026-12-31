@@ -1,14 +1,13 @@
 import React from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity } from 'react-native';
+import { View, StyleSheet, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { MaterialIcons } from '@expo/vector-icons';
-import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
+import { getColors, SPACING } from '../constants/theme';
 import { useApp } from '../contexts/AppContext';
-import { RTLMaterialIcon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
 import PolicyDocument from '../components/PolicyDocument';
 import IntlogyCredit from '../components/IntlogyCredit';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 export default function TermsScreen() {
   const router = useRouter();
@@ -586,20 +585,7 @@ If you have any questions about these terms, please contact us:
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-          onPress={() => safeBack()}
-          style={styles.backButton}
-        >
-          <RTLMaterialIcon name="arrow-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: COLORS.text }]}>
-          {isRTL ? 'الشروط والأحكام' : 'Terms & Conditions'}
-        </Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'الشروط والأحكام' : 'Terms & Conditions'} onBack={() => safeBack()} />
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         <View style={styles.content}>
@@ -616,35 +602,10 @@ const makeStyles = (isRTL: boolean) =>
     container: {
       flex: 1,
     },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.lg,
-      paddingVertical: SPACING.md,
-      // Subtle separator now that the duplicate green nav bar is gone — gives
-      // the title a visual base instead of floating against the content.
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: 'rgba(0,0,0,0.06)',
-    },
-    backButton: {
-      width: 40,
-      height: 40,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    headerTitle: {
-      fontSize: 20,
-      fontWeight: 'bold',
-    },
     scrollView: {
       flex: 1,
     },
     content: {
       padding: SPACING.lg,
-    },
-    text: {
-      fontSize: 14,
-      lineHeight: 24,
     },
   });

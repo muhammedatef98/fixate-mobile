@@ -16,6 +16,7 @@ import { RTLMaterialIcon } from '../../components/RTLIcon';
 import ErrorState from '../../components/ErrorState';
 import { SkeletonOrderCard } from '../../components/SkeletonLoader';
 import { getFriendlyError } from '../../utils/errorMessages';
+import ScreenHeader from '../../components/ui/ScreenHeader';
 
 // Status filter chips — same pill-chip style as the customer orders screen
 // (reuses AdminFilterChips). RTL order: الكل · مكتملة · قيد التنفيذ · مقبولة ·
@@ -232,15 +233,10 @@ export default function MyOrdersScreen() {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => safeBack('/(technician)')} accessibilityRole="button" accessibilityLabel={isRTL ? 'رجوع' : 'Back'} hitSlop={12}>
-          <RTLMaterialIcon name="arrow-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: COLORS.text }]}>
-          {language === 'ar' ? 'أعمالي' : 'My Jobs'}
-        </Text>
-        <View style={{ width: 24 }} />
-      </View>
+      <ScreenHeader
+        title={language === 'ar' ? 'أعمالي' : 'My Jobs'}
+        onBack={() => safeBack('/(technician)')}
+      />
 
       {/* Status filter bar — admin-style pill chips */}
       <AdminFilterChips filters={ORDER_FILTERS} value={filter} onChange={setFilter} />
@@ -283,17 +279,6 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   container: {
     flex: 1,
   },
-  header: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-  },
   scrollView: {
     flex: 1,
     paddingHorizontal: SPACING.lg,
@@ -319,7 +304,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   closedText: {
     color: '#EF4444',
-    fontSize: 12.5,
+    fontSize: 13,
     fontWeight: '700',
   },
   orderHeader: {
@@ -334,7 +319,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   orderTitle: {
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '700',
     marginBottom: SPACING.xs,
     textAlign: isRTL ? 'right' : 'left',
   },
@@ -350,7 +335,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   statusText: {
     fontSize: 12,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   orderDetails: {
     gap: SPACING.sm,
@@ -368,7 +353,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   priceText: {
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   actionButton: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -382,7 +367,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   actionButtonText: {
     color: '#FFFFFF',
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   emptyState: {
     padding: SPACING.xl * 2,

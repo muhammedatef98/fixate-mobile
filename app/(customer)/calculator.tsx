@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Dimensions, Animated, StatusBar, Image } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { MaterialIcons, MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
+import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { useApp } from '../../contexts/AppContext';
 import BottomNav from '../../components/BottomNav';
 import { BRANDS } from '../../constants/repairData';
@@ -15,6 +15,7 @@ import {
   SPARE_PART_MULTIPLIERS,
   type SparePartQuality,
 } from '../../types/order';
+import ScreenHeader from '../../components/ui/ScreenHeader';
 
 const { width } = Dimensions.get('window');
 
@@ -113,13 +114,7 @@ export default function PriceCalculatorScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={COLORS.white} />
       
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => router.back()} style={styles.backButton}>
-          <RTLIonicon name="chevron-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{isRTL ? 'حاسبة الأسعار' : 'Price Calculator'}</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'حاسبة الأسعار' : 'Price Calculator'} onBack={() => router.back()} />
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
         <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
@@ -286,16 +281,13 @@ export default function PriceCalculatorScreen() {
 
 const createStyles = (COLORS: any, isRTL: boolean) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  header: { flexDirection: isRTL ? 'row-reverse' : 'row', height: 60, alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, backgroundColor: COLORS.white, borderBottomWidth: 1, borderBottomColor: COLORS.border },
-  backButton: { padding: 4 },
-  headerTitle: { fontSize: 18, fontWeight: 'bold', color: COLORS.text },
   scrollContent: { padding: 16 },
-  sectionTitle: { fontSize: 16, fontWeight: 'bold', color: COLORS.text, marginBottom: 12, marginTop: 16, textAlign: isRTL ? 'right' : 'left' },
+  sectionTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text, marginBottom: 12, marginTop: 16, textAlign: isRTL ? 'right' : 'left' },
   deviceList: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 12, paddingBottom: 8 },
   deviceCard: { width: 90, height: 90, backgroundColor: COLORS.white, borderRadius: 20, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
   selectedCard: { borderColor: COLORS.primary, backgroundColor: '#ecfdf5' },
   deviceLabel: { fontSize: 12, color: COLORS.textSecondary, marginTop: 8, fontWeight: '600' },
-  selectedLabel: { color: COLORS.primary, fontWeight: 'bold' },
+  selectedLabel: { color: COLORS.primary, fontWeight: '700' },
   brandGrid: { flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 10 },
   brandCard: { width: (width - 52) / 3, backgroundColor: COLORS.white, borderRadius: 16, padding: 12, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
   brandLogo: { width: 30, height: 30, marginBottom: 6 },
@@ -305,7 +297,7 @@ const createStyles = (COLORS: any, isRTL: boolean) => StyleSheet.create({
     alignItems: 'center',
     gap: 14,
     backgroundColor: COLORS.primary,
-    borderRadius: 20,
+    borderRadius: 22,
     padding: 16,
     marginBottom: 4,
   },
@@ -317,7 +309,7 @@ const createStyles = (COLORS: any, isRTL: boolean) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  brandHeroTitle: { color: '#fff', fontSize: 17, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' },
+  brandHeroTitle: { color: '#fff', fontSize: 18, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
   brandHeroSub: { color: 'rgba(255,255,255,0.9)', fontSize: 12, marginTop: 4, lineHeight: 17, textAlign: isRTL ? 'right' : 'left' },
   qualityRow: { flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 10 },
   qualityChip: {
@@ -333,15 +325,15 @@ const createStyles = (COLORS: any, isRTL: boolean) => StyleSheet.create({
   },
   qualityChipText: { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary },
   issueList: { gap: 10 },
-  issueItem: { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, backgroundColor: COLORS.white, borderRadius: 16, borderWidth: 1, borderColor: COLORS.border },
+  issueItem: { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16, backgroundColor: COLORS.white, borderRadius: 18, borderWidth: 1, borderColor: COLORS.border },
   issueText: { fontSize: 15, color: COLORS.text },
   priceFooter: { position: 'absolute', bottom: 100, left: 20, right: 20, backgroundColor: COLORS.white, borderRadius: 24, padding: 20, elevation: 10, shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.1, shadowRadius: 12 },
   priceRow: { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   priceLabel: { fontSize: 13, color: COLORS.textSecondary },
-  priceValue: { fontSize: 18, fontWeight: '800', color: COLORS.primary, textAlign: isRTL ? 'left' : 'right' },
+  priceValue: { fontSize: 18, fontWeight: '700', color: COLORS.primary, textAlign: isRTL ? 'left' : 'right' },
   breakdownBox: {
     backgroundColor: COLORS.background,
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 12,
     marginBottom: 14,
     gap: 6,
@@ -355,5 +347,5 @@ const createStyles = (COLORS: any, isRTL: boolean) => StyleSheet.create({
   breakdownValue: { fontSize: 13, color: COLORS.text, fontWeight: '700' },
   breakdownNote: { fontSize: 11, color: COLORS.textSecondary, marginTop: 4, textAlign: isRTL ? 'right' : 'left' },
   bookButton: { backgroundColor: COLORS.primary, height: 50, borderRadius: 16, flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'center', alignItems: 'center', gap: 8 },
-  bookButtonText: { color: '#fff', fontSize: 15, fontWeight: 'bold' },
+  bookButtonText: { color: '#fff', fontSize: 15, fontWeight: '700' },
 });

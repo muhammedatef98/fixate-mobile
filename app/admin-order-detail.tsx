@@ -17,12 +17,11 @@ import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { PAYMENT_MODE_LABELS, type PaymentMode } from '../utils/paymentPlan';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
 import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import { supabase } from '../services/supabaseClient';
 import ImageViewer from '../components/ImageViewer';
-import { fmtAdminDate, fmtAdminDateTime, fmtAdminNumber } from '../utils/dateFormat';
+import { fmtAdminDateTime, fmtAdminNumber } from '../utils/dateFormat';
 import { logger } from '../utils/logger';
 import { resolveStorageUrls } from '../utils/resolveStorageUrls';
 import { getOrderTimeline, actorTypeLabel, timelineEventLabel, type OrderTimelineEvent } from '../services/orderTimelineService';
@@ -295,11 +294,11 @@ export default function AdminOrderDetailScreen() {
                         {dt(o.created_at)}
                       </Text>
                     </View>
-                    <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 14 }}>
+                    <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 14 }}>
                       {fmt(o.amount)} {sar}
                     </Text>
                     <View style={{ backgroundColor: m.color + '20', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}>
-                      <Text style={{ color: m.color, fontSize: 10.5, fontWeight: '700' }}>
+                      <Text style={{ color: m.color, fontSize: 11, fontWeight: '700' }}>
                         {isRTL ? m.ar : m.en}
                       </Text>
                     </View>
@@ -451,7 +450,7 @@ export default function AdminOrderDetailScreen() {
             }}>
               <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, marginBottom: 14 }}>
                 <MaterialCommunityIcons name="history" size={18} color={COLORS.primary} />
-                <Text style={{ fontSize: 15, fontWeight: '800', color: COLORS.text }}>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: COLORS.text }}>
                   {isRTL ? 'سجل حالة الطلب' : 'Order status history'}
                 </Text>
               </View>
@@ -464,12 +463,12 @@ export default function AdminOrderDetailScreen() {
                       {!isLast && <View style={{ width: 2, flex: 1, marginTop: 2, backgroundColor: COLORS.border }} />}
                     </View>
                     <View style={{ flex: 1, paddingBottom: isLast ? 0 : 14 }}>
-                      <Text style={{ fontSize: 14, fontWeight: '800', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }}>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }}>
                         {/* Courier / handoff rows carry event codes, not order
                             statuses — the shared map localizes them too. */}
                         {timelineEventLabel(ev.status, isRTL)?.label ?? STATUS_META(ev.status, isRTL).label}
                       </Text>
-                      <Text style={{ fontSize: 11.5, fontWeight: '600', color: COLORS.textSecondary, marginTop: 3, textAlign: isRTL ? 'right' : 'left' }}>
+                      <Text style={{ fontSize: 12, fontWeight: '600', color: COLORS.textSecondary, marginTop: 3, textAlign: isRTL ? 'right' : 'left' }}>
                         {fmtAdminDateTime(ev.created_at, isRTL)} · {actorTypeLabel(ev.actor_type, isRTL)}
                       </Text>
                       {!!ev.note && (
@@ -515,7 +514,7 @@ function Header({ isRTL, COLORS, title }: any) {
         iconSize={22}
         rtl
       />
-      <Text style={{ fontSize: 20, fontWeight: '800', color: COLORS.text }}>{title}</Text>
+      <Text style={{ fontSize: 20, fontWeight: '700', color: COLORS.text }}>{title}</Text>
       <View style={{ width: 26 }} />
     </View>
   );
@@ -534,8 +533,7 @@ function Section({ title, icon, children, COLORS, isRTL }: any) {
         <Text style={{
           color: COLORS.textSecondary,
           fontSize: 12,
-          fontWeight: '800',
-          letterSpacing: 0.8,
+          fontWeight: '700',
           textTransform: 'uppercase',
         }}>
           {title}
@@ -643,9 +641,9 @@ const createStyles = (C: any, isRTL: boolean) => {
       justifyContent: 'space-between',
       gap: 12,
     },
-    device: { color: C.text, fontSize: 19, fontWeight: '900', flex: 1, textAlign: isRTL ? 'right' : 'left' },
+    device: { color: C.text, fontSize: 20, fontWeight: '700', flex: 1, textAlign: isRTL ? 'right' : 'left' },
     statusPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
-    statusPillText: { fontSize: 12, fontWeight: '800' },
+    statusPillText: { fontSize: 12, fontWeight: '700' },
     orderId: { color: C.textSecondary, fontSize: 12, fontWeight: '700', marginTop: 4, textAlign: isRTL ? 'right' : 'left' },
     muted: { color: C.textSecondary, fontSize: 13 },
     kvRow: {
@@ -658,7 +656,7 @@ const createStyles = (C: any, isRTL: boolean) => {
     kvKey: { color: C.textSecondary, fontSize: 13, flexShrink: 0, maxWidth: '42%', textAlign: isRTL ? 'right' : 'left' },
     kvVal: { color: C.text, fontSize: 13, fontWeight: '700', flex: 1, textAlign: isRTL ? 'left' : 'right' },
     miniPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
-    miniPillText: { fontSize: 11, fontWeight: '800' },
+    miniPillText: { fontSize: 11, fontWeight: '700' },
     photoWrap: {
       position: 'relative',
       width: 96,

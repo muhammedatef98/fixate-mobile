@@ -15,7 +15,7 @@ import {
   TextInput,
   Switch,
 } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
 import {
@@ -487,7 +487,7 @@ function SettingsForm({ settings, isRTL, COLORS, styles, onSaved }: any) {
 
       {/* Warranty certificate look */}
       <View style={{ height: 1, backgroundColor: COLORS.border, marginVertical: 16 }} />
-      <Text style={{ color: COLORS.text, fontSize: 14, fontWeight: '800', marginBottom: 4, textAlign: isRTL ? 'right' : 'left' }}>
+      <Text style={{ color: COLORS.text, fontSize: 14, fontWeight: '700', marginBottom: 4, textAlign: isRTL ? 'right' : 'left' }}>
         {isRTL ? 'شكل شهادة الضمان' : 'Warranty certificate look'}
       </Text>
       <Text style={{ color: COLORS.textSecondary, fontSize: 12, lineHeight: 18, marginBottom: 12, textAlign: isRTL ? 'right' : 'left' }}>
@@ -516,34 +516,34 @@ const createStyles = (C: any, isRTL: boolean) =>
     tab: { flex: 1, paddingVertical: 12, alignItems: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
     tabText: { fontSize: 14, fontWeight: '700' },
     row: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: BORDER_RADIUS.lg ?? 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: C.border, gap: 10 },
-    invNo: { color: C.text, fontSize: 15, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' },
+    invNo: { color: C.text, fontSize: 15, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     invSub: { color: C.textSecondary, fontSize: 12, marginTop: 3, textAlign: isRTL ? 'right' : 'left' },
-    invTotal: { color: C.text, fontSize: 15, fontWeight: '800' },
+    invTotal: { color: C.text, fontSize: 15, fontWeight: '700' },
     backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
     sheet: { backgroundColor: C.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: SPACING.lg, paddingBottom: 36 },
-    sheetTitle: { color: C.text, fontSize: 18, fontWeight: '800' },
+    sheetTitle: { color: C.text, fontSize: 18, fontWeight: '700' },
     detailHead: { alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
     dRow: { justifyContent: 'space-between', paddingVertical: 6, gap: 10 },
     dLabel: { color: C.textSecondary, fontSize: 13 },
     dValue: { color: C.text, fontSize: 13, fontWeight: '700', flexShrink: 1, textAlign: isRTL ? 'left' : 'right' },
     lineHead: { flexDirection: isRTL ? 'row-reverse' : 'row', marginTop: 16, paddingBottom: 6, borderBottomWidth: 1, borderBottomColor: C.border },
-    lineHeadText: { color: C.textSecondary, fontSize: 11, fontWeight: '800' },
+    lineHeadText: { color: C.textSecondary, fontSize: 11, fontWeight: '700' },
     lineRow: { paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: C.border, gap: 10 },
     lineLabel: { color: C.text, fontSize: 13, textAlign: isRTL ? 'right' : 'left' },
     lineAmt: { color: C.text, fontSize: 13, fontWeight: '700' },
-    totalsBox: { marginTop: 12, backgroundColor: C.card, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: C.border },
+    totalsBox: { marginTop: 12, backgroundColor: C.card, borderRadius: 14, padding: 12, borderWidth: 1, borderColor: C.border },
     tRow: { justifyContent: 'space-between', paddingVertical: 4 },
     tRowGrand: { borderTopWidth: 1, borderTopColor: C.border, marginTop: 6, paddingTop: 8 },
     tLabel: { color: C.textSecondary, fontSize: 13 },
-    tLabelGrand: { color: C.text, fontSize: 16, fontWeight: '800' },
+    tLabelGrand: { color: C.text, fontSize: 16, fontWeight: '700' },
     tValue: { color: C.text, fontSize: 13, fontWeight: '700' },
-    tValueGrand: { color: C.primary, fontSize: 18, fontWeight: '800' },
+    tValueGrand: { color: C.primary, fontSize: 18, fontWeight: '700' },
     primaryBtn: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, backgroundColor: C.primary, borderRadius: 14, paddingVertical: 15, alignItems: 'center', justifyContent: 'center', marginTop: 20 },
-    primaryBtnText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+    primaryBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
     statusActions: { gap: 8, marginTop: 14, justifyContent: 'center' },
     smallBtn: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 10, borderWidth: 1.5 },
-    smallBtnText: { fontSize: 13, fontWeight: '800' },
+    smallBtnText: { fontSize: 13, fontWeight: '700' },
     fieldLabel: { color: C.text, fontSize: 13, fontWeight: '700', marginBottom: 6, textAlign: isRTL ? 'right' : 'left' },
-    input: { backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10, color: C.text, fontSize: 14, textAlign: isRTL ? 'right' : 'left' },
+    input: { backgroundColor: C.card, borderWidth: 1, borderColor: C.border, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 10, color: C.text, fontSize: 14, textAlign: isRTL ? 'right' : 'left' },
     toggleRow: { alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 },
   });

@@ -20,12 +20,12 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { validateSaudiId, validateSaudiIban, validatePhone } from '../utils/validation';
 import { submitTechnicianApplication } from '../services/technicianOnboardingService';
 import { getFriendlyError } from '../utils/errorMessages';
 import { safeBack } from '../utils/navigation';
 import SaudiCityPicker from '../components/SaudiCityPicker';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 const SPECIALTIES: { id: string; ar: string; en: string; icon: any }[] = [
   { id: 'mobile', ar: 'جوالات', en: 'Mobile phones', icon: 'cellphone' },
@@ -148,18 +148,11 @@ export default function TechnicianOnboardingScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       {/* Lightweight header — keeps the focus on the form */}
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => (step > 1 ? setStep(step - 1) : safeBack('/role-selection'))}
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-          style={styles.backBtn}
-        >
-          <RTLIonicon name="chevron-back" size={22} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={[styles.title, { color: COLORS.text }]}>{isRTL ? 'تسجيل فني' : 'Become a technician'}</Text>
-        <Text style={styles.stepBadge}>{step}/3</Text>
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'تسجيل فني' : 'Become a technician'}
+        onBack={() => (step > 1 ? setStep(step - 1) : safeBack('/role-selection'))}
+        right={<Text style={styles.stepBadge}>{step}/3</Text>}
+      />
 
       {/* Progress dots */}
       <View style={styles.progress}>
@@ -498,8 +491,8 @@ function Field({
         style={{
           flexDirection: isRTL ? 'row-reverse' : 'row',
           alignItems: 'center',
-          borderWidth: 1.5,
-          borderRadius: BORDER_RADIUS.md,
+          borderWidth: 1,
+          borderRadius: BORDER_RADIUS.lg,
           paddingHorizontal: 12,
           backgroundColor: COLORS.card,
           borderColor,
@@ -553,7 +546,7 @@ function UploadCard({ label, hint, required, uri, onPick, onClear, COLORS, isRTL
           backgroundColor: COLORS.card,
           borderColor: COLORS.primary,
           borderWidth: 1,
-          borderRadius: BORDER_RADIUS.md,
+          borderRadius: BORDER_RADIUS.lg,
           padding: 10,
           gap: 12,
         }}>
@@ -585,9 +578,9 @@ function UploadCard({ label, hint, required, uri, onPick, onClear, COLORS, isRTL
           style={{
             backgroundColor: COLORS.card,
             borderColor: COLORS.border,
-            borderWidth: 1.5,
+            borderWidth: 1,
             borderStyle: 'dashed',
-            borderRadius: BORDER_RADIUS.md,
+            borderRadius: BORDER_RADIUS.lg,
             padding: 18,
             alignItems: 'center',
             justifyContent: 'center',
@@ -621,17 +614,12 @@ function PrimaryButton({ disabled, onPress, label, loading, COLORS }: any) {
       style={{
         backgroundColor: COLORS.primary,
         paddingVertical: 16,
-        borderRadius: BORDER_RADIUS.md,
+        borderRadius: BORDER_RADIUS.lg,
         alignItems: 'center',
         marginTop: 24,
         opacity: disabled ? 0.4 : 1,
-        minHeight: 54,
+        minHeight: 56,
         justifyContent: 'center',
-        shadowColor: COLORS.primary,
-        shadowOpacity: disabled ? 0 : 0.2,
-        shadowOffset: { width: 0, height: 4 },
-        shadowRadius: 10,
-        elevation: disabled ? 0 : 4,
       }}
       accessibilityRole="button"
       accessibilityState={{ disabled }}
@@ -651,28 +639,9 @@ const makeStyles = (C: any, isRTL: boolean) =>
     // flexGrow keeps short steps filling the viewport; the large bottom pad
     // gives room to scroll the last field above the keyboard on small screens.
     scrollContent: { padding: SPACING.lg, paddingBottom: 140, flexGrow: 1 },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-      backgroundColor: C.card,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: C.border,
-    },
-    backBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      backgroundColor: C.background,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    title: { fontSize: 16, fontWeight: '800' },
     stepBadge: {
       color: C.primary,
-      fontWeight: '800',
+      fontWeight: '700',
       fontSize: 13,
       backgroundColor: C.primary + '15',
       paddingHorizontal: 10,
@@ -703,17 +672,10 @@ const makeStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    sectionTitle: { fontSize: 19, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' },
+    sectionTitle: { fontSize: 20, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     sectionSubtitle: { fontSize: 12, lineHeight: 18, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
     fieldLabel: { fontWeight: '600', fontSize: 13, marginBottom: 8, marginTop: 4, textAlign: isRTL ? 'right' : 'left' },
     fieldHint: { fontSize: 11, marginTop: -4, marginBottom: 10, textAlign: isRTL ? 'right' : 'left' },
-    chip: {
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      borderRadius: 999,
-      borderWidth: 1,
-    },
-    chipText: { fontWeight: '600', fontSize: 13 },
     specGrid: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       flexWrap: 'wrap',
@@ -722,8 +684,8 @@ const makeStyles = (C: any, isRTL: boolean) =>
     },
     specCard: {
       width: '48%',
-      borderWidth: 1.5,
-      borderRadius: BORDER_RADIUS.md,
+      borderWidth: 1,
+      borderRadius: BORDER_RADIUS.lg,
       padding: 14,
       gap: 8,
       minHeight: 86,
@@ -741,8 +703,8 @@ const makeStyles = (C: any, isRTL: boolean) =>
       justifyContent: 'center',
     },
     bioWrap: {
-      borderWidth: 1.5,
-      borderRadius: BORDER_RADIUS.md,
+      borderWidth: 1,
+      borderRadius: BORDER_RADIUS.lg,
       padding: 12,
     },
     bioInput: {
@@ -757,7 +719,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
     },
     reviewCard: {
       borderWidth: 1,
-      borderRadius: BORDER_RADIUS.md,
+      borderRadius: BORDER_RADIUS.lg,
       padding: SPACING.md,
       marginVertical: 14,
     },
@@ -773,7 +735,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       alignItems: 'flex-start',
       gap: 8,
       padding: 12,
-      borderRadius: BORDER_RADIUS.md,
+      borderRadius: BORDER_RADIUS.lg,
       marginTop: 6,
     },
     disclaimerText: {

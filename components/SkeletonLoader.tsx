@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
   },
   card: {
     padding: 16,
-    borderRadius: 12,
+    borderRadius: 14,
   },
   cardHeader: {
     flexDirection: 'row',
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
   },
   orderCard: {
     padding: 16,
-    borderRadius: 12,
+    borderRadius: 14,
     marginBottom: 12,
   },
   orderHeader: {
@@ -161,6 +161,6 @@ const styles = StyleSheet.create({
   profileContainer: {
     alignItems: 'center',
     padding: 24,
-    borderRadius: 12,
+    borderRadius: 14,
   },
 });

@@ -75,7 +75,7 @@ const styles = StyleSheet.create({
     gap: 4,
     alignSelf: 'flex-start',
   },
-  label: { fontWeight: '800' },
+  label: { fontWeight: '700' },
 });
 
 export default VerifiedBadge;

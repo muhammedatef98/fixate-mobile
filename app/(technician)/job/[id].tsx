@@ -8,7 +8,7 @@ import { MaterialIcons, Ionicons, FontAwesome5 } from '@expo/vector-icons';
 import { useApp } from '../../../contexts/AppContext';
 import { requests } from '../../../lib/supabase-api';
 import { logger } from '../../../utils/logger';
-import { RTLMaterialIcon } from '../../../components/RTLIcon';
+import ScreenHeader from '../../../components/ui/ScreenHeader';
 
 const JOB_STEPS = [
   { id: 'arrive', label: 'الوصول لموقع العميل', labelEn: 'Arrive at location', icon: 'location-arrow' },
@@ -143,12 +143,10 @@ export default function ActiveJobScreen() {
   return (
     <SafeAreaView style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => router.back()} style={styles.backBtn}>
-          <RTLMaterialIcon name="arrow-back" size={24} color="#FFF" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{isRTL ? 'طلب #' : 'Order #'}{id?.slice(0, 4)}</Text>
-        <View style={styles.statusBadge}>
+      <ScreenHeader
+        title={`${isRTL ? 'طلب #' : 'Order #'}${id?.slice(0, 4)}`}
+        onBack={() => router.back()}
+        right={<View style={styles.statusBadge}>
           <Text style={styles.statusText}>
             {status === 'en_route' 
               ? (isRTL ? 'في الطريق' : 'En Route') 
@@ -156,8 +154,8 @@ export default function ActiveJobScreen() {
                 ? (isRTL ? 'جاري العمل' : 'Working') 
                 : (isRTL ? 'مكتمل' : 'Completed')}
           </Text>
-        </View>
-      </View>
+        </View>}
+      />
 
       <ScrollView contentContainerStyle={styles.content}>
         {/* Customer Card */}
@@ -286,31 +284,15 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  header: {
-    backgroundColor: COLORS.primary,
-    padding: SPACING.l,
-    paddingTop: 50,
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  backBtn: {
-    padding: 8,
-  },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFF',
-  },
   statusBadge: {
     backgroundColor: 'rgba(255,255,255,0.2)',
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 20,
+    borderRadius: 22,
   },
   statusText: {
     color: '#FFF',
-    fontWeight: 'bold',
+    fontWeight: '700',
     fontSize: 12,
   },
   content: {
@@ -319,7 +301,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   card: {
     backgroundColor: COLORS.surface,
-    borderRadius: 16,
+    borderRadius: 18,
     padding: SPACING.l,
     marginBottom: SPACING.m,
   },
@@ -339,7 +321,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   customerName: {
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: '700',
     color: COLORS.text,
     marginBottom: 4,
   },
@@ -362,7 +344,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   sectionTitle: {
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '700',
     color: COLORS.text,
     marginBottom: SPACING.m,
   },
@@ -379,7 +361,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   timerCard: {
     backgroundColor: COLORS.surface,
-    borderRadius: 16,
+    borderRadius: 18,
     padding: SPACING.l,
     marginBottom: SPACING.m,
     alignItems: 'center',
@@ -393,7 +375,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   timerValue: {
     fontSize: 48,
-    fontWeight: 'bold',
+    fontWeight: '700',
     color: COLORS.primary,
     fontVariant: ['tabular-nums'],
   },
@@ -409,7 +391,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     alignItems: 'center',
     backgroundColor: COLORS.surface,
     padding: SPACING.l,
-    borderRadius: 12,
+    borderRadius: 14,
     marginBottom: SPACING.s,
     borderWidth: 1,
     borderColor: COLORS.border,
@@ -456,7 +438,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   mainBtn: {
     backgroundColor: COLORS.primary,
     padding: 16,
-    borderRadius: 16,
+    borderRadius: 18,
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
@@ -469,6 +451,6 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   mainBtnText: {
     color: '#FFF',
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 });

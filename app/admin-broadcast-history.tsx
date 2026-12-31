@@ -6,12 +6,10 @@ import {
   SafeAreaView,
   StatusBar,
   ScrollView,
-  TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
   Alert,
 } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
@@ -147,7 +145,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
     container: { flex: 1, backgroundColor: C.background },
     card: { backgroundColor: C.card, borderRadius: BORDER_RADIUS.lg, borderWidth: 1, borderColor: C.border, padding: SPACING.lg },
     rowBetween: { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-    itemTitle: { color: C.text, fontWeight: '800', fontSize: 14, flex: 1, textAlign: isRTL ? 'right' : 'left' },
+    itemTitle: { color: C.text, fontWeight: '700', fontSize: 14, flex: 1, textAlign: isRTL ? 'right' : 'left' },
     itemDate: { color: C.textSecondary, fontSize: 11 },
     itemBody: { color: C.text, fontSize: 13, marginTop: 6, textAlign: isRTL ? 'right' : 'left' },
     pillRow: { flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },

@@ -125,7 +125,7 @@ const createStyles = (COLORS: ThemeColors, isRTL: boolean) =>
   StyleSheet.create({
     container: {
       backgroundColor: COLORS.primary + '0D',
-      borderRadius: 12,
+      borderRadius: 14,
       borderWidth: 1,
       borderColor: COLORS.primary + '22',
       padding: 14,
@@ -158,7 +158,7 @@ const createStyles = (COLORS: ThemeColors, isRTL: boolean) =>
       gap: 8,
     },
     ruleText: {
-      fontSize: 12.5,
+      fontSize: 13,
       fontWeight: '600',
       textAlign: isRTL ? 'right' : 'left',
       writingDirection: isRTL ? 'rtl' : 'ltr',

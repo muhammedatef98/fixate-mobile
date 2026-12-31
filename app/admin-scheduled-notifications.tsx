@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -313,7 +313,7 @@ export default function AdminScheduledScreen() {
               <TouchableOpacity onPress={() => setPickerMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))} style={{ padding: 6 }}>
                 <MaterialCommunityIcons name={isRTL ? 'chevron-right' : 'chevron-left'} size={22} color={COLORS.primary} />
               </TouchableOpacity>
-              <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 15 }}>
+              <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 15 }}>
                 {pickerMonth.toLocaleDateString(isRTL ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-US', { calendar: 'gregory', month: 'long', year: 'numeric' })}
               </Text>
               <TouchableOpacity onPress={() => setPickerMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))} style={{ padding: 6 }}>
@@ -354,7 +354,7 @@ export default function AdminScheduledScreen() {
                         onPress={() => { if (day) { setSelectedDate(new Date(year, month, day)); setDatePickerOpen(false); } }}
                         disabled={!day}
                       >
-                        <Text style={{ color: isSelected ? '#fff' : isToday ? COLORS.primary : day ? COLORS.text : 'transparent', fontWeight: isSelected || isToday ? '800' : '500', fontSize: 13 }}>
+                        <Text style={{ color: isSelected ? '#fff' : isToday ? COLORS.primary : day ? COLORS.text : 'transparent', fontWeight: isSelected || isToday ? '700' : '500', fontSize: 13 }}>
                           {day ?? '·'}
                         </Text>
                       </TouchableOpacity>
@@ -371,7 +371,7 @@ export default function AdminScheduledScreen() {
       <Modal visible={timePickerOpen} transparent animationType="fade" onRequestClose={() => setTimePickerOpen(false)}>
         <TouchableOpacity style={{ flex: 1, backgroundColor: 'rgba(0,0,0,0.45)', justifyContent: 'center', alignItems: 'center' }} activeOpacity={1} onPress={() => setTimePickerOpen(false)}>
           <TouchableOpacity activeOpacity={1} onPress={(e) => e.stopPropagation()} style={{ width: 280, backgroundColor: COLORS.card, borderRadius: BORDER_RADIUS.lg, padding: SPACING.lg }}>
-            <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 15, textAlign: 'center', marginBottom: 16 }}>
+            <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 15, textAlign: 'center', marginBottom: 16 }}>
               {isRTL ? 'اختر الوقت' : 'Pick a time'}
             </Text>
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, justifyContent: 'center' }}>
@@ -420,7 +420,7 @@ export default function AdminScheduledScreen() {
                     onPress={() => setSelectedAmPm(ampm)}
                     style={{ paddingVertical: 10, paddingHorizontal: 14, borderRadius: BORDER_RADIUS.md, backgroundColor: selectedAmPm === ampm ? COLORS.primary : COLORS.background, borderWidth: 1, borderColor: selectedAmPm === ampm ? COLORS.primary : COLORS.border }}
                   >
-                    <Text style={{ color: selectedAmPm === ampm ? '#fff' : COLORS.text, fontWeight: '800', fontSize: 15 }}>
+                    <Text style={{ color: selectedAmPm === ampm ? '#fff' : COLORS.text, fontWeight: '700', fontSize: 15 }}>
                       {isRTL ? (ampm === 'AM' ? 'ص' : 'م') : ampm}
                     </Text>
                   </TouchableOpacity>
@@ -431,7 +431,7 @@ export default function AdminScheduledScreen() {
               onPress={() => setTimePickerOpen(false)}
               style={{ marginTop: 16, backgroundColor: COLORS.primary, paddingVertical: 12, borderRadius: BORDER_RADIUS.md, alignItems: 'center' }}
             >
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>{isRTL ? 'تأكيد' : 'Confirm'}</Text>
+              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>{isRTL ? 'تأكيد' : 'Confirm'}</Text>
             </TouchableOpacity>
           </TouchableOpacity>
         </TouchableOpacity>
@@ -463,19 +463,19 @@ const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
     card: { backgroundColor: C.card, borderRadius: BORDER_RADIUS.lg, borderWidth: 1, borderColor: C.border, padding: SPACING.lg },
-    sectionTitle: { color: C.text, fontWeight: '800', fontSize: 15, marginBottom: 10, textAlign: isRTL ? 'right' : 'left' },
-    sectionTitleOutside: { color: C.text, fontWeight: '800', fontSize: 15, textAlign: isRTL ? 'right' : 'left' },
+    sectionTitle: { color: C.text, fontWeight: '700', fontSize: 15, marginBottom: 10, textAlign: isRTL ? 'right' : 'left' },
+    sectionTitleOutside: { color: C.text, fontWeight: '700', fontSize: 15, textAlign: isRTL ? 'right' : 'left' },
     label: { color: C.textSecondary, fontWeight: '700', fontSize: 12, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' },
     input: { borderWidth: 1, borderColor: C.border, borderRadius: BORDER_RADIUS.md, backgroundColor: C.background, padding: 12, fontSize: 14, color: C.text, textAlign: isRTL ? 'right' : 'left' },
     chipsRow: { flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8 },
     row2: { gap: 10 },
-    note: { color: C.textSecondary, fontSize: 11.5, marginTop: 8, textAlign: isRTL ? 'right' : 'left' },
+    note: { color: C.textSecondary, fontSize: 12, marginTop: 8, textAlign: isRTL ? 'right' : 'left' },
     primaryBtn: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: C.primary, paddingVertical: 14, borderRadius: BORDER_RADIUS.md, marginTop: 16 },
-    primaryBtnText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+    primaryBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
     secondaryBtn: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: C.primary + '14', borderWidth: 1, borderColor: C.primary, paddingVertical: 12, borderRadius: BORDER_RADIUS.md, marginTop: 10 },
-    secondaryBtnText: { color: C.primary, fontWeight: '800', fontSize: 13, flexShrink: 1 },
+    secondaryBtnText: { color: C.primary, fontWeight: '700', fontSize: 13, flexShrink: 1 },
     rowBetween: { justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-    itemTitle: { color: C.text, fontWeight: '800', fontSize: 14, flex: 1, textAlign: isRTL ? 'right' : 'left' },
+    itemTitle: { color: C.text, fontWeight: '700', fontSize: 14, flex: 1, textAlign: isRTL ? 'right' : 'left' },
     itemBody: { color: C.text, fontSize: 13, marginTop: 6, textAlign: isRTL ? 'right' : 'left' },
     pillRow: { flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
   });

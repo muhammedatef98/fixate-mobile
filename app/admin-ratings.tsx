@@ -15,11 +15,10 @@ import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import { adminListRatings } from '../services/reviewService';
 import { formatAppDateOnly } from '../lib/formatDate';
 import GearLoader from '../components/GearLoader';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 interface AdminRatingRow {
   id: string;
@@ -96,20 +95,10 @@ export default function AdminRatingsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <AnimatedBackButton
-          onPress={() => router.back()}
-          color={COLORS.text}
-          backgroundColor={COLORS.surface ?? COLORS.background}
-          size={42}
-          iconSize={22}
-          rtl
-        />
-        <Text style={styles.headerTitle}>
-          {isRTL ? 'التقييمات والتعليقات' : 'Ratings & Reviews'}
-        </Text>
-        <View style={{ width: 26 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'التقييمات والتعليقات' : 'Ratings & Reviews'}
+        onBack={() => router.back()}
+      />
 
       <View style={styles.filterRow}>
         {(['all', 'low', 'commented'] as const).map((k) => {
@@ -209,15 +198,6 @@ export default function AdminRatingsScreen() {
 const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: SPACING.m,
-      borderBottomWidth: 1,
-      borderBottomColor: C.border,
-    },
-    headerTitle: { fontSize: 18, fontWeight: '800', color: C.text },
     filterRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       gap: 8,

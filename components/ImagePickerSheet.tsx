@@ -145,7 +145,7 @@ const createStyles = (C: ReturnType<typeof getColors>, isRTL: boolean) =>
     },
     title: {
       fontSize: 16,
-      fontWeight: '800',
+      fontWeight: '700',
       color: C.text,
       marginBottom: 12,
       textAlign: isRTL ? 'right' : 'left',

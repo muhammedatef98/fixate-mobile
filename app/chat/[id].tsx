@@ -23,7 +23,6 @@ import { useApp } from '../../contexts/AppContext';
 import { markMessagesAsRead } from '../../services/messagingService';
 import { chat, auth, requests } from '../../lib/supabase-api';
 import { logger } from '../../utils/logger';
-import { RTLIonicon } from '../../components/RTLIcon';
 import { safeBack } from '../../utils/navigation';
 import { useScrollToEndOnKeyboard } from '../../hooks/useScrollToEndOnKeyboard';
 import { uploadOrderMedia } from '../../services/storageService';
@@ -32,6 +31,7 @@ import ImageViewer from '../../components/ImageViewer';
 import { formatAppTimeOnly } from '../../lib/formatDate';
 import { getInputDirection } from '../../utils/rtl';
 import GearLoader from '../../components/GearLoader';
+import ChatHeader from '../../components/ui/ChatHeader';
 
 async function resolveMessageImages(msgs: any[]): Promise<any[]> {
   const imageUrls = msgs
@@ -420,6 +420,7 @@ export default function ChatScreen() {
   // cancelled), the technician can read the full history but can no longer
   // send. The customer side is unaffected.
   const chatLocked = isTechnician && TERMINAL_STATUSES.includes(order?.status);
+  const orderNo = `#${order?.order_number ?? (order?.id ?? '').slice(0, 6)}`;
   const quickReplies = isTechnician
     ? (isRTL ? QUICK_REPLIES_TECHNICIAN_AR : QUICK_REPLIES_TECHNICIAN_EN)
     : (isRTL ? QUICK_REPLIES_CUSTOMER_AR : QUICK_REPLIES_CUSTOMER_EN);
@@ -427,32 +428,25 @@ export default function ChatScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => safeBack('/(customer)/orders')} style={styles.backBtn}>
-          <RTLIonicon name="chevron-back" size={22} color={COLORS.text} />
-        </TouchableOpacity>
-
-        <View style={styles.headerCenter}>
+      <ChatHeader
+        onBack={() => safeBack('/(customer)/orders')}
+        avatar={
           <View style={[styles.headerAvatar, { backgroundColor: COLORS.primary }]}>
-            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{initial}</Text>
+            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>{initial}</Text>
           </View>
-          <View style={{ flex: 1 }}>
-            {/* Technician sees "customer name — #order" (order number alone
-                when the name is missing); customer keeps the technician name. */}
-            <Text style={[styles.headerTitle, { color: COLORS.text }]} numberOfLines={1}>
-              {(() => {
-                const no = `#${order?.order_number ?? (order?.id ?? '').slice(0, 6)}`;
-                if (isTechnician) return otherPartyName ? `${otherPartyName} — ${no}` : no;
-                return otherPartyName || (isRTL ? 'الفني' : 'Technician');
-              })()}
-            </Text>
-            <Text style={[styles.headerSubtitle, { color: COLORS.textSecondary }]} numberOfLines={1}>
-              {order?.device_brand} {order?.device_model}
-              {isTechnician ? '' : ` · #${order?.order_number ?? (order?.id ?? '').slice(0, 6)}`}
-            </Text>
-          </View>
-        </View>
-
+        }
+        // Technician sees "customer name — #order" (order number alone when the
+        // name is missing); customer keeps the technician name.
+        title={
+          isTechnician
+            ? otherPartyName ? `${otherPartyName} — ${orderNo}` : orderNo
+            : otherPartyName || (isRTL ? 'الفني' : 'Technician')
+        }
+        subtitle={[
+          [order?.device_brand, order?.device_model].filter(Boolean).join(' '),
+          isTechnician ? '' : orderNo,
+        ].filter(Boolean).join(' · ')}
+        right={
         <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8 }}>
           {/* "View job" — routes to the order/job page so the technician (or
               customer) can jump from the conversation back to the actual
@@ -486,7 +480,8 @@ export default function ChatScreen() {
             </TouchableOpacity>
           ) : null}
         </View>
-      </View>
+        }
+      />
 
       {/* KeyboardAvoidingView wraps list + quick replies + input so the
           list resizes with the keyboard instead of letting messages slide
@@ -544,14 +539,14 @@ export default function ChatScreen() {
 
       {/* Input — replaced by a read-only banner when the chat is locked. */}
       {chatLocked ? (
-        <View style={[styles.lockedBanner, { backgroundColor: COLORS.card, borderTopColor: COLORS.border, paddingBottom: 16 + insets.bottom }]}>
+        <View style={[styles.lockedBanner, { paddingBottom: 16 + insets.bottom }]}>
           <Ionicons name="lock-closed" size={16} color={COLORS.textSecondary} />
           <Text style={[styles.lockedBannerText, { color: COLORS.textSecondary }]}>
             {lockedBannerLabel(order?.status, isRTL)}
           </Text>
         </View>
       ) : (
-      <View style={[styles.inputBar, { backgroundColor: COLORS.card, borderTopColor: COLORS.border, paddingBottom: 8 + insets.bottom }]}>
+      <View style={[styles.inputBar, { paddingBottom: 8 + insets.bottom }]}>
           {/* Attachment menu — image + location */}
           <TouchableOpacity
             onPress={sendImage}
@@ -614,30 +609,6 @@ export default function ChatScreen() {
 const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      backgroundColor: C.card,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: C.border,
-    },
-    backBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      backgroundColor: C.background,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    headerCenter: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      flex: 1,
-      gap: 10,
-      marginHorizontal: 10,
-    },
     headerAvatar: {
       width: 38,
       height: 38,
@@ -645,8 +616,6 @@ const makeStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    headerTitle: { fontSize: 17, fontWeight: '800' },
-    headerSubtitle: { fontSize: 12, marginTop: 2 },
     callBtn: {
       width: 36,
       height: 36,
@@ -677,9 +646,9 @@ const makeStyles = (C: any, isRTL: boolean) =>
     inputBar: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'flex-end',
-      padding: 8,
       gap: 8,
-      borderTopWidth: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
     },
     lockedBanner: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -691,7 +660,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       borderTopWidth: 1,
     },
     lockedBannerText: {
-      fontSize: 13.5,
+      fontSize: 14,
       fontWeight: '700',
     },
     input: {

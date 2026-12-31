@@ -20,12 +20,12 @@ import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { supabase } from '../services/supabaseClient';
 import { logger } from '../utils/logger';
-import { RTLIonicon } from '../components/RTLIcon';
 import { getColors } from '../constants/theme';
 import { safeBack } from '../utils/navigation';
 import Avatar from '../components/Avatar';
 import { uploadAvatar } from '../services/storageService';
 import { updateUserProfile } from '../services/userService';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 // Where Supabase sends the user after it verifies an email-change token.
 // Must be in the project's Auth redirect allow-list (https://fixate.site/**).
@@ -473,20 +473,7 @@ export default function EditProfileScreen() {
         barStyle={isDark ? 'light-content' : 'dark-content'}
         backgroundColor={COLORS.card}
       />
-      <View style={styles.header}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-          onPress={() => safeBack()}
-          style={styles.backButton}
-        >
-          <RTLIonicon name="chevron-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>
-          {isRTL ? 'تعديل الملف الشخصي' : 'Edit Profile'}
-        </Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'تعديل الملف الشخصي' : 'Edit Profile'} onBack={() => safeBack()} />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -668,18 +655,6 @@ export default function EditProfileScreen() {
 const createStyles = (C: ReturnType<typeof getColors>, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      height: 60,
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      backgroundColor: C.card,
-      paddingHorizontal: 16,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: C.border,
-    },
-    headerTitle: { fontSize: 18, fontWeight: 'bold', color: C.text },
-    backButton: { padding: 8 },
     content: { padding: 20, paddingBottom: 80, flexGrow: 1 },
     avatarSection: { alignItems: 'center', marginBottom: 24 },
     avatarWrap: { position: 'relative' },
@@ -714,7 +689,7 @@ const createStyles = (C: ReturnType<typeof getColors>, isRTL: boolean) =>
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
       backgroundColor: C.card,
-      borderRadius: 12,
+      borderRadius: 14,
       borderWidth: 1,
       borderColor: C.border,
       paddingHorizontal: 12,
@@ -769,5 +744,5 @@ const createStyles = (C: ReturnType<typeof getColors>, isRTL: boolean) =>
       alignItems: 'center',
       marginTop: 10,
     },
-    saveButtonText: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
+    saveButtonText: { color: '#fff', fontSize: 18, fontWeight: '700' },
   });

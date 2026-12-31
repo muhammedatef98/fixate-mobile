@@ -17,7 +17,6 @@ import { canAccessAdmin } from '../constants/admin';
 import { decideAuthFlowTarget } from '../utils/routeDecision';
 import { OrdersProvider } from '../contexts/OrdersContext';
 import { LoyaltyProvider } from '../contexts/LoyaltyContext';
-import { supabase } from '../lib/supabase';
 import ErrorBoundary from '../components/ErrorBoundary';
 import OfflineBanner from '../components/OfflineBanner';
 import BlockedScreen from '../components/BlockedScreen';
@@ -323,7 +322,7 @@ function RootLayoutContent() {
                 headerTintColor: '#fff',
               }),
           headerTitleStyle: {
-            fontWeight: 'bold',
+            fontWeight: '700',
           },
           headerBackTitle: language === 'ar' ? 'رجوع' : 'Back',
           animation: language === 'ar' ? 'slide_from_left' : 'slide_from_right',

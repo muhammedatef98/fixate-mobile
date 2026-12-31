@@ -12,12 +12,9 @@ import {
   Animated,
   RefreshControl,
   Alert,
-  Modal,
-  Linking,
-  Switch,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { MaterialIcons, MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
+import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../../constants/theme';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -39,6 +36,13 @@ import { Riyal } from '../../components/Riyal';
 import { getPlatformSettings } from '../../services/platformSettingsService';
 import { jobNetEarning } from '../../utils/technicianEarnings';
 import { getOrderStatusColor } from '../../types/order';
+import { TECH_NAV_HEIGHT } from '../../components/BottomNavTech';
+import { EmptyState } from '../../components/ui/EmptyState';
+import HeroCard from '../../components/ui/HeroCard';
+import HeroSwitch from '../../components/ui/HeroSwitch';
+import { ListGroup, ListRow } from '../../components/ui/ListGroup';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import SegmentedTabs from '../../components/ui/SegmentedTabs';
 
 const { width } = Dimensions.get('window');
 
@@ -297,18 +301,20 @@ export default function TechnicianHomeScreen() {
     >
       <View style={styles.orderHeader}>
         <View style={styles.orderHeaderLeft}>
+          <View style={styles.deviceTile}>
           <MaterialCommunityIcons 
             name={order.device_brand?.toLowerCase().includes('apple') ? 'apple' : 
                   order.device_brand?.toLowerCase().includes('samsung') ? 'android' : 
                   'cellphone'} 
-            size={32} 
-            color={COLORS.primary} 
+            size={24}
+            color={COLORS.primary}
           />
+          </View>
           <View style={styles.orderInfo}>
             <Text style={[styles.orderTitle, { color: COLORS.text }]}>
               {order.device_brand} {order.device_model}
             </Text>
-            <Text style={[styles.orderSubtitle, { color: COLORS.textSecondary }]}>
+            <Text style={[styles.orderSubtitle, { color: COLORS.textSecondary }]} numberOfLines={2}>
               {order.issue_description || (isRTL ? 'لا يوجد وصف' : 'No description')}
             </Text>
           </View>
@@ -382,58 +388,32 @@ export default function TechnicianHomeScreen() {
     // no inbound work right now. Off-duty surfaces a one-tap recovery.
     const isAvailableTab = activeTab === 'available';
     const offDuty = isAvailableTab && !isAvailable;
+    if (offDuty) {
+      return (
+        <EmptyState
+          tone="warning"
+          icon="power-sleep"
+          title={isRTL ? 'أنت في وضع عدم الإتاحة' : 'You are off duty'}
+          description={isRTL ? 'فعّل الإتاحة لاستقبال طلبات جديدة' : 'Toggle availability on to receive jobs'}
+          actionLabel={isRTL ? 'تفعيل الإتاحة' : 'Turn on availability'}
+          onAction={() => toggleAvailability(true)}
+        />
+      );
+    }
     return (
-      <View style={styles.emptyState}>
-        <View style={[
-          styles.emptyIconWrap,
-          { backgroundColor: offDuty ? '#F59E0B22' : COLORS.primary + '14' },
-        ]}>
-          <MaterialCommunityIcons
-            name={offDuty
-              ? 'power-sleep'
-              : isAvailableTab ? 'clipboard-search-outline' : 'clipboard-check-outline'}
-            size={44}
-            color={offDuty ? '#F59E0B' : COLORS.primary}
-          />
-        </View>
-        <Text style={[styles.emptyTitle, { color: COLORS.text }]}>
-          {offDuty
-            ? (isRTL ? 'أنت في وضع عدم الإتاحة' : 'You are off duty')
-            : isAvailableTab
-              ? (isRTL ? 'لا توجد طلبات متاحة' : 'No available orders')
-              : (isRTL ? 'لا توجد طلبات حالية' : 'No current orders')}
-        </Text>
-        <Text style={[styles.emptySubtitle, { color: COLORS.textSecondary }]}>
-          {offDuty
-            ? (isRTL ? 'فعّل الإتاحة لاستقبال طلبات جديدة' : 'Toggle availability on to receive jobs')
-            : isAvailableTab
-              ? (isRTL ? 'سيظهر هنا الطلبات الجديدة من العملاء' : 'New customer orders will appear here')
-              : (isRTL ? 'الطلبات التي قبلتها ستظهر هنا' : 'Orders you accept will appear here')}
-        </Text>
-        {offDuty ? (
-          <TouchableOpacity
-            style={[styles.emptyCta, { backgroundColor: COLORS.primary }]}
-            onPress={() => toggleAvailability(true)}
-            activeOpacity={0.85}
-          >
-            <MaterialCommunityIcons name="power" size={16} color="#fff" />
-            <Text style={styles.emptyCtaText}>
-              {isRTL ? 'تفعيل الإتاحة' : 'Turn on availability'}
-            </Text>
-          </TouchableOpacity>
-        ) : isAvailableTab ? (
-          <TouchableOpacity
-            style={[styles.emptyCta, { backgroundColor: COLORS.primary + '18', borderWidth: 1, borderColor: COLORS.primary + '40' }]}
-            onPress={() => router.push('/(technician)/service-availability')}
-            activeOpacity={0.85}
-          >
-            <MaterialCommunityIcons name="tune-variant" size={16} color={COLORS.primary} />
-            <Text style={[styles.emptyCtaText, { color: COLORS.primary }]}>
-              {isRTL ? 'إدارة الخدمات' : 'Manage services'}
-            </Text>
-          </TouchableOpacity>
-        ) : null}
-      </View>
+      <EmptyState
+        icon={isAvailableTab ? 'clipboard-search-outline' : 'clipboard-check-outline'}
+        title={
+          isAvailableTab
+            ? (isRTL ? 'لا توجد طلبات متاحة' : 'No available orders')
+            : (isRTL ? 'لا توجد طلبات حالية' : 'No current orders')
+        }
+        description={
+          isAvailableTab
+            ? (isRTL ? 'ستظهر هنا الطلبات الجديدة من العملاء' : 'New customer orders will appear here')
+            : (isRTL ? 'الطلبات التي قبلتها ستظهر هنا' : 'Orders you accept will appear here')
+        }
+      />
     );
   };
 
@@ -441,6 +421,7 @@ export default function TechnicianHomeScreen() {
 
   // "My Orders" tab, filtered by the selected status chip (client-side).
   const visibleMyOrders = myOrders.filter((o) => matchesOrderFilter(o.status, myOrdersFilter));
+  const listedOrders = activeTab === 'available' ? availableOrders : visibleMyOrders;
 
   // Per-status counts on the My Orders filter chips (parity with the customer
   // orders screen) so the technician sees the spread without tapping each chip.
@@ -457,229 +438,102 @@ export default function TechnicianHomeScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={COLORS.background} />
       
-      {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <MaterialCommunityIcons name="wrench" size={28} color={COLORS.primary} />
-          <View style={styles.headerTextContainer}>
-            <Text style={[styles.headerTitle, { color: COLORS.text }]} numberOfLines={1} adjustsFontSizeToFit>
-              {greeting}
-            </Text>
-            <Text style={[styles.headerSubtitle, { color: COLORS.textSecondary }]} numberOfLines={1}>
-              {userProfile?.name || (isRTL ? 'فني معتمد' : 'Certified Tech')}
-            </Text>
-          </View>
-        </View>
-        <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: SPACING.sm }}>
-          <NotificationBell
-            style={[styles.refreshButton, SHADOWS.neuSmall]}
-            color={COLORS.text}
-            size={22}
-          />
-          <TouchableOpacity
-            style={[styles.refreshButton, SHADOWS.neuSmall]}
-            onPress={loadOrders}
-            accessibilityRole="button"
-            accessibilityLabel={isRTL ? 'تحديث' : 'Refresh'}
-          >
-            <Ionicons name="refresh" size={22} color={COLORS.primary} />
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.refreshButton, SHADOWS.neuSmall]}
-            onPress={() => {
-              Alert.alert(
-                isRTL ? 'تسجيل الخروج' : 'Logout',
-                isRTL ? 'هل أنت متأكد؟' : 'Are you sure?',
-                [
-                  { text: isRTL ? 'إلغاء' : 'Cancel', style: 'cancel' },
-                  {
-                    text: isRTL ? 'تسجيل الخروج' : 'Logout',
-                    style: 'destructive',
-                    onPress: async () => {
-                      try { await signOut(); } catch (e) { logger.warn('technician: sign-out failed', e); }
-                      router.replace('/role-selection');
-                    },
-                  },
-                ]
-              );
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={isRTL ? 'تسجيل الخروج' : 'Logout'}
-          >
-            <MaterialCommunityIcons name="logout" size={22} color="#EF4444" />
-          </TouchableOpacity>
-        </View>
-      </View>
+<ScreenHeader
+        title={userProfile?.name || (isRTL ? 'فني معتمد' : 'Certified Tech')}
+        subtitle={greeting}
+        right={<NotificationBell />}
+      />
 
-      {/* Stats Cards */}
-      <View style={styles.statsContainer}>
-        <View style={[styles.statCard, SHADOWS.neuFlat]}>
-          <View style={[styles.statIconContainer, { backgroundColor: COLORS.primary + '20' }]}>
-            <MaterialIcons name="attach-money" size={20} color={COLORS.primary} />
-          </View>
-          <View style={styles.statInfo}>
-            <Text style={[styles.statValue, { color: COLORS.text }]} numberOfLines={1} adjustsFontSizeToFit>
-              {'\u2066'}<Riyal /> {todaysEarnings.toLocaleString('en-US')}{'\u2069'}
-            </Text>
-            <Text style={[styles.statLabel, { color: COLORS.textSecondary }]}>
-              {isRTL ? 'أرباح اليوم' : "Today's Earnings"}
-            </Text>
-          </View>
-        </View>
-
-        <View style={[styles.statCard, SHADOWS.neuFlat]}>
-          <View style={[styles.statIconContainer, { backgroundColor: '#3B82F620' }]}>
-            <MaterialCommunityIcons name="clipboard-check" size={20} color="#3B82F6" />
-          </View>
-          <View style={styles.statInfo}>
-            <Text style={[styles.statValue, { color: COLORS.text }]}>
-              {myOrders.filter(o => o.status === 'completed').length}
-            </Text>
-            <Text style={[styles.statLabel, { color: COLORS.textSecondary }]}>
-              {isRTL ? 'مكتملة' : 'Completed'}
-            </Text>
-          </View>
-        </View>
-
-        <View style={[styles.statCard, SHADOWS.neuFlat]}>
-          <View style={[styles.statIconContainer, { backgroundColor: '#F59E0B20' }]}>
-            <MaterialCommunityIcons name="clock-outline" size={20} color="#F59E0B" />
-          </View>
-          <View style={styles.statInfo}>
-            <Text style={[styles.statValue, { color: COLORS.text }]}>
-              {availableOrders.length}
-            </Text>
-            <Text style={[styles.statLabel, { color: COLORS.textSecondary }]}>
-              {isRTL ? 'متاحة' : 'Available'}
-            </Text>
-          </View>
-        </View>
-      </View>
-
-      {/* Availability controls — overall toggle + per-service shortcut */}
-      <View style={[styles.availabilityCard, SHADOWS.neuFlat]}>
-        <View style={styles.availabilityRow}>
-          <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-            <View style={[styles.availabilityDot, { backgroundColor: isAvailable ? COLORS.primary : '#9CA3AF' }]} />
-            <View style={{ flex: 1, alignItems: isRTL ? 'flex-end' : 'flex-start' }}>
-              <Text style={[styles.availabilityTitle, { color: COLORS.text }]}>
-                {isRTL ? 'متاح لاستقبال الطلبات' : 'Available for jobs'}
-              </Text>
-              <Text style={[styles.availabilitySub, { color: COLORS.textSecondary }]}>
-                {isAvailable
-                  ? (isRTL ? 'تظهر لك الطلبات الجديدة' : 'You receive new repair requests')
-                  : (isRTL ? 'لن تصلك طلبات جديدة' : 'You will not get new requests')}
-              </Text>
-            </View>
-          </View>
-          <Switch
-            value={isAvailable}
-            onValueChange={toggleAvailability}
-            disabled={togglingAvailability}
-            trackColor={{ false: COLORS.border, true: COLORS.primary }}
-            thumbColor="#fff"
-          />
-        </View>
-        <TouchableOpacity
-          style={[styles.manageServicesBtn, { borderColor: COLORS.border }]}
-          onPress={() => router.push('/(technician)/service-availability')}
-          activeOpacity={0.7}
-        >
-          <MaterialCommunityIcons name="tune-variant" size={18} color={COLORS.primary} />
-          <Text style={[styles.manageServicesText, { color: COLORS.primary }]}>
-            {isRTL ? 'إدارة الخدمات المتاحة' : 'Manage available services'}
-          </Text>
-          <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={16} color={COLORS.primary} />
-        </TouchableOpacity>
-      </View>
-
-      {/* Community moved to its own bottom-nav tab (CHANGE 1). */}
-
-      {/* Support bar removed (Fix 6a): redundant with the "الدعم الفني / Tech
-          Support" entry in the technician profile tab; the dashboard now stays
-          focused on operational widgets (stats, availability, jobs). */}
-
-      {/* Tabs */}
-      <View style={[styles.tabsContainer, SHADOWS.neuFlat]}>
-        <TouchableOpacity
-          style={[
-            styles.tab,
-            activeTab === 'available' && [styles.activeTab, { backgroundColor: COLORS.primary }]
-          ]}
-          onPress={() => setActiveTab('available')}
-          activeOpacity={0.7}
-        >
-          <Text style={[
-            styles.tabText,
-            { color: activeTab === 'available' ? '#fff' : COLORS.textSecondary }
-          ]}>
-            {isRTL ? `طلبات متاحة (${availableOrders.length})` : `Available (${availableOrders.length})`}
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[
-            styles.tab,
-            activeTab === 'my-orders' && [styles.activeTab, { backgroundColor: COLORS.primary }]
-          ]}
-          onPress={() => setActiveTab('my-orders')}
-          activeOpacity={0.7}
-        >
-          <Text style={[
-            styles.tabText,
-            { color: activeTab === 'my-orders' ? '#fff' : COLORS.textSecondary }
-          ]}>
-            {isRTL ? `طلباتي (${myOrders.length})` : `My Orders (${myOrders.length})`}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {/* Status filter chips — only for the "My Orders" tab */}
-      {activeTab === 'my-orders' && (
-        <AdminFilterChips filters={myOrdersFilterChips} value={myOrdersFilter} onChange={setMyOrdersFilter} />
-      )}
-
-      {/* Orders List */}
       <Animated.View style={[styles.content, { opacity: fadeAnim }]}>
-        {loading ? (
-          // Skeleton placeholders instead of a bare centered spinner — gives the
-          // technician an immediate sense of the incoming list (perceived perf).
-          <View style={styles.scrollContent}>
-            <SkeletonOrderCard />
-            <SkeletonOrderCard />
-            <SkeletonOrderCard />
-          </View>
-        ) : errorMessage && availableOrders.length === 0 && myOrders.length === 0 ? (
-          <ErrorState message={errorMessage} onRetry={loadOrders} />
-        ) : (
-          <ScrollView
-            showsVerticalScrollIndicator={false}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={onRefresh}
-                tintColor={COLORS.primary}
+        <ScrollView
+          showsVerticalScrollIndicator={false}
+          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
+          contentContainerStyle={styles.scrollContent}
+        >
+          {/* Working status + today's figures */}
+          <HeroCard watermark="wrench" muted={!isAvailable}>
+            <View style={styles.heroRow}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.heroTitle}>
+                  {isAvailable ? (isRTL ? 'أنت متاح الآن' : "You're available") : (isRTL ? 'أنت غير متاح' : "You're off duty")}
+                </Text>
+                <Text style={styles.heroSub}>
+                  {isAvailable
+                    ? (isRTL ? 'تظهر لك الطلبات الجديدة' : 'You receive new repair requests')
+                    : (isRTL ? 'لن تصلك طلبات جديدة' : 'You will not get new requests')}
+                </Text>
+              </View>
+              <HeroSwitch
+                value={isAvailable}
+                onValueChange={toggleAvailability}
+                disabled={togglingAvailability}
+                accessibilityLabel={isRTL ? 'متاح لاستقبال الطلبات' : 'Available for jobs'}
               />
-            }
-            contentContainerStyle={styles.scrollContent}
-          >
-            {activeTab === 'available' ? (
-              availableOrders.length > 0 ? (
-                availableOrders.map(order => renderOrderCard(order, true))
-              ) : (
-                renderEmptyState()
-              )
-            ) : (
-              visibleMyOrders.length > 0 ? (
-                visibleMyOrders.map(order => renderOrderCard(order, false))
-              ) : (
-                renderEmptyState()
-              )
-            )}
-          </ScrollView>
-        )}
-      </Animated.View>
+            </View>
+            <View style={styles.heroStats}>
+              {[
+                {
+                  key: 'today',
+                  label: isRTL ? 'أرباح اليوم' : "Today's earnings",
+                  value: <>{'\u2066'}<Riyal /> {todaysEarnings.toLocaleString('en-US')}{'\u2069'}</>,
+                },
+                {
+                  key: 'done',
+                  label: isRTL ? 'مكتملة' : 'Completed',
+                  value: myOrders.filter((o) => o.status === 'completed').length,
+                },
+                { key: 'open', label: isRTL ? 'متاحة' : 'Available', value: availableOrders.length },
+              ].map((stat, i) => (
+                <React.Fragment key={stat.key}>
+                  {i > 0 && <View style={styles.heroDivider} />}
+                  <View style={styles.heroStat}>
+                    <Text style={styles.heroStatValue} numberOfLines={1} adjustsFontSizeToFit>{stat.value}</Text>
+                    <Text style={styles.heroStatLabel} numberOfLines={1}>{stat.label}</Text>
+                  </View>
+                </React.Fragment>
+              ))}
+            </View>
+          </HeroCard>
 
+          <ListGroup>
+            <ListRow
+              icon="tune-variant"
+              label={isRTL ? 'إدارة الخدمات المتاحة' : 'Manage available services'}
+              caption={isRTL ? 'اختر أنواع الإصلاح التي تستقبلها' : 'Choose which repairs you take'}
+              onPress={() => router.push('/(technician)/service-availability')}
+            />
+          </ListGroup>
+
+          <SegmentedTabs
+            value={activeTab}
+            onChange={setActiveTab}
+            tabs={[
+              { key: 'available', label: isRTL ? 'طلبات متاحة' : 'Available', count: availableOrders.length },
+              { key: 'my-orders', label: isRTL ? 'طلباتي' : 'My Orders', count: myOrders.length },
+            ]}
+          />
+
+          {activeTab === 'my-orders' && (
+            <View style={styles.chips}>
+              <AdminFilterChips filters={myOrdersFilterChips} value={myOrdersFilter} onChange={setMyOrdersFilter} />
+            </View>
+          )}
+
+          {loading ? (
+            <View>
+              <SkeletonOrderCard />
+              <SkeletonOrderCard />
+              <SkeletonOrderCard />
+            </View>
+          ) : errorMessage && availableOrders.length === 0 && myOrders.length === 0 ? (
+            <ErrorState message={errorMessage} onRetry={loadOrders} />
+          ) : listedOrders.length > 0 ? (
+            listedOrders.map((order) => renderOrderCard(order, activeTab === 'available'))
+          ) : (
+            renderEmptyState()
+          )}
+        </ScrollView>
+      </Animated.View>
     </SafeAreaView>
   );
 }
@@ -688,78 +542,6 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
   container: {
     flex: 1,
     backgroundColor: COLORS.background,
-  },
-  header: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-    gap: SPACING.sm,
-  },
-  headerLeft: {
-    flex: 1,
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-  },
-  headerTextContainer: {
-    flex: 1,
-    alignItems: isRTL ? 'flex-end' : 'flex-start',
-  },
-  headerTitle: {
-    fontSize: 24,
-    fontWeight: '700',
-  },
-  headerSubtitle: {
-    fontSize: 14,
-    marginTop: 2,
-  },
-  refreshButton: {
-    width: 44,
-    height: 44,
-    borderRadius: BORDER_RADIUS.lg,
-    backgroundColor: COLORS.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statsContainer: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    paddingHorizontal: SPACING.lg,
-    marginBottom: SPACING.md,
-    gap: SPACING.sm,
-  },
-  statCard: {
-    flex: 1,
-    alignItems: isRTL ? 'flex-end' : 'flex-start',
-    backgroundColor: COLORS.card,
-    padding: SPACING.md,
-    borderRadius: BORDER_RADIUS.lg,
-    gap: SPACING.sm,
-    borderWidth: 1,
-    borderColor: COLORS.border,
-  },
-  statIconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: BORDER_RADIUS.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  statInfo: {
-    alignSelf: 'stretch',
-    alignItems: isRTL ? 'flex-end' : 'flex-start',
-  },
-  statValue: {
-    fontSize: 16,
-    fontWeight: '800',
-    letterSpacing: -0.2,
-  },
-  statLabel: {
-    fontSize: 11,
-    marginTop: 2,
-    fontWeight: '600',
-    textAlign: isRTL ? 'right' : 'left',
   },
   newBadge: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -779,128 +561,48 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
   newBadgeText: {
     color: '#fff',
     fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 0.4,
-  },
-  emptyIconWrap: {
-    width: 84,
-    height: 84,
-    borderRadius: 42,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 14,
-  },
-  emptyCta: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 999,
-    marginTop: 18,
-  },
-  emptyCtaText: {
-    color: '#fff',
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  availabilityCard: {
-    backgroundColor: COLORS.card,
-    marginHorizontal: SPACING.lg,
-    marginBottom: SPACING.md,
-    borderRadius: BORDER_RADIUS.lg,
-    padding: SPACING.md,
-    gap: SPACING.sm,
-  },
-  availabilityRow: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: SPACING.sm,
-  },
-  availabilityDot: { width: 10, height: 10, borderRadius: 5 },
-  availabilityTitle: { fontSize: 15, fontWeight: '700' },
-  availabilitySub: { fontSize: 12, marginTop: 2 },
-  manageServicesBtn: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8,
-    paddingVertical: SPACING.sm,
-    borderRadius: BORDER_RADIUS.md,
-    borderWidth: 1,
-    marginTop: 4,
-  },
-  manageServicesText: { fontSize: 14, fontWeight: '700' },
-  communityCard: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    gap: 12,
-    marginHorizontal: SPACING.md,
-    marginBottom: SPACING.md,
-    padding: SPACING.md,
-    borderRadius: BORDER_RADIUS.lg,
-    borderWidth: 1,
-  },
-  communityIcon: {
-    width: 46, height: 46, borderRadius: 14,
-    alignItems: 'center', justifyContent: 'center',
-  },
-  communityTitle: { fontSize: 15, fontWeight: '800' },
-  communitySub: { fontSize: 12.5, marginTop: 2 },
-  supportBar: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    gap: SPACING.sm,
-    backgroundColor: COLORS.card,
-    marginHorizontal: SPACING.lg,
-    marginBottom: SPACING.md,
-    borderRadius: BORDER_RADIUS.md,
-    padding: SPACING.sm + 2,
-  },
-  supportBarIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
-    backgroundColor: '#10B98118',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  supportBarTitle: { fontSize: 13, fontWeight: '800' },
-  supportBarSub: { fontSize: 11, marginTop: 1 },
-  tabsContainer: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    marginHorizontal: SPACING.lg,
-    marginBottom: SPACING.md,
-    padding: 4,
-    backgroundColor: COLORS.card,
-    borderRadius: BORDER_RADIUS.lg,
-  },
-  tab: {
-    flex: 1,
-    paddingVertical: SPACING.sm,
-    alignItems: 'center',
-    borderRadius: BORDER_RADIUS.md,
-  },
-  activeTab: {
-    elevation: 2,
-  },
-  tabText: {
-    fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   content: {
     flex: 1,
   },
   scrollContent: {
-    padding: SPACING.lg,
-    paddingBottom: 120,
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.xs,
+    paddingBottom: TECH_NAV_HEIGHT + SPACING.lg,
+    gap: SPACING.md,
+  },
+  heroRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: SPACING.md },
+  heroTitle: { color: '#fff', fontSize: 20, lineHeight: 30, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
+  heroSub: { color: '#ffffffd9', fontSize: 14, lineHeight: 22, textAlign: isRTL ? 'right' : 'left' },
+  heroStats: {
+    flexDirection: isRTL ? 'row-reverse' : 'row',
+    alignItems: 'center',
+    marginTop: SPACING.md + 2,
+    paddingVertical: 12,
+    borderRadius: 18,
+    backgroundColor: '#ffffff1f',
+  },
+  heroStat: { flex: 1, alignItems: 'center', paddingHorizontal: 6 },
+  heroDivider: { width: 1, height: 28, backgroundColor: '#ffffff33' },
+  heroStatValue: { color: '#fff', fontSize: 18, lineHeight: 26, fontWeight: '700' },
+  heroStatLabel: { color: '#ffffffd9', fontSize: 12, lineHeight: 18 },
+  // The chips row carries its own side padding; cancel the scroll view's.
+  chips: { marginHorizontal: -SPACING.md, marginVertical: -SPACING.sm },
+  deviceTile: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    backgroundColor: COLORS.primarySoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   orderCard: {
     backgroundColor: COLORS.card,
-    borderRadius: BORDER_RADIUS.lg,
+    borderRadius: BORDER_RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     padding: SPACING.md,
-    marginBottom: SPACING.md,
   },
   orderHeader: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -929,10 +631,10 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
   statusBadge: {
     paddingHorizontal: SPACING.sm,
     paddingVertical: 4,
-    borderRadius: BORDER_RADIUS.sm,
+    borderRadius: BORDER_RADIUS.full,
   },
   statusText: {
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '600',
   },
   orderDetails: {
@@ -953,194 +655,13 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
     alignItems: 'center',
     justifyContent: 'center',
     gap: SPACING.xs,
-    paddingVertical: SPACING.sm,
+    minHeight: 48,
     borderRadius: BORDER_RADIUS.md,
     marginTop: SPACING.xs,
   },
   acceptButtonText: {
     color: '#fff',
     fontSize: 15,
-    fontWeight: '600',
-  },
-  loadingContainer: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.md,
-  },
-  loadingText: {
-    fontSize: 14,
-  },
-  emptyState: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: SPACING.xxl * 2,
-    gap: SPACING.md,
-  },
-  emptyTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  emptySubtitle: {
-    fontSize: 14,
-    textAlign: 'center',
-    paddingHorizontal: SPACING.xl,
-  },
-  // Modal Styles
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
-  },
-  modalContent: {
-    borderTopLeftRadius: BORDER_RADIUS.xl,
-    borderTopRightRadius: BORDER_RADIUS.xl,
-    maxHeight: '90%',
-    paddingBottom: SPACING.xl,
-  },
-  modalHeader: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(0,0,0,0.05)',
-  },
-  modalTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-  },
-  closeButton: {
-    width: 40,
-    height: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  modalBody: {
-    maxHeight: '70%',
-  },
-  modalSection: {
-    padding: SPACING.lg,
-    marginHorizontal: SPACING.lg,
-    marginTop: SPACING.md,
-    borderRadius: BORDER_RADIUS.md,
-  },
-  deviceHeader: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    gap: SPACING.md,
-  },
-  deviceIconLarge: {
-    width: 64,
-    height: 64,
-    borderRadius: BORDER_RADIUS.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  deviceHeaderInfo: {
-    flex: 1,
-  },
-  deviceBrand: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    marginBottom: 4,
-  },
-  deviceModel: {
-    fontSize: 16,
-  },
-  sectionHeader: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-    marginBottom: SPACING.sm,
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  issueDescription: {
-    fontSize: 14,
-    lineHeight: 22,
-  },
-  infoRowModal: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    gap: SPACING.xs,
-  },
-  infoLabelModal: {
-    fontSize: 14,
-    fontWeight: '500',
-  },
-  infoValueModal: {
-    fontSize: 14,
-    flex: 1,
-    textAlign: isRTL ? 'left' : 'right',
-  },
-  addressText: {
-    fontSize: 14,
-    lineHeight: 22,
-    marginBottom: SPACING.sm,
-  },
-  mapButton: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.xs,
-    paddingVertical: SPACING.sm,
-    paddingHorizontal: SPACING.md,
-    borderRadius: BORDER_RADIUS.md,
-    marginTop: SPACING.xs,
-  },
-  mapButtonText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: '600',
-  },
-  priceRow: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  priceLabel: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  priceAmount: {
-    fontSize: 22,
-    fontWeight: 'bold',
-  },
-  modalFooter: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    gap: SPACING.md,
-    paddingHorizontal: SPACING.lg,
-    paddingTop: SPACING.lg,
-  },
-  cancelButton: {
-    flex: 1,
-    paddingVertical: SPACING.md,
-    borderRadius: BORDER_RADIUS.md,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  cancelButtonText: {
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  acceptButtonModal: {
-    flex: 1,
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: SPACING.xs,
-    paddingVertical: SPACING.md,
-    borderRadius: BORDER_RADIUS.md,
-  },
-  acceptButtonTextModal: {
-    color: '#fff',
-    fontSize: 16,
     fontWeight: '600',
   },
 });

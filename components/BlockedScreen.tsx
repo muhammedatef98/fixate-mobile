@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { fontSize: 20, fontWeight: '800', textAlign: 'center', marginTop: 6 },
+  title: { fontSize: 20, fontWeight: '700', textAlign: 'center', marginTop: 6 },
   body: { fontSize: 14, lineHeight: 22, textAlign: 'center' },
   btn: {
     marginTop: 12,

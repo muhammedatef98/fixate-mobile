@@ -292,7 +292,7 @@ const makeStyles = (COLORS: any, isRTL: boolean) =>
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: COLORS.border,
     },
-    headerTitle: { fontSize: 17, fontWeight: '800', color: COLORS.text, flex: 1, textAlign: isRTL ? 'right' : 'left' },
+    headerTitle: { fontSize: 18, fontWeight: '700', color: COLORS.text, flex: 1, textAlign: isRTL ? 'right' : 'left' },
     closeBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.xl, gap: 12 },
     errorText: { color: COLORS.textSecondary, fontSize: 14, textAlign: 'center', lineHeight: 22 },
@@ -313,7 +313,7 @@ const makeStyles = (COLORS: any, isRTL: boolean) =>
     },
     rowLabel: { fontSize: 13, color: COLORS.textSecondary },
     rowValue: { fontSize: 14, fontWeight: '700', color: COLORS.text, flexShrink: 1, textAlign: isRTL ? 'left' : 'right' },
-    rowValueEmphasis: { fontSize: 16, fontWeight: '900', color: COLORS.primary },
+    rowValueEmphasis: { fontSize: 16, fontWeight: '700', color: COLORS.primary },
     divider: { height: StyleSheet.hairlineWidth, backgroundColor: COLORS.border, marginVertical: 2 },
     statusPill: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -325,8 +325,8 @@ const makeStyles = (COLORS: any, isRTL: boolean) =>
       borderRadius: 999,
       marginTop: 4,
     },
-    statusText: { fontSize: 12.5, fontWeight: '800' },
-    hint: { fontSize: 12.5, color: COLORS.textSecondary, lineHeight: 20, textAlign: isRTL ? 'right' : 'left' },
+    statusText: { fontSize: 13, fontWeight: '700' },
+    hint: { fontSize: 13, color: COLORS.textSecondary, lineHeight: 20, textAlign: isRTL ? 'right' : 'left' },
     footer: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       gap: 12,
@@ -345,5 +345,5 @@ const makeStyles = (COLORS: any, isRTL: boolean) =>
     },
     btnSecondary: { borderWidth: 1.5, borderColor: COLORS.primary, backgroundColor: 'transparent' },
     btnPrimary: {},
-    btnText: { fontSize: 15, fontWeight: '800' },
+    btnText: { fontSize: 15, fontWeight: '700' },
   });

@@ -46,6 +46,9 @@ import {
   type CommunityComment,
   type CommunityCommentNode,
 } from '../../services/communityService';
+import NotificationBell from '../../components/NotificationBell';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 // Feed ordering for the post list.
 type FeedSort = 'latest' | 'top';
@@ -642,32 +645,13 @@ export default function CommunityScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       {/* Header */}
-      <View style={styles.header}>
-        <View style={{ width: 40 }} />
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={styles.headerTitle}>{isRTL ? 'مجتمع الفنيين' : 'Technician Community'}</Text>
-          {!loading && (
-            <Text style={styles.headerSubtitle}>
-              {isRTL
+      <ScreenHeader
+        title={isRTL ? 'مجتمع الفنيين' : 'Technician Community'}
+        subtitle={!loading ? isRTL
                 ? `${posts.length.toLocaleString('en-US')} منشور`
-                : `${posts.length} ${posts.length === 1 ? 'post' : 'posts'}`}
-            </Text>
-          )}
-        </View>
-        <TouchableOpacity
-          style={styles.bellBtn}
-          onPress={() => router.push('/(technician)/notifications')}
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'الإشعارات' : 'Notifications'}
-        >
-          <Ionicons name="notifications-outline" size={22} color="#fff" />
-          {unreadCount > 0 && (
-            <View style={styles.bellBadge}>
-              <Text style={styles.bellBadgeText}>{unreadCount > 99 ? '99+' : unreadCount}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
-      </View>
+                : `${posts.length} ${posts.length === 1 ? 'post' : 'posts'}` : undefined}
+        right={<NotificationBell />}
+      />
 
       {/* Search */}
       <View style={styles.searchBar}>
@@ -753,14 +737,17 @@ export default function CommunityScreen() {
           contentContainerStyle={{ padding: SPACING.md, paddingBottom: TECH_NAV_HEIGHT + 80 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <MaterialCommunityIcons name="forum-outline" size={48} color={COLORS.textSecondary} />
-              <Text style={styles.emptyText}>
-                {search.trim()
+            <EmptyState
+              icon="forum-outline"
+              title={
+                search.trim()
                   ? (isRTL ? 'لا نتائج للبحث' : 'No results')
-                  : (isRTL ? 'لا توجد منشورات بعد. كن أول من يشارك!' : 'No posts yet. Be the first to share!')}
-              </Text>
-            </View>
+                  : (isRTL ? 'لا توجد منشورات بعد' : 'No posts yet')
+              }
+              description={
+                search.trim() ? undefined : (isRTL ? 'كن أول من يشارك زملاءه!' : 'Be the first to share!')
+              }
+            />
           }
         />
       )}
@@ -870,7 +857,7 @@ export default function CommunityScreen() {
                   style={[styles.sortChip, sort === s && { backgroundColor: COLORS.primary + '18', borderColor: COLORS.primary }]}
                   onPress={() => setSort(s)}
                 >
-                  <Text style={[styles.sortChipText, sort === s && { color: COLORS.primary, fontWeight: '800' }]}>
+                  <Text style={[styles.sortChipText, sort === s && { color: COLORS.primary, fontWeight: '700' }]}>
                     {s === 'newest' ? (isRTL ? 'الأحدث' : 'Newest') : (isRTL ? 'الأكثر تفاعلاً' : 'Most liked')}
                   </Text>
                 </TouchableOpacity>
@@ -930,32 +917,6 @@ const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
-    header: {
-      backgroundColor: C.primary,
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.md,
-      paddingVertical: 14,
-    },
-    headerTitle: { fontSize: 18, fontWeight: '800', color: '#fff', textAlign: 'center' },
-    headerSubtitle: { fontSize: 11, fontWeight: '700', color: 'rgba(255,255,255,0.8)', marginTop: 2 },
-    bellBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-    bellBadge: {
-      position: 'absolute',
-      top: 4,
-      [isRTL ? 'left' : 'right']: 2,
-      minWidth: 18,
-      height: 18,
-      borderRadius: 9,
-      paddingHorizontal: 4,
-      backgroundColor: '#EF4444',
-      borderWidth: 1.5,
-      borderColor: C.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    bellBadgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
 
     filterBarRow: { marginTop: SPACING.sm },
     tagFilterScroll: { maxHeight: 56 },
@@ -982,8 +943,8 @@ const makeStyles = (C: any, isRTL: boolean) =>
       borderColor: C.border,
     },
     feedSortChipActive: { borderColor: C.primary, backgroundColor: C.primary + '12' },
-    feedSortText: { color: C.textSecondary, fontWeight: '700', fontSize: 12.5 },
-    feedSortTextActive: { color: C.primary, fontWeight: '800' },
+    feedSortText: { color: C.textSecondary, fontWeight: '700', fontSize: 13 },
+    feedSortTextActive: { color: C.primary, fontWeight: '700' },
     tagChip: {
       paddingHorizontal: 14,
       height: 34,
@@ -996,7 +957,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
     },
     tagChipActive: { borderColor: C.primary, backgroundColor: C.primary + '15' },
     tagChipText: { color: C.textSecondary, fontWeight: '700', fontSize: 13 },
-    tagChipTextActive: { color: C.primary, fontWeight: '800' },
+    tagChipTextActive: { color: C.primary, fontWeight: '700' },
 
     authorRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 },
     postTagPill: {
@@ -1005,7 +966,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       borderRadius: 999,
       backgroundColor: C.primary + '15',
     },
-    postTagPillText: { color: C.primary, fontSize: 10, fontWeight: '800' },
+    postTagPillText: { color: C.primary, fontSize: 10, fontWeight: '700' },
 
     editWrap: { marginTop: 12, gap: 10 },
     editInput: {
@@ -1031,7 +992,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       paddingHorizontal: 22, paddingVertical: 9, borderRadius: 999,
       backgroundColor: C.primary, minWidth: 70, alignItems: 'center',
     },
-    editSaveText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+    editSaveText: { color: '#fff', fontWeight: '700', fontSize: 13 },
 
     composerTagLabel: {
       color: C.textSecondary, fontWeight: '700', fontSize: 12,
@@ -1063,8 +1024,8 @@ const makeStyles = (C: any, isRTL: boolean) =>
       width: 40, height: 40, borderRadius: 20,
       backgroundColor: C.primary + '22', alignItems: 'center', justifyContent: 'center',
     },
-    avatarText: { color: C.primary, fontWeight: '800', fontSize: 16 },
-    authorName: { color: C.text, fontWeight: '800', fontSize: 14, textAlign: isRTL ? 'right' : 'left' },
+    avatarText: { color: C.primary, fontWeight: '700', fontSize: 16 },
+    authorName: { color: C.text, fontWeight: '700', fontSize: 14, textAlign: isRTL ? 'right' : 'left' },
     authorMeta: { color: C.textSecondary, fontSize: 12, marginTop: 1, textAlign: isRTL ? 'right' : 'left' },
     postContent: { color: C.text, fontSize: 15, lineHeight: 22, marginTop: 12, textAlign: isRTL ? 'right' : 'left' },
     postImage: { width: '100%', height: 200, borderRadius: BORDER_RADIUS.md, marginTop: 12 },
@@ -1074,9 +1035,6 @@ const makeStyles = (C: any, isRTL: boolean) =>
     },
     actionBtn: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 },
     actionText: { color: C.textSecondary, fontWeight: '700', fontSize: 13 },
-
-    empty: { alignItems: 'center', paddingVertical: 48, gap: 12 },
-    emptyText: { color: C.textSecondary, fontSize: 14, textAlign: 'center', paddingHorizontal: 32 },
 
     fab: {
       position: 'absolute',
@@ -1103,7 +1061,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
     },
     modalHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: C.border, alignSelf: 'center', marginBottom: 10 },
     modalHeader: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-    modalTitle: { color: C.text, fontWeight: '800', fontSize: 16 },
+    modalTitle: { color: C.text, fontWeight: '700', fontSize: 16 },
 
     composerInput: {
       minHeight: 90, maxHeight: 180, fontSize: 15, color: C.text,
@@ -1121,7 +1079,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
     imageBtn: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 },
     imageBtnText: { color: C.primary, fontWeight: '700', fontSize: 13 },
     postBtn: { backgroundColor: C.primary, paddingHorizontal: 24, paddingVertical: 10, borderRadius: 999, minWidth: 76, alignItems: 'center' },
-    postBtnText: { color: '#fff', fontWeight: '800', fontSize: 14 },
+    postBtnText: { color: '#fff', fontWeight: '700', fontSize: 14 },
 
     sortRow: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, marginBottom: 10 },
     sortChip: {
@@ -1171,7 +1129,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       paddingHorizontal: 18, paddingVertical: 7, borderRadius: 999,
       backgroundColor: C.primary, minWidth: 60, alignItems: 'center',
     },
-    commentEditSaveText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+    commentEditSaveText: { color: '#fff', fontWeight: '700', fontSize: 12 },
     commentTime: { color: C.textSecondary, fontWeight: '500', fontSize: 11 },
     collapseHint: { color: C.primary, fontWeight: '700', fontSize: 11 },
     commentText: { color: C.text, fontSize: 14, lineHeight: 20, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },

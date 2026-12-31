@@ -406,7 +406,7 @@ const createStyles = (COLORS: any, isRTL: boolean) => StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.2)',
     paddingHorizontal: 12,
     paddingVertical: 6,
-    borderRadius: 20,
+    borderRadius: 22,
   },
   headerBackText: {
     color: '#fff',
@@ -417,7 +417,7 @@ const createStyles = (COLORS: any, isRTL: boolean) => StyleSheet.create({
   headerTitle: {
     color: '#fff',
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   scrollContent: {
     flexGrow: 1,
@@ -463,7 +463,7 @@ const createStyles = (COLORS: any, isRTL: boolean) => StyleSheet.create({
   toggleContainer: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
     backgroundColor: COLORS.white,
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 4,
     marginBottom: 24,
     borderWidth: 1,
@@ -549,7 +549,7 @@ const createStyles = (COLORS: any, isRTL: boolean) => StyleSheet.create({
   mainButtonText: {
     color: '#fff',
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   altRow: {
     flexDirection: isRTL ? 'row-reverse' : 'row',

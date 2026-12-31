@@ -223,7 +223,7 @@ export default function CourierLayout() {
               headerStyle: { backgroundColor: '#10b981' },
               headerTintColor: '#fff',
             }),
-        headerTitleStyle: { fontWeight: 'bold' },
+        headerTitleStyle: { fontWeight: '700' },
         headerBackTitle: isRTL ? 'رجوع' : 'Back',
       }}
     >
@@ -281,7 +281,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  gateTitle: { fontSize: 20, fontWeight: '800', textAlign: 'center', marginTop: 8 },
+  gateTitle: { fontSize: 20, fontWeight: '700', textAlign: 'center', marginTop: 8 },
   gateBody: { fontSize: 14, lineHeight: 22, textAlign: 'center', marginBottom: 12 },
   gatePrimary: {
     width: '100%',

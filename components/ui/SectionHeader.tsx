@@ -32,7 +32,7 @@ export const SectionHeader: React.FC<Props> = ({ title, subtitle, actionLabel, o
         <Text
           style={{
             fontSize: 20,
-            fontWeight: '800',
+            fontWeight: '700',
             color: C.text,
             textAlign: isRTL ? 'right' : 'left',
           }}

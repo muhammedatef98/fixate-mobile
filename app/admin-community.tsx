@@ -19,7 +19,6 @@ import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import { formatAppDateOnly } from '../lib/formatDate';
 import { logger } from '../utils/logger';
 import {
@@ -30,6 +29,8 @@ import {
   type CommunityPost,
   type CommunityComment,
 } from '../services/communityService';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import SegmentedTabs from '../components/ui/SegmentedTabs';
 
 export default function AdminCommunityScreen() {
   const router = useRouter();
@@ -193,35 +194,17 @@ export default function AdminCommunityScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <AnimatedBackButton
-          onPress={() => router.back()}
-          color={COLORS.text}
-          backgroundColor={COLORS.surface ?? COLORS.background}
-          size={42}
-          iconSize={22}
-          rtl
-        />
-        <Text style={styles.headerTitle}>{isRTL ? 'مجتمع الفنيين' : 'Community'}</Text>
-        <View style={{ width: 26 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'مجتمع الفنيين' : 'Community'} onBack={() => router.back()} />
 
-      <View style={styles.tabs}>
-        {(['all', 'reported'] as const).map((k) => {
-          const active = tab === k;
-          const label =
-            k === 'all' ? (isRTL ? 'كل المنشورات' : 'All posts') : (isRTL ? 'المُبلَّغ عنها' : 'Reported');
-          return (
-            <TouchableOpacity
-              key={k}
-              style={[styles.tab, active && { backgroundColor: COLORS.primary }]}
-              onPress={() => setTab(k)}
-            >
-              <Text style={[styles.tabText, { color: active ? '#fff' : COLORS.textSecondary }]}>{label}</Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <SegmentedTabs
+        value={tab}
+        onChange={setTab}
+        style={styles.tabs}
+        tabs={[
+          { key: 'all', label: isRTL ? 'كل المنشورات' : 'All posts' },
+          { key: 'reported', label: isRTL ? 'المُبلَّغ عنها' : 'Reported' },
+        ]}
+      />
 
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={COLORS.primary} /></View>
@@ -291,38 +274,25 @@ const makeStyles = (C: any, isRTL: boolean) =>
     container: { flex: 1, backgroundColor: C.background },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
     muted: { color: C.textSecondary, fontSize: 14, textAlign: 'center' },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.md,
-      paddingVertical: 12,
-    },
-    headerTitle: { fontSize: 18, fontWeight: '800', color: C.text },
     tabs: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       gap: 8,
       paddingHorizontal: SPACING.md,
       paddingBottom: 10,
     },
-    tab: {
-      paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999,
-      borderWidth: 1, borderColor: C.border, backgroundColor: C.card,
-    },
-    tabText: { fontWeight: '700', fontSize: 13 },
 
     card: {
       backgroundColor: C.card, borderRadius: BORDER_RADIUS.lg, borderWidth: 1, borderColor: C.border,
       padding: SPACING.md, marginBottom: SPACING.md,
     },
     cardHeader: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 },
-    author: { color: C.text, fontWeight: '800', fontSize: 14, textAlign: isRTL ? 'right' : 'left' },
+    author: { color: C.text, fontWeight: '700', fontSize: 14, textAlign: isRTL ? 'right' : 'left' },
     meta: { color: C.textSecondary, fontSize: 12, marginTop: 1, textAlign: isRTL ? 'right' : 'left' },
     reportBadge: {
       flexDirection: 'row', alignItems: 'center', gap: 3,
       backgroundColor: '#EF4444', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999,
     },
-    reportBadgeText: { color: '#fff', fontWeight: '800', fontSize: 11 },
+    reportBadgeText: { color: '#fff', fontWeight: '700', fontSize: 11 },
     deleteBtn: { padding: 4 },
     content: { color: C.text, fontSize: 15, lineHeight: 22, marginTop: 10, textAlign: isRTL ? 'right' : 'left' },
     image: { width: '100%', height: 180, borderRadius: BORDER_RADIUS.md, marginTop: 10 },
@@ -340,7 +310,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
     },
     modalHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: C.border, alignSelf: 'center', marginBottom: 10 },
     modalHeader: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-    modalTitle: { color: C.text, fontWeight: '800', fontSize: 16 },
+    modalTitle: { color: C.text, fontWeight: '700', fontSize: 16 },
     commentRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10, paddingVertical: 10,
       borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border,

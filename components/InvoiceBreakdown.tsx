@@ -163,7 +163,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     },
     title: {
       fontSize: 16,
-      fontWeight: '800',
+      fontWeight: '700',
       color: C.text,
       textAlign: isRTL ? 'right' : 'left',
     },
@@ -207,12 +207,12 @@ const createStyles = (C: any, isRTL: boolean) =>
     totalLabel: {
       color: C.text,
       fontSize: 16,
-      fontWeight: '800',
+      fontWeight: '700',
     },
     totalValue: {
       color: C.primary,
       fontSize: 18,
-      fontWeight: '800',
+      fontWeight: '700',
     },
     dueNow: {
       marginTop: 12,
@@ -225,7 +225,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     },
     dueNowLabel: {
       color: C.primary,
-      fontWeight: '800',
+      fontWeight: '700',
       fontSize: 14,
       textAlign: isRTL ? 'right' : 'left',
     },
@@ -237,7 +237,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     },
     dueNowValue: {
       color: C.primary,
-      fontWeight: '800',
+      fontWeight: '700',
       fontSize: 18,
     },
     loyaltyRow: {

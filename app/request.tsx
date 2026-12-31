@@ -1,15 +1,31 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Dimensions, TextInput, Animated, Alert, Keyboard, KeyboardAvoidingView, Platform, Modal, I18nManager, ActivityIndicator, FlatList } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Image,
+  Dimensions,
+  TextInput,
+  Animated,
+  Alert,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ActivityIndicator,
+  FlatList,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { MaterialIcons, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { getColors, getShadows, BORDER_RADIUS } from '../constants/theme';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import OsmMap, { type OsmMapHandle } from '../components/OsmMap';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
 import { useOrders } from '../contexts/OrdersContext';
 import { notifyAudience } from '../services/notifyService';
-import { BRANDS, searchBrands, searchModels, searchIssues, Brand, Issue } from '../constants/repairData';
+import { searchBrands, searchModels, searchIssues, Brand, Issue } from '../constants/repairData';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { logger } from '../utils/logger';
@@ -19,7 +35,6 @@ import { uploadOrderMedia } from '../services/storageService';
 import { searchPlaces, isGooglePlacesEnabled, type PlaceResult } from '../services/placesService';
 import { getFriendlyError } from '../utils/errorMessages';
 import { tapLight } from '../utils/haptics';
-import { formatPrice } from '../utils/pricing';
 import { estimateForIssue } from '../services/estimateService';
 import { formatEstimate, type EstimateResult } from '../utils/estimate';
 import {
@@ -35,14 +50,12 @@ import {
   type ComputedDeliveryFee,
 } from '../utils/deliveryPricing';
 import { pointsForSpend } from '../constants/loyalty';
-import { useLoyalty } from '../contexts/LoyaltyContext';
 import { supabase } from '../services/supabaseClient';
 import { PressableScale, AnimatedTouchable } from '../components/ui/PressableScale';
 import {
   SPARE_PART_LABELS,
   SPARE_PART_DESCRIPTIONS,
   SPARE_PART_MULTIPLIERS,
-  PAYMENT_METHODS,
   PROTECTION_ADDONS,
   getAccessorySuggestions,
   type SparePartQuality,
@@ -63,6 +76,8 @@ import {
   getRequestStepMethods,
   type PaymentMethod as AdminPaymentMethod,
 } from '../services/paymentMethodsService';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import { EmptyState } from '../components/ui/EmptyState';
 
 const { width } = Dimensions.get('window');
 
@@ -883,10 +898,7 @@ export default function RequestScreen() {
   };
 
   const renderEmptyState = (text: string) => (
-    <View style={styles.emptyState}>
-      <MaterialCommunityIcons name="magnify-close" size={48} color={COLORS.gray} />
-      <Text style={styles.emptyStateText}>{text}</Text>
-    </View>
+    <EmptyState icon="magnify-close" title={text} />
   );
 
   const canGoNext = () => {
@@ -907,13 +919,10 @@ export default function RequestScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <AnimatedTouchable accessibilityRole="button" accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => currentStep > 0 ? setCurrentStep(currentStep - 1) : router.back()} style={styles.backButton}>
-          <RTLIonicon name="chevron-back" size={24} color={COLORS.text} />
-        </AnimatedTouchable>
-        <Text style={styles.headerTitle}>{isRTL ? 'طلب صيانة' : 'Repair Request'}</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'طلب صيانة' : 'Repair Request'}
+        onBack={() => currentStep > 0 ? setCurrentStep(currentStep - 1) : router.back()}
+      />
 
       {/* Progress bar — segments fill in the reading direction (RTL ⇒ from
           the right) and always reflect the real current step. */}
@@ -959,10 +968,12 @@ export default function RequestScreen() {
               <PressableScale
                 key={type.id}
                 to={0.985}
-                style={[styles.serviceCard, selectedServiceType === type.id && styles.selectedCard]}
+                style={selectedServiceType === type.id ? [styles.serviceCard, styles.selectedCard] : styles.serviceCard}
                 onPress={() => setSelectedServiceType(type.id)}
               >
-                <MaterialCommunityIcons name={type.icon as any} size={32} color={selectedServiceType === type.id ? COLORS.primary : COLORS.gray} />
+                <View style={[styles.optionIcon, selectedServiceType === type.id && styles.optionIconActive]}>
+                  <MaterialCommunityIcons name={type.icon as any} size={24} color={selectedServiceType === type.id ? '#fff' : COLORS.primary} />
+                </View>
                 <View style={styles.serviceInfo}>
                   <Text style={styles.serviceName}>{isRTL ? type.name : type.nameEn}</Text>
                   <Text style={styles.serviceDesc}>{isRTL ? type.description : type.descriptionEn}</Text>
@@ -980,7 +991,7 @@ export default function RequestScreen() {
                 <PressableScale
                   key={device.id}
                   to={0.97}
-                  style={[styles.deviceCard, selectedDeviceType === device.id && styles.selectedCard]}
+                  style={selectedDeviceType === device.id ? [styles.deviceCard, styles.selectedCard] : styles.deviceCard}
                   onPress={() => {
                     if (device.available) {
                       setSelectedDeviceType(device.id);
@@ -989,7 +1000,9 @@ export default function RequestScreen() {
                     }
                   }}
                 >
-                  <MaterialCommunityIcons name={device.icon as any} size={32} color={selectedDeviceType === device.id ? COLORS.primary : COLORS.gray} />
+                  <View style={[styles.optionIcon, selectedDeviceType === device.id && styles.optionIconActive]}>
+                    <MaterialCommunityIcons name={device.icon as any} size={24} color={selectedDeviceType === device.id ? '#fff' : COLORS.primary} />
+                  </View>
                   <Text style={styles.deviceName}>{isRTL ? device.name : device.nameEn}</Text>
                   {!device.available && <View style={styles.comingSoonBadge}><Text style={styles.comingSoonText}>{isRTL ? 'قريباً' : 'Soon'}</Text></View>}
                 </PressableScale>
@@ -1056,7 +1069,7 @@ export default function RequestScreen() {
               renderItem={({ item: brand }) => (
                 <PressableScale
                   to={0.97}
-                  style={[styles.brandCard, selectedBrand?.id === brand.id && styles.selectedCard]}
+                  style={selectedBrand?.id === brand.id ? [styles.brandCard, styles.selectedCard] : styles.brandCard}
                   onPress={() => setSelectedBrand(brand)}
                 >
                   {selectedBrand?.id === brand.id && (
@@ -1129,7 +1142,7 @@ export default function RequestScreen() {
                 <PressableScale
                   key={issue.id}
                   to={0.985}
-                  style={[styles.issueCard, isPicked && styles.selectedCard]}
+                  style={isPicked ? [styles.issueCard, styles.selectedCard] : styles.issueCard}
                   onPress={() => toggleIssue(issue)}
                 >
                   <View style={styles.issueInfo}>
@@ -1189,7 +1202,7 @@ export default function RequestScreen() {
                         borderWidth: selected ? 2 : 1,
                         borderColor: selected ? COLORS.primary : COLORS.border,
                         backgroundColor: selected ? COLORS.lightGreen : COLORS.card,
-                        borderRadius: 12,
+                        borderRadius: 14,
                         padding: 12,
                       }}
                     >
@@ -1228,11 +1241,11 @@ export default function RequestScreen() {
                 >
                   <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
                     <MaterialCommunityIcons name="calculator-variant-outline" size={20} color={COLORS.primary} />
-                    <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 14 }}>
+                    <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 14 }}>
                       {isRTL ? 'السعر التقديري المبدئي' : 'Estimated starting price'}
                     </Text>
                   </View>
-                  <Text style={{ color: COLORS.primary, fontWeight: '800', fontSize: 18, textAlign: isRTL ? 'right' : 'left' }}>
+                  <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 18, textAlign: isRTL ? 'right' : 'left' }}>
                     {formatEstimate(estimate, isRTL ? 'ar' : 'en')}
                   </Text>
                   <Text style={{ color: COLORS.gray, fontSize: 12, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>
@@ -1424,7 +1437,7 @@ export default function RequestScreen() {
                         borderWidth: selected ? 2 : 1,
                         borderColor: selected ? COLORS.primary : COLORS.border,
                         backgroundColor: selected ? COLORS.lightGreen : COLORS.card,
-                        borderRadius: 12,
+                        borderRadius: 14,
                         padding: 14,
                       }}
                     >
@@ -1657,7 +1670,7 @@ export default function RequestScreen() {
                         ? (selectedServiceType === 'mobile' ? 'رسوم الفني المتنقل' : 'رسوم التوصيل')
                         : (selectedServiceType === 'mobile' ? 'Mobile-tech fee' : 'Delivery fee')}
                     </Text>
-                    <Text style={[styles.summaryValue, { color: COLORS.primary, fontWeight: '800', fontSize: 16 }]}>
+                    <Text style={[styles.summaryValue, { color: COLORS.primary, fontWeight: '700', fontSize: 16 }]}>
                       {isFreeDelivery
                         ? (isRTL ? 'مجاناً' : 'Free')
                         : <>{'\u2066'}<Riyal /> {deliveryFee}{'\u2069'}</>}
@@ -1816,7 +1829,7 @@ export default function RequestScreen() {
                       borderWidth: selected ? 2 : 1,
                       borderColor: selected ? COLORS.primary : COLORS.border,
                       backgroundColor: selected ? COLORS.lightGreen : COLORS.card,
-                      borderRadius: 12,
+                      borderRadius: 14,
                       padding: 14,
                       opacity: pm.is_coming_soon ? 0.6 : 1,
                     }}
@@ -1899,15 +1912,10 @@ export default function RequestScreen() {
 
 const createStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  header: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, backgroundColor: COLORS.card },
-  headerTitle: { fontSize: 22, fontWeight: '800', color: COLORS.text },
-  backButton: { padding: 8 },
   stepperContainer: {
-    backgroundColor: COLORS.card,
-    paddingVertical: 12,
+    paddingTop: 4,
+    paddingBottom: 12,
     paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
   },
   progressLabelRow: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -1934,72 +1942,55 @@ const createStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.c
     backgroundColor: COLORS.border,
   },
   progressSegmentActive: { backgroundColor: COLORS.primary },
-  content: { flex: 1, padding: 16 },
-  sectionTitle: { fontSize: 20, fontWeight: 'bold', color: COLORS.text, marginBottom: 16, textAlign: isRTL ? 'right' : 'left' },
-  serviceCard: { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.card, padding: 16, borderRadius: 12, marginBottom: 12, borderWidth: 1, borderColor: COLORS.border, alignItems: 'center', ...SHADOWS.small },
+  content: { flex: 1, paddingHorizontal: 16, paddingTop: 8 },
+  sectionTitle: { fontSize: 20, fontWeight: '700', color: COLORS.text, marginBottom: 16, textAlign: isRTL ? 'right' : 'left' },
+  serviceCard: { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.card, padding: 16, borderRadius: BORDER_RADIUS.lg, marginBottom: 12, borderWidth: 1, borderColor: COLORS.border, alignItems: 'center' },
   selectedCard: { borderColor: COLORS.primary, backgroundColor: COLORS.lightGreen },
+  optionIcon: { width: 48, height: 48, borderRadius: 16, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primary + '16' },
+  optionIconActive: { backgroundColor: COLORS.primary },
   serviceInfo: { flex: 1, marginHorizontal: 12 },
-  serviceName: { fontSize: 16, fontWeight: 'bold', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
-  serviceDesc: { fontSize: 12, color: COLORS.gray, marginTop: 4, textAlign: isRTL ? 'right' : 'left' },
+  serviceName: { fontSize: 16, fontWeight: '700', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
+  serviceDesc: { fontSize: 13, lineHeight: 20, color: COLORS.gray, marginTop: 4, textAlign: isRTL ? 'right' : 'left' },
   deviceGrid: { flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 12 },
-  deviceCard: { width: (width - 44) / 2, backgroundColor: COLORS.card, padding: 16, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.small },
+  deviceCard: { width: (width - 44) / 2, backgroundColor: COLORS.card, padding: 16, borderRadius: BORDER_RADIUS.lg, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
   deviceName: { marginTop: 8, fontSize: 14, fontWeight: '600', color: COLORS.text },
   comingSoonBadge: { position: 'absolute', top: 8, right: 8, backgroundColor: COLORS.cardAlt, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
   comingSoonText: { fontSize: 10, color: COLORS.gray },
   searchBar: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', backgroundColor: COLORS.card, paddingHorizontal: 12, height: 48, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, marginBottom: 16 },
   searchInput: { flex: 1, marginHorizontal: 8, textAlign: isRTL ? 'right' : 'left' },
-  brandGrid: { flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 12, paddingBottom: 24 },
-  brandCard: { width: (width - 44) / 2, backgroundColor: COLORS.card, padding: 16, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.small },
+  brandCard: { width: (width - 44) / 2, backgroundColor: COLORS.card, padding: 16, borderRadius: BORDER_RADIUS.lg, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border },
   brandCheck: { position: 'absolute', top: 6, ...(isRTL ? { left: 6 } : { right: 6 }) },
   // FEAT-05 — sized to match the device-type cards (icon 34 + label,
   // marginTop 8) so brand cards are no longer oversized.
   brandLogoContainer: { width: 34, height: 34, justifyContent: 'center', alignItems: 'center' },
-  brandLogo: { width: 34, height: 34 },
   brandNameText: { marginTop: 8, fontSize: 14, fontWeight: '600', color: COLORS.text, textAlign: 'center' },
-  listItem: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, backgroundColor: COLORS.card, borderRadius: 12, marginBottom: 8, borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.small },
+  listItem: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, backgroundColor: COLORS.card, borderRadius: 14, marginBottom: 8, borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.small },
   selectedListItem: { borderColor: COLORS.primary, backgroundColor: COLORS.lightGreen },
   listItemText: { fontSize: 16, color: COLORS.text },
-  selectedListItemText: { fontWeight: 'bold', color: COLORS.primary },
-  issueCard: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, backgroundColor: COLORS.card, borderRadius: 12, marginBottom: 12, borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.small },
+  selectedListItemText: { fontWeight: '700', color: COLORS.primary },
+  issueCard: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, backgroundColor: COLORS.card, borderRadius: BORDER_RADIUS.lg, marginBottom: 12, borderWidth: 1, borderColor: COLORS.border },
   issueInfo: { flex: 1 },
-  issueName: { fontSize: 16, fontWeight: 'bold', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
-  issuePrice: { fontSize: 14, color: COLORS.primary, marginTop: 4, textAlign: isRTL ? 'right' : 'left' },
-  textArea: { backgroundColor: COLORS.card, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: COLORS.border, fontSize: 16, color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
+  issueName: { fontSize: 16, fontWeight: '700', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
+  textArea: { backgroundColor: COLORS.card, borderRadius: 14, padding: 16, borderWidth: 1, borderColor: COLORS.border, fontSize: 16, color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
   mediaContainer: { flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 },
   addMediaButton: { width: 80, height: 80, borderRadius: 12, borderStyle: 'dashed', borderWidth: 2, borderColor: COLORS.border, justifyContent: 'center', alignItems: 'center' },
   addMediaText: { fontSize: 12, color: COLORS.gray, marginTop: 4 },
   mediaWrapper: { position: 'relative' },
   mediaThumb: { width: 80, height: 80, borderRadius: 12 },
   removeMediaBtn: { position: 'absolute', top: -8, right: -8, backgroundColor: COLORS.card, borderRadius: 10 },
-  mapContainer: { flex: 1, borderRadius: 16, overflow: 'hidden', marginBottom: 16 },
-  placeSearchRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, backgroundColor: COLORS.card, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 10 },
+  mapContainer: { flex: 1, borderRadius: 18, overflow: 'hidden', marginBottom: 16 },
+  placeSearchRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, backgroundColor: COLORS.card, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 10 },
   placeSearchInput: { flex: 1, fontSize: 14, color: COLORS.text, padding: 0 },
   placeSearchError: { fontSize: 13, color: COLORS.error, marginBottom: 10, textAlign: isRTL ? 'right' : 'left' },
-  placeResultsCard: { backgroundColor: COLORS.card, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, marginBottom: 10, overflow: 'hidden' },
+  placeResultsCard: { backgroundColor: COLORS.card, borderRadius: 14, borderWidth: 1, borderColor: COLORS.border, marginBottom: 10, overflow: 'hidden' },
   placeResultRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 11 },
   placeResultDivider: { borderTopWidth: 1, borderTopColor: COLORS.border },
   placeResultName: { fontSize: 14, fontWeight: '600', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
   placeResultAddress: { fontSize: 12, color: COLORS.gray, marginTop: 1, textAlign: isRTL ? 'right' : 'left' },
-  osmAttribution: { position: 'absolute', bottom: 4, left: 6, fontSize: 9, color: '#555', backgroundColor: 'rgba(255,255,255,0.7)', paddingHorizontal: 4, borderRadius: 3 },
   map: { flex: 1 },
   mapPlaceholder: { flex: 1, backgroundColor: COLORS.cardAlt, justifyContent: 'center', alignItems: 'center' },
   mapPlaceholderText: { marginTop: 12, fontSize: 16, color: COLORS.gray },
   locationButton: { position: 'absolute', bottom: 16, left: 16, right: 16, backgroundColor: COLORS.primary, height: 48, borderRadius: 24, flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  centerPinWrap: {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    marginLeft: -22,
-    marginTop: -44, // pin tip lands on the actual centre
-    alignItems: 'center',
-  },
-  centerPinShadow: {
-    width: 14,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: 'rgba(0,0,0,0.25)',
-    marginTop: -2,
-  },
   dragHint: {
     position: 'absolute',
     top: 12,
@@ -2013,45 +2004,24 @@ const createStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.c
     gap: 6,
   },
   dragHintText: { color: '#fff', fontSize: 11, fontWeight: '600' },
-  locationButtonText: { color: '#fff', fontWeight: 'bold' },
-  addressContainer: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', padding: 12, backgroundColor: COLORS.lightGreen, borderRadius: 12, gap: 8 },
+  locationButtonText: { color: '#fff', fontWeight: '700' },
+  addressContainer: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', padding: 12, backgroundColor: COLORS.lightGreen, borderRadius: 14, gap: 8 },
   addressText: { flex: 1, fontSize: 14, color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
-  serviceAreaNotice: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    padding: 14,
-    marginTop: 12,
-    backgroundColor: '#F59E0B15',
-    borderWidth: 1,
-    borderColor: '#F59E0B',
-    borderRadius: 12,
-  },
-  serviceAreaTitle: { fontSize: 14, fontWeight: '800', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
-  serviceAreaBody: { fontSize: 12, color: COLORS.gray, marginTop: 4, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' },
-  emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 40 },
-  emptyStateText: { marginTop: 12, fontSize: 16, color: COLORS.gray },
-  deliveryCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 16, marginTop: 12, ...SHADOWS.small },
+  deliveryCard: { backgroundColor: COLORS.card, borderRadius: 14, padding: 16, marginTop: 12, ...SHADOWS.small },
   deliveryHeader: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 },
   deliveryTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text },
-  deliveryRegionName: { fontSize: 14, fontWeight: '600', color: COLORS.primary, marginTop: 8, textAlign: isRTL ? 'right' : 'left' },
-  areaChips: { flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  areaChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.cardAlt },
-  areaChipActive: { borderColor: COLORS.primary, backgroundColor: COLORS.lightGreen },
-  areaChipText: { fontSize: 12, color: COLORS.gray },
-  areaChipTextActive: { color: COLORS.primary, fontWeight: '700' },
   deliveryFeeRow: { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: COLORS.border },
-  summaryCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 16, marginTop: 12, ...SHADOWS.small },
+  summaryCard: { backgroundColor: COLORS.card, borderRadius: 14, padding: 16, marginTop: 12, ...SHADOWS.small },
   summaryTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text, marginBottom: 12, textAlign: isRTL ? 'right' : 'left' },
   summaryRow: { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', paddingVertical: 6, gap: 12 },
   summaryLabel: { fontSize: 14, color: COLORS.gray },
   summaryValue: { fontSize: 14, color: COLORS.text, fontWeight: '600', flex: 1, textAlign: isRTL ? 'left' : 'right' },
   summaryVatNote: { fontSize: 11, color: COLORS.gray, marginTop: 8, textAlign: isRTL ? 'right' : 'left' },
-  priceNotice: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 10, backgroundColor: COLORS.lightGreen, borderRadius: 12, padding: 12, marginVertical: 8 },
-  priceNoticeTitle: { fontSize: 14, fontWeight: '800', color: COLORS.primary, textAlign: isRTL ? 'right' : 'left' },
+  priceNotice: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 10, backgroundColor: COLORS.lightGreen, borderRadius: 14, padding: 12, marginVertical: 8 },
+  priceNoticeTitle: { fontSize: 14, fontWeight: '700', color: COLORS.primary, textAlign: isRTL ? 'right' : 'left' },
   priceNoticeBody: { fontSize: 12, color: COLORS.gray, marginTop: 3, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' },
   costNote: { fontSize: 11, color: COLORS.gray, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
-  payNotice: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, backgroundColor: COLORS.lightGreen, borderRadius: 12, padding: 12, marginBottom: 4, alignItems: 'flex-start' },
+  payNotice: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, backgroundColor: COLORS.lightGreen, borderRadius: 14, padding: 12, marginBottom: 4, alignItems: 'flex-start' },
   payNoticeText: { flex: 1, fontSize: 12, color: COLORS.gray, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' },
   // Coverage banner — replaces the cramped 1-line payNotice for the
   // delivery-area block. Two-row layout (title + body) with a soft icon
@@ -2078,30 +2048,22 @@ const createStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.c
   },
   coverageTitle: {
     fontSize: 13,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.text,
     textAlign: isRTL ? 'right' : 'left',
     writingDirection: isRTL ? 'rtl' : 'ltr',
     marginBottom: 4,
   },
   coverageBody: {
-    fontSize: 12.5,
+    fontSize: 13,
     color: COLORS.gray,
     lineHeight: 20,
     textAlign: isRTL ? 'right' : 'left',
     writingDirection: isRTL ? 'rtl' : 'ltr',
   },
-  deliveryFeeHint: {
-    fontSize: 11,
-    color: COLORS.gray,
-    marginTop: 3,
-    lineHeight: 16,
-    textAlign: isRTL ? 'right' : 'left',
-    writingDirection: isRTL ? 'rtl' : 'ltr',
-  },
-  footer: { padding: 16, backgroundColor: COLORS.card, borderTopWidth: 1, borderTopColor: COLORS.border },
-  nextButton: { backgroundColor: COLORS.primary, height: 54, borderRadius: BORDER_RADIUS.sm, justifyContent: 'center', alignItems: 'center', ...SHADOWS.small },
-  nextButtonText: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
-  prevButton: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 4, height: 44, marginTop: 8, borderRadius: BORDER_RADIUS.sm, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.background },
+  footer: { paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8, backgroundColor: COLORS.background },
+  nextButton: { backgroundColor: COLORS.primary, height: 54, borderRadius: BORDER_RADIUS.lg, justifyContent: 'center', alignItems: 'center', ...SHADOWS.small },
+  nextButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  prevButton: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 4, height: 44, marginTop: 4, justifyContent: 'center', alignItems: 'center' },
   prevButtonText: { color: COLORS.gray, fontSize: 15, fontWeight: '700' },
 });

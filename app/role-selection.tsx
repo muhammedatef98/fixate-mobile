@@ -91,7 +91,7 @@ export default function RoleSelectionScreen() {
           marginTop: 6,
         }}
       >
-        <Text style={{ color: chip.color, fontSize: 11.5, fontWeight: '800' }}>{chip.text}</Text>
+        <Text style={{ color: chip.color, fontSize: 12, fontWeight: '700' }}>{chip.text}</Text>
       </View>
     );
   };
@@ -244,12 +244,12 @@ export default function RoleSelectionScreen() {
           <View style={styles.cardsContainer}>
             {/* Customer Card */}
             <TouchableOpacity
-              style={[styles.roleCard, SHADOWS.neuFlat]}
+              style={styles.roleCard}
               onPress={() => handleRoleSelect('customer')}
               activeOpacity={0.8}
             >
               <View style={[styles.iconContainer, { backgroundColor: COLORS.primary + '20' }]}>
-                <MaterialIcons name="person" size={40} color={COLORS.primary} />
+                <MaterialIcons name="person" size={28} color={COLORS.primary} />
               </View>
               <View style={styles.cardContent}>
                 <Text style={styles.roleTitle}>
@@ -260,8 +260,8 @@ export default function RoleSelectionScreen() {
                 </Text>
               </View>
               <RTLMaterialIcon name="chevron-right" 
-                size={28} 
-                color={COLORS.primary} 
+                size={24}
+                color={COLORS.textLight} 
               />
             </TouchableOpacity>
 
@@ -272,12 +272,12 @@ export default function RoleSelectionScreen() {
 
             {/* Technician Card */}
             <TouchableOpacity
-              style={[styles.roleCard, SHADOWS.neuFlat]}
+              style={styles.roleCard}
               onPress={() => handleRoleSelect('technician')}
               activeOpacity={0.8}
             >
               <View style={[styles.iconContainer, { backgroundColor: COLORS.info + '20' }]}>
-                <MaterialCommunityIcons name="account-wrench" size={40} color={COLORS.info} />
+                <MaterialCommunityIcons name="account-wrench" size={28} color={COLORS.info} />
               </View>
               <View style={styles.cardContent}>
                 <Text style={styles.roleTitle}>
@@ -289,8 +289,8 @@ export default function RoleSelectionScreen() {
                 <RoleChip status={roleStatus?.technician ?? null} />
               </View>
               <RTLMaterialIcon name="chevron-right"
-                size={28}
-                color={COLORS.info}
+                size={24}
+                color={COLORS.textLight}
               />
             </TouchableOpacity>
 
@@ -298,12 +298,12 @@ export default function RoleSelectionScreen() {
                 subtype: couriers move devices between customers and
                 technicians on pickup&delivery orders. */}
             <TouchableOpacity
-              style={[styles.roleCard, SHADOWS.neuFlat]}
+              style={styles.roleCard}
               onPress={() => handleRoleSelect('courier')}
               activeOpacity={0.8}
             >
               <View style={[styles.iconContainer, { backgroundColor: '#f59e0b20' }]}>
-                <MaterialCommunityIcons name="moped" size={40} color="#f59e0b" />
+                <MaterialCommunityIcons name="moped" size={28} color="#f59e0b" />
               </View>
               <View style={styles.cardContent}>
                 <Text style={styles.roleTitle}>
@@ -315,8 +315,8 @@ export default function RoleSelectionScreen() {
                 <RoleChip status={roleStatus?.courier ?? null} />
               </View>
               <RTLMaterialIcon name="chevron-right"
-                size={28}
-                color="#f59e0b"
+                size={24}
+                color={COLORS.textLight}
               />
             </TouchableOpacity>
           </View>
@@ -365,7 +365,7 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
     backgroundColor: COLORS.surface,
     paddingVertical: 8,
     paddingHorizontal: 12,
-    borderRadius: 20,
+    borderRadius: 22,
     gap: 6,
     zIndex: 10,
   },
@@ -380,7 +380,7 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
 
   content: {
     flex: 1,
-    paddingHorizontal: SPACING.xl,
+    paddingHorizontal: SPACING.lg,
     paddingTop: SPACING.xxl,
     alignItems: 'center',
   },
@@ -401,10 +401,11 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
     marginBottom: SPACING.xl,
   },
   question: {
-    fontSize: 20,
-    fontWeight: '600',
+    fontSize: 22,
+    lineHeight: 34,
+    fontWeight: '700',
     color: COLORS.text,
-    marginBottom: SPACING.xl,
+    marginBottom: SPACING.lg,
     textAlign: 'center',
   },
   cardsContainer: {
@@ -422,14 +423,17 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
   roleCard: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
     alignItems: 'center',
-    padding: SPACING.lg,
-    backgroundColor: COLORS.surface,
+    padding: SPACING.md,
+    backgroundColor: COLORS.card,
     borderRadius: BORDER_RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    ...SHADOWS.small,
     gap: SPACING.md,
   },
   iconContainer: {
-    width: 72,
-    height: 72,
+    width: 56,
+    height: 56,
     borderRadius: BORDER_RADIUS.lg,
     justifyContent: 'center',
     alignItems: 'center',
@@ -439,10 +443,10 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
     alignItems: isRTL ? 'flex-end' : 'flex-start',
   },
   roleTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
+    fontSize: 17,
+    fontWeight: '700',
     color: COLORS.text,
-    marginBottom: 4,
+    marginBottom: 2,
     textAlign: isRTL ? 'right' : 'left',
   },
   roleDescription: {

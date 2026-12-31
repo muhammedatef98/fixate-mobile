@@ -18,7 +18,6 @@ import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { useAdminGuard } from '../hooks/useAdminGuard';
 import { supabase } from '../services/supabaseClient';
 import { notifyUsers } from '../services/notifyService';
@@ -33,6 +32,7 @@ import {
 import { fmtAdminDate } from '../utils/dateFormat';
 import { getFriendlyError } from '../utils/errorMessages';
 import { logger } from '../utils/logger';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 interface AdminCourierRow {
   id: string;
@@ -329,7 +329,7 @@ export default function AdminCouriersScreen() {
     return (
       <View key={c.id} style={[styles.card, { backgroundColor: COLORS.card, borderColor: COLORS.border }, SHADOWS.small]}>
         <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 15, flex: 1, textAlign: isRTL ? 'right' : 'left' }} numberOfLines={1}>
+          <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 15, flex: 1, textAlign: isRTL ? 'right' : 'left' }} numberOfLines={1}>
             {c.name || (isRTL ? 'مندوب' : 'Courier')}
           </Text>
           <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 6 }}>
@@ -399,7 +399,7 @@ export default function AdminCouriersScreen() {
   const renderTask = (t: DeliveryTask) => (
     <View key={t.id} style={[styles.card, { backgroundColor: COLORS.card, borderColor: COLORS.border }, SHADOWS.small]}>
       <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 14 }}>
+        <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 14 }}>
           {t.task_type === 'pickup'
             ? isRTL ? 'استلام من العميل' : 'Pickup leg'
             : isRTL ? 'إعادة للعميل' : 'Return leg'}
@@ -425,18 +425,10 @@ export default function AdminCouriersScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }}>
-      <View style={[styles.header, { flexDirection: isRTL ? 'row-reverse' : 'row', borderBottomColor: COLORS.border }]}>
-        <TouchableOpacity
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/admin' as any))}
-          accessibilityRole="button"
-        >
-          <RTLIonicon name="chevron-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={{ fontSize: 17, fontWeight: '800', color: COLORS.text }}>
-          {isRTL ? 'المناديب والتوصيل' : 'Couriers & Dispatch'}
-        </Text>
-        <View style={{ width: 24 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'المناديب والتوصيل' : 'Couriers & Dispatch'}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/admin' as any))}
+      />
 
       <View style={[styles.tabs, { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.card, borderColor: COLORS.border }]}>
         {(
@@ -451,7 +443,7 @@ export default function AdminCouriersScreen() {
             style={[styles.tab, tab === t.id && { backgroundColor: COLORS.primary }]}
             onPress={() => setTab(t.id)}
           >
-            <Text style={{ color: tab === t.id ? '#fff' : COLORS.textSecondary, fontWeight: '700', fontSize: 12.5 }}>
+            <Text style={{ color: tab === t.id ? '#fff' : COLORS.textSecondary, fontWeight: '700', fontSize: 13 }}>
               {isRTL ? t.ar : t.en}
               {t.id === 'applications' && pendingApps.length > 0 ? ` (${pendingApps.length})` : ''}
               {t.id === 'couriers' && roster.length > 0 ? ` (${roster.length})` : ''}
@@ -522,7 +514,7 @@ export default function AdminCouriersScreen() {
                           key={l.id}
                           style={[styles.statTile, { backgroundColor: COLORS.card, borderColor: COLORS.border }]}
                         >
-                          <Text style={{ color: l.color, fontWeight: '900', fontSize: 20 }}>{n}</Text>
+                          <Text style={{ color: l.color, fontWeight: '700', fontSize: 20 }}>{n}</Text>
                           <Text style={{ color: COLORS.textSecondary, fontSize: 11, fontWeight: '700' }}>
                             {isRTL ? l.ar : l.en}
                           </Text>
@@ -565,7 +557,7 @@ export default function AdminCouriersScreen() {
         <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#00000066' }}>
           <View style={{ backgroundColor: COLORS.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '92%', paddingBottom: 24 }}>
             <View style={[styles.sheetHead, { flexDirection: isRTL ? 'row-reverse' : 'row', borderBottomColor: COLORS.border }]}>
-              <Text style={{ color: COLORS.text, fontSize: 16, fontWeight: '800' }}>
+              <Text style={{ color: COLORS.text, fontSize: 16, fontWeight: '700' }}>
                 {detailFor?.name || (isRTL ? 'ملف المندوب' : 'Courier file')}
               </Text>
               <TouchableOpacity onPress={() => setDetailFor(null)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
@@ -602,7 +594,7 @@ export default function AdminCouriersScreen() {
                     ] as [string, string | null | undefined][]
                   ).map(([label, value]) => (
                     <View key={label} style={[styles.kv, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-                      <Text style={{ color: COLORS.textSecondary, fontSize: 12.5 }}>{label}</Text>
+                      <Text style={{ color: COLORS.textSecondary, fontSize: 13 }}>{label}</Text>
                       <Text style={{ color: COLORS.text, fontSize: 13, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
                         {value || '—'}
                       </Text>
@@ -625,8 +617,8 @@ export default function AdminCouriersScreen() {
                       ] as [string, string][]
                     ).map(([v, l]) => (
                       <View key={l} style={[styles.statTile, { backgroundColor: COLORS.card, borderColor: COLORS.border }]}>
-                        <Text style={{ color: COLORS.text, fontWeight: '900', fontSize: 17 }}>{v}</Text>
-                        <Text style={{ color: COLORS.textSecondary, fontSize: 10.5, fontWeight: '700', textAlign: 'center' }}>{l}</Text>
+                        <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 18 }}>{v}</Text>
+                        <Text style={{ color: COLORS.textSecondary, fontSize: 11, fontWeight: '700', textAlign: 'center' }}>{l}</Text>
                       </View>
                     ));
                   })()}
@@ -640,7 +632,7 @@ export default function AdminCouriersScreen() {
                     style={[styles.section, { backgroundColor: COLORS.card, borderColor: COLORS.border, flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }]}
                   >
                     <MaterialCommunityIcons name="file-image-outline" size={20} color={COLORS.primary} />
-                    <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 13.5 }}>
+                    <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 14 }}>
                       {isRTL ? 'عرض مستندات التحقق' : 'View verification documents'}
                     </Text>
                   </TouchableOpacity>
@@ -674,7 +666,7 @@ export default function AdminCouriersScreen() {
                               },
                             ]}
                           >
-                            <Text style={{ color: on ? '#fff' : COLORS.textSecondary, fontWeight: '800', fontSize: 12 }}>
+                            <Text style={{ color: on ? '#fff' : COLORS.textSecondary, fontWeight: '700', fontSize: 12 }}>
                               {isRTL ? l.ar : l.en}
                             </Text>
                           </TouchableOpacity>
@@ -720,7 +712,7 @@ export default function AdminCouriersScreen() {
                     {savingNotes ? (
                       <ActivityIndicator size="small" color="#fff" />
                     ) : (
-                      <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12.5 }}>
+                      <Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>
                         {isRTL ? 'حفظ الملاحظات' : 'Save notes'}
                       </Text>
                     )}
@@ -733,14 +725,14 @@ export default function AdminCouriersScreen() {
                     {isRTL ? 'سجل القرارات' : 'Decision history'}
                   </Text>
                   {logs.length === 0 ? (
-                    <Text style={{ color: COLORS.textLight, fontSize: 12.5, textAlign: isRTL ? 'right' : 'left' }}>
+                    <Text style={{ color: COLORS.textLight, fontSize: 13, textAlign: isRTL ? 'right' : 'left' }}>
                       {isRTL ? 'لا توجد قرارات مسجلة.' : 'No recorded decisions.'}
                     </Text>
                   ) : (
                     logs.map((l) => (
                       <View key={l.id} style={[styles.kv, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-                        <Text style={{ color: COLORS.text, fontSize: 12.5, fontWeight: '700' }}>{l.action}</Text>
-                        <Text style={{ color: COLORS.textSecondary, fontSize: 11.5 }}>
+                        <Text style={{ color: COLORS.text, fontSize: 13, fontWeight: '700' }}>{l.action}</Text>
+                        <Text style={{ color: COLORS.textSecondary, fontSize: 12 }}>
                           {fmtAdminDate(l.created_at, isRTL)}
                         </Text>
                       </View>
@@ -758,7 +750,7 @@ export default function AdminCouriersScreen() {
         <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#00000066' }}>
           <View style={{ backgroundColor: COLORS.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '88%', paddingBottom: 24 }}>
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', padding: SPACING.md, borderBottomWidth: 1, borderBottomColor: COLORS.border }}>
-              <Text style={{ color: COLORS.text, fontSize: 16, fontWeight: '800' }}>
+              <Text style={{ color: COLORS.text, fontSize: 16, fontWeight: '700' }}>
                 {isRTL ? 'مستندات التحقق' : 'Verification documents'}
               </Text>
               <TouchableOpacity onPress={() => setDocsFor(null)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
@@ -798,13 +790,6 @@ export default function AdminCouriersScreen() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  header: {
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-    borderBottomWidth: 1,
-  },
   tabs: {
     margin: SPACING.lg,
     marginBottom: 0,
@@ -822,7 +807,7 @@ const styles = StyleSheet.create({
     minHeight: 40,
     borderRadius: BORDER_RADIUS.sm,
   },
-  decisionText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+  decisionText: { color: '#fff', fontWeight: '700', fontSize: 12 },
   empty: { alignItems: 'center', paddingVertical: 50, paddingHorizontal: 30 },
   sheetHead: {
     alignItems: 'center',
@@ -835,7 +820,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     padding: SPACING.md,
   },
-  sectionTitle: { fontSize: 14, fontWeight: '800', marginBottom: 8 },
+  sectionTitle: { fontSize: 14, fontWeight: '700', marginBottom: 8 },
   kv: {
     alignItems: 'center',
     justifyContent: 'space-between',

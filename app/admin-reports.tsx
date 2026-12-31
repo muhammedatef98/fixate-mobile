@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -29,12 +29,11 @@ import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import { AdminFilterChips, type AdminFilterChip } from '../components/admin/AdminUI';
 import { supabase } from '../services/supabaseClient';
 import GearLoader from '../components/GearLoader';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -419,19 +418,7 @@ export default function AdminReportsScreen() {
   if (!isAdmin) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <AnimatedBackButton
-            onPress={() => safeBack('/admin')}
-            color={COLORS.text}
-            backgroundColor={COLORS.surface ?? COLORS.background}
-            size={42}
-            iconSize={22}
-            rtl
-            accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-          />
-          <Text style={styles.title}>{isRTL ? 'التقارير' : 'Reports'}</Text>
-          <View style={{ width: 26 }} />
-        </View>
+        <ScreenHeader title={isRTL ? 'التقارير' : 'Reports'} onBack={() => safeBack('/admin')} />
         <View style={styles.empty}>
           <MaterialCommunityIcons name="shield-alert-outline" size={64} color={COLORS.error} />
           <Text style={styles.emptyText}>{isRTL ? 'هذه الصفحة للأدمن فقط' : 'Admins only'}</Text>
@@ -446,21 +433,13 @@ export default function AdminReportsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <AnimatedBackButton
-          onPress={() => safeBack('/admin')}
-          color={COLORS.text}
-          backgroundColor={COLORS.surface ?? COLORS.background}
-          size={42}
-          iconSize={22}
-          rtl
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        />
-        <Text style={styles.title}>{isRTL ? 'التقارير' : 'Reports'}</Text>
-        <TouchableOpacity
+      <ScreenHeader
+        title={isRTL ? 'التقارير' : 'Reports'}
+        onBack={() => safeBack('/admin')}
+        right={<TouchableOpacity
           onPress={exportExcel}
           disabled={!data || exporting}
-          style={{ opacity: !data || exporting ? 0.4 : 1, padding: 4 }}
+          style={{ opacity: !data || exporting ? 0.4 : 1, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.card }}
           accessibilityRole="button"
           accessibilityLabel={isRTL ? 'تصدير Excel' : 'Export Excel'}
         >
@@ -469,8 +448,8 @@ export default function AdminReportsScreen() {
           ) : (
             <MaterialCommunityIcons name="file-export-outline" size={24} color={COLORS.primary} />
           )}
-        </TouchableOpacity>
-      </View>
+        </TouchableOpacity>}
+      />
 
       {/* FEAT-04 — identical pill/chip bar to the order-management screen.
           Tapping "Custom" still opens the date-range modal. */}
@@ -734,7 +713,7 @@ export default function AdminReportsScreen() {
               style={{
                 color: COLORS.text,
                 fontSize: 15,
-                fontWeight: '800',
+                fontWeight: '700',
                 textAlign: isRTL ? 'right' : 'left',
               }}
             >
@@ -850,7 +829,7 @@ function BreakdownAccordion({
         borderWidth: 1,
         borderColor: COLORS.border,
         backgroundColor: COLORS.card,
-        borderRadius: 16,
+        borderRadius: 18,
         marginTop: 10,
         overflow: 'hidden',
         shadowColor: '#000',
@@ -875,7 +854,7 @@ function BreakdownAccordion({
       >
         <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
           <MaterialCommunityIcons name={icon as any} size={18} color={COLORS.primary} />
-          <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 14 }}>{label}</Text>
+          <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 14 }}>{label}</Text>
           <Text style={{ color: COLORS.textSecondary, fontSize: 12 }}>· {rows.length}</Text>
         </View>
         <MaterialCommunityIcons
@@ -910,7 +889,7 @@ function BreakdownAccordion({
                 >
                   {r.label}
                 </Text>
-                <Text style={{ color: COLORS.text, fontSize: 13, fontWeight: '800', minWidth: 36, textAlign: 'center' }}>
+                <Text style={{ color: COLORS.text, fontSize: 13, fontWeight: '700', minWidth: 36, textAlign: 'center' }}>
                   {fmt(r.count)}
                 </Text>
                 {showTotal && (
@@ -955,8 +934,7 @@ function SectionTitle({ icon, text, COLORS, isRTL }: any) {
       <Text style={{
         color: COLORS.text,
         fontSize: 13,
-        fontWeight: '800',
-        letterSpacing: 0.8,
+        fontWeight: '700',
         textTransform: 'uppercase',
         flex: 1,
         textAlign: isRTL ? 'right' : 'left',
@@ -978,7 +956,7 @@ function MiniStat({ label, value, color, COLORS }: any) {
       padding: 12,
       alignItems: 'center',
     }}>
-      <Text style={{ color, fontSize: 22, fontWeight: '900' }}>{value}</Text>
+      <Text style={{ color, fontSize: 22, fontWeight: '700' }}>{value}</Text>
       <Text style={{ color: COLORS.textSecondary, fontSize: 11, marginTop: 4, textAlign: 'center' }}>{label}</Text>
     </View>
   );
@@ -987,30 +965,11 @@ function MiniStat({ label, value, color, COLORS }: any) {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.m,
-      paddingVertical: SPACING.m,
-    },
-    title: { fontSize: 20, fontWeight: '800', color: C.text },
-    rangeRow: { paddingHorizontal: SPACING.lg, gap: 8, alignItems: 'center', paddingBottom: 4 },
-    rangeChip: {
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: C.border,
-      backgroundColor: C.card,
-    },
-    rangeChipText: { color: C.text, fontWeight: '700', fontSize: 13 },
     empty: { alignItems: 'center', paddingVertical: 60 },
     emptyText: { color: C.text, fontWeight: '700', marginTop: 12 },
-    kpiRow: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 12 },
     kpiCard: {
       flex: 1,
-      borderRadius: 20,
+      borderRadius: 22,
       padding: 18,
       shadowColor: '#000',
       shadowOpacity: 0.12,
@@ -1037,9 +996,8 @@ const createStyles = (C: any, isRTL: boolean) =>
     kpiValue: {
       color: '#fff',
       fontSize: 26,
-      fontWeight: '900',
+      fontWeight: '700',
       marginTop: 6,
-      letterSpacing: -0.4,
       textAlign: isRTL ? 'right' : 'left',
     },
     card: {
@@ -1072,7 +1030,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       overflow: 'hidden',
     },
     barFill: { height: 8, borderRadius: 4 },
-    barCount: { color: C.text, fontSize: 13, fontWeight: '800', width: 34, textAlign: isRTL ? 'left' : 'right' },
+    barCount: { color: C.text, fontSize: 13, fontWeight: '700', width: 34, textAlign: isRTL ? 'left' : 'right' },
     barPct: { color: C.textSecondary, fontSize: 11, fontWeight: '700', width: 34, textAlign: isRTL ? 'left' : 'right' },
     // scaleX(-1) — applied to the horizontal KPI scroller AND each card in
     // RTL so the list is mirrored (starts at the right) while card content
@@ -1087,5 +1045,5 @@ const createStyles = (C: any, isRTL: boolean) =>
       gap: 12,
     },
     kvKey: { color: C.textSecondary, fontSize: 13, flex: 1, textAlign: isRTL ? 'right' : 'left' },
-    kvVal: { color: C.text, fontSize: 14, fontWeight: '800' },
+    kvVal: { color: C.text, fontSize: 14, fontWeight: '700' },
   });

@@ -29,11 +29,11 @@ import { safeBack } from '../utils/navigation';
 import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import { adminTimeAgo } from '../components/admin/AdminUI';
 import * as support from '../services/supportService';
-import { supabase } from '../services/supabaseClient';
 import { useScrollToEndOnKeyboard } from '../hooks/useScrollToEndOnKeyboard';
 import { formatAppTimeOnly } from '../lib/formatDate';
 import { logger } from '../utils/logger';
 import GearLoader from '../components/GearLoader';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 type ThreadView = support.AdminThread;
 
@@ -217,20 +217,7 @@ export default function AdminSupportScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-        <View style={styles.header}>
-          <AnimatedBackButton
-            onPress={() => safeBack('/admin')}
-            color={COLORS.text}
-            backgroundColor={COLORS.surface ?? COLORS.background}
-            size={42}
-            iconSize={22}
-            rtl
-          />
-          <Text style={[styles.title, { color: COLORS.text }]}>
-            {isRTL ? 'صندوق الدعم' : 'Support inbox'}
-          </Text>
-          <View style={{ width: 32 }} />
-        </View>
+        <ScreenHeader title={isRTL ? 'صندوق الدعم' : 'Support inbox'} onBack={() => safeBack('/admin')} />
 
         <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', paddingHorizontal: SPACING.md, paddingTop: 6, gap: 8 }}>
           {(['waiting', 'assigned', 'closed', 'all'] as const).map((s) => {
@@ -300,7 +287,7 @@ export default function AdminSupportScreen() {
                 ]}
               >
                 <View style={[styles.avatar, { backgroundColor: COLORS.primary }]}>
-                  <Text style={{ color: '#fff', fontWeight: '800' }}>
+                  <Text style={{ color: '#fff', fontWeight: '700' }}>
                     {(item.user_name?.[0] ?? item.user_email?.[0] ?? '?').toUpperCase()}
                   </Text>
                 </View>
@@ -319,7 +306,7 @@ export default function AdminSupportScreen() {
                       return (
                         <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 3, backgroundColor: m.color + '1A', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}>
                           <MaterialCommunityIcons name={m.icon} size={11} color={m.color} />
-                          <Text style={{ color: m.color, fontSize: 10, fontWeight: '800' }}>{m.label}</Text>
+                          <Text style={{ color: m.color, fontSize: 10, fontWeight: '700' }}>{m.label}</Text>
                         </View>
                       );
                     })()}
@@ -418,7 +405,7 @@ export default function AdminSupportScreen() {
             if (item.is_system) {
               return (
                 <View style={{ alignItems: 'center', marginVertical: 8 }}>
-                  <View style={{ maxWidth: '88%', backgroundColor: COLORS.primary + '12', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'flex-start', gap: 6 }}>
+                  <View style={{ maxWidth: '88%', backgroundColor: COLORS.primary + '12', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'flex-start', gap: 6 }}>
                     <MaterialCommunityIcons name="robot-happy-outline" size={14} color={COLORS.primary} style={{ marginTop: 2 }} />
                     <Text style={{ color: COLORS.textSecondary, fontSize: 12, lineHeight: 18, flexShrink: 1, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>
                       {item.content}
@@ -448,7 +435,7 @@ export default function AdminSupportScreen() {
           }}
         />
 
-        <View style={[styles.inputBar, { backgroundColor: COLORS.card, borderTopColor: COLORS.border }]}>
+        <View style={styles.inputBar}>
           <TextInput
             value={input}
             onChangeText={setInput}
@@ -475,7 +462,7 @@ export default function AdminSupportScreen() {
         <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#00000066' }}>
           <View style={{ backgroundColor: COLORS.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%', paddingBottom: 24 }}>
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', padding: SPACING.md, borderBottomWidth: 1, borderBottomColor: COLORS.border }}>
-              <Text style={{ color: COLORS.text, fontSize: 17, fontWeight: '800' }}>
+              <Text style={{ color: COLORS.text, fontSize: 18, fontWeight: '700' }}>
                 {isRTL ? 'ملف العميل' : 'User profile'}
               </Text>
               <TouchableOpacity onPress={() => setContextOpen(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
@@ -503,7 +490,7 @@ export default function AdminSupportScreen() {
                     ))}
                   </View>
                 )}
-                <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 14, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' }}>
+                <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 14, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' }}>
                   {isRTL ? `الطلبات (${context?.orders.length ?? 0})` : `Orders (${context?.orders.length ?? 0})`}
                 </Text>
                 {(context?.orders ?? []).length === 0 ? (
@@ -554,7 +541,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 12,
       backgroundColor: C.background,
     },
-    title: { fontSize: 22, fontWeight: '800' },
+    title: { fontSize: 22, fontWeight: '700' },
     threadRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -570,13 +557,13 @@ const makeStyles = (C: any, isRTL: boolean) =>
     },
     avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
     msgRow: { flexDirection: 'row', marginVertical: 4 },
-    bubble: { maxWidth: '78%', borderRadius: 16, paddingVertical: 8, paddingHorizontal: 12 },
+    bubble: { maxWidth: '78%', borderRadius: 18, paddingVertical: 8, paddingHorizontal: 12 },
     inputBar: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'flex-end',
-      padding: 8,
       gap: 8,
-      borderTopWidth: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
     },
     input: {
       flex: 1,

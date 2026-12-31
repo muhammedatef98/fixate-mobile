@@ -236,14 +236,14 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   title: {
     fontSize: 28,
-    fontWeight: 'bold',
+    fontWeight: '700',
     color: COLORS.danger,
     textAlign: 'center',
     marginBottom: 20,
   },
   warningBox: {
     backgroundColor: '#FEE2E2',
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 16,
     marginBottom: 20,
     borderWidth: 1,
@@ -251,7 +251,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   warningTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: '700',
     color: COLORS.danger,
     marginBottom: 8,
   },
@@ -272,7 +272,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   infoBox: {
     backgroundColor: '#DBEAFE',
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 16,
     marginBottom: 20,
     borderWidth: 1,
@@ -280,7 +280,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   infoTitle: {
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '700',
     color: '#1E40AF',
     marginBottom: 8,
   },
@@ -300,7 +300,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   confirmTextExample: {
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: '700',
     color: COLORS.danger,
     textAlign: 'center',
     marginBottom: 12,
@@ -310,7 +310,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   input: {
     backgroundColor: COLORS.card,
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 16,
     fontSize: 16,
     color: COLORS.text,
@@ -319,7 +319,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   deleteButton: {
     backgroundColor: COLORS.danger,
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 16,
     flexDirection: isRTL ? 'row-reverse' : 'row',
     alignItems: 'center',
@@ -332,12 +332,12 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   deleteButtonText: {
     color: '#FFFFFF',
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: '700',
     marginLeft: 8,
   },
   cancelButton: {
     backgroundColor: COLORS.card,
-    borderRadius: 12,
+    borderRadius: 14,
     padding: 16,
     alignItems: 'center',
     borderWidth: 1,
@@ -354,7 +354,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     marginTop: 20,
     padding: 16,
     backgroundColor: COLORS.card,
-    borderRadius: 12,
+    borderRadius: 14,
   },
   supportText: {
     fontSize: 14,

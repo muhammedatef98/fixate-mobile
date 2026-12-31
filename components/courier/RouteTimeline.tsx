@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   connector: { flex: 1, width: 2, borderRadius: 1, marginVertical: 4 },
   stopText: { flex: 1 },
   stopGap: { paddingBottom: 16 },
-  label: { fontSize: 11.5, fontWeight: '600' },
+  label: { fontSize: 12, fontWeight: '600' },
   name: { fontSize: 15, fontWeight: '700', marginTop: 1 },
   address: { fontSize: 13, lineHeight: 20, marginTop: 1 },
 });

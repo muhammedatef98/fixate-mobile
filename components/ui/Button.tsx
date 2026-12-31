@@ -99,7 +99,7 @@ export const Button: React.FC<ButtonProps> = ({
             <Text
               style={[
                 styles.text,
-                { color: fg(), fontSize: size === 'large' ? 17 : size === 'small' ? 14 : 16 },
+                { color: fg(), fontSize: size === 'large' ? 18 : size === 'small' ? 14 : 16 },
                 icon ? { marginHorizontal: 8 } : null,
                 textStyle,
               ]}

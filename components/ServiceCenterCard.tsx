@@ -88,7 +88,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     title: {
       color: C.text,
       fontSize: 15,
-      fontWeight: '800',
+      fontWeight: '700',
       textAlign: isRTL ? 'right' : 'left',
     },
     subtitle: {
@@ -121,5 +121,5 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderRadius: BORDER_RADIUS.md ?? 12,
       paddingVertical: 13,
     },
-    ctaText: { color: '#fff', fontWeight: '800', fontSize: 14 },
+    ctaText: { color: '#fff', fontWeight: '700', fontSize: 14 },
   });

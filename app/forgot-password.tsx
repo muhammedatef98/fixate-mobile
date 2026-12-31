@@ -18,12 +18,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { supabase } from '../services/supabaseClient';
 import { validateEmail, validatePassword } from '../utils/validation';
 import { isAdminUser } from '../constants/admin';
 import { getFriendlyError } from '../utils/errorMessages';
 import { tapMedium, success } from '../utils/haptics';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 type Step = 'email' | 'otp' | 'newPassword';
 
@@ -193,21 +193,14 @@ export default function ForgotPasswordScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() =>
-            step === 'email' ? router.back() : setStep(step === 'newPassword' ? 'otp' : 'email')
-          }
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        >
-          <RTLIonicon name="chevron-back" size={26} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.title}>{isRTL ? 'استعادة كلمة المرور' : 'Reset password'}</Text>
-        <Text style={styles.stepBadge}>
+      <ScreenHeader
+        title={isRTL ? 'استعادة كلمة المرور' : 'Reset password'}
+        onBack={() =>
+            step === 'email' ? router.back() : setStep(step === 'newPassword' ? 'otp' : 'email')}
+        right={<Text style={styles.stepBadge}>
           {step === 'email' ? '1/3' : step === 'otp' ? '2/3' : '3/3'}
-        </Text>
-      </View>
+        </Text>}
+      />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -381,35 +374,28 @@ export default function ForgotPasswordScreen() {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: SPACING.lg,
-    },
-    title: { fontSize: 16, fontWeight: 'bold', color: C.text },
     stepBadge: { color: C.primary, fontWeight: '700' },
     content: { flex: 1, padding: SPACING.lg, gap: SPACING.lg },
     bigTitle: {
       fontSize: 24,
-      fontWeight: 'bold',
+      fontWeight: '700',
       color: C.text,
       textAlign: isRTL ? 'right' : 'left',
     },
     sub: { fontSize: 14, color: C.textSecondary, textAlign: isRTL ? 'right' : 'left' },
-    input: { borderWidth: 1, borderRadius: BORDER_RADIUS.md, padding: 16, fontSize: 16 },
+    input: { borderWidth: 1, borderRadius: BORDER_RADIUS.lg, padding: 16, fontSize: 16 },
     passwordRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 },
     otpInput: {
       borderWidth: 2,
-      borderRadius: BORDER_RADIUS.md,
+      borderRadius: BORDER_RADIUS.lg,
       padding: 18,
       fontSize: 28,
       letterSpacing: 12,
-      fontWeight: 'bold',
+      fontWeight: '700',
     },
     btn: {
       paddingVertical: 16,
-      borderRadius: BORDER_RADIUS.md,
+      borderRadius: BORDER_RADIUS.lg,
       alignItems: 'center',
       justifyContent: 'center',
       minHeight: 56,
