@@ -49,7 +49,9 @@ const reasonText = (key: string, lang: 'ar' | 'en'): string => {
   return (lang === 'ar' ? ar : en)[key] ?? key;
 };
 
-const computeAmount = (code: DiscountCode, orderTotal: number): number => {
+/** Saving in SAR at this order value; 0 below the code's minimum. */
+export const discountAmount = (code: DiscountCode, orderTotal: number): number => {
+  if (code.min_order_total != null && orderTotal < code.min_order_total) return 0;
   let amount = code.discount_type === 'percent'
     ? (orderTotal * code.discount_value) / 100
     : code.discount_value;
@@ -105,7 +107,7 @@ export const validateDiscountCode = async (
     }
   }
 
-  const amount = computeAmount(c, orderTotal);
+  const amount = discountAmount(c, orderTotal);
   return { valid: true, amount_saved: amount, code: c };
 };
 

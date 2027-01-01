@@ -1,5 +1,7 @@
 // Comprehensive repair service data with real brand logos and all common issues
 
+import { matchesDeviceName } from '../utils/deviceSearch';
+
 export interface Brand {
   id: string;
   name: string;
@@ -651,7 +653,7 @@ export const ISSUES: Issue[] = [
     id: 'back-glass',
     name: 'Back Glass',
     nameAr: 'الزجاج الخلفي',
-    icon: 'cellphone-back',
+    icon: 'cellphone',
     estimatedPrice: 200,
     priceRange: { min: 150, max: 500 },
     deviceType: 'phone',
@@ -1215,22 +1217,14 @@ export const searchBrands = (query: string, deviceType?: string): Brand[] => {
   if (deviceType) {
     filtered = filtered.filter(b => b.deviceType === deviceType);
   }
-  if (!query) return filtered;
-  
-  const lowerQuery = query.toLowerCase();
-  return filtered.filter(b => 
-    b.name.toLowerCase().includes(lowerQuery)
-  );
+  return filtered.filter(b => matchesDeviceName(b.name, query));
 };
 
 export const searchModels = (brandId: string, query: string): string[] => {
   const brand = BRANDS.find(b => b.id === brandId);
   if (!brand) return [];
   
-  if (!query) return brand.models;
-  
-  const lowerQuery = query.toLowerCase();
-  return brand.models.filter(m => m.toLowerCase().includes(lowerQuery));
+  return brand.models.filter(m => matchesDeviceName(m, query));
 };
 
 export const searchIssues = (deviceType: string, query: string): Issue[] => {
