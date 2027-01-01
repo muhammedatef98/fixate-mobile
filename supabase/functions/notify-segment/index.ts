@@ -74,7 +74,12 @@ Deno.serve(async (req: Request) => {
         const { data: u } = await admin.auth.getUser(bearer);
         if (u?.user) {
           // Same rule as the RLS policies: covers team members, and a removed admin loses it at once.
-          const { data: isAdmin } = await admin.rpc('is_admin', { uid: u.user.id });
+          // Asked as the caller, so an admin who has not passed the second step is refused.
+          const asCaller = createClient(supabaseUrl, serviceKey, {
+            auth: { persistSession: false },
+            global: { headers: { Authorization: `Bearer ${bearer}` } },
+          });
+          const { data: isAdmin } = await asCaller.rpc('is_admin', { uid: u.user.id });
           allowed = isAdmin === true;
         }
       } catch {

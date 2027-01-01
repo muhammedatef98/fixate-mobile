@@ -68,7 +68,12 @@ Deno.serve(async (req) => {
     if (userErr || !userData?.user) return json({ error: 'Invalid session' }, 401);
 
     // Same rule as the RLS policies, so team members with full access count too.
-    const { data: isAdmin } = await admin.rpc('is_admin', { uid: userData.user.id });
+    // Asked as the caller, so an admin who has not passed the second step is refused.
+    const asCaller = createClient(supabaseUrl, serviceKey, {
+      auth: { persistSession: false },
+      global: { headers: { Authorization: `Bearer ${token}` } },
+    });
+    const { data: isAdmin } = await asCaller.rpc('is_admin', { uid: userData.user.id });
     if (isAdmin !== true) return json({ error: 'Forbidden' }, 403);
 
     // ── Input ───────────────────────────────────────────────────────────

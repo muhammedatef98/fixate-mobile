@@ -457,7 +457,14 @@ async function getCaller(
     if (!jwt) return null;
     const { data, error } = await admin.auth.getUser(jwt);
     if (error || !data?.user) return null;
-    const { data: isAdmin } = await admin.rpc('is_admin', { uid: data.user.id });
+    // Asked as the caller, so the database sees whether this session passed the second step.
+    const asCaller = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+      auth: { persistSession: false },
+      global: { headers: { Authorization: `Bearer ${jwt}` } },
+    });
+    const { data: step } = await asCaller.rpc('my_second_step');
+    if (step === 'code' || step === 'required') return null;
+    const { data: isAdmin } = await asCaller.rpc('is_admin', { uid: data.user.id });
     return { userId: data.user.id as string, isAdmin: isAdmin === true };
   } catch {
     return null;

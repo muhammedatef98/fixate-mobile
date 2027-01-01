@@ -21,6 +21,8 @@ import GearLoader from '../components/GearLoader';
 import { EmptyState } from '../components/ui/EmptyState';
 import AdminSidebar from './AdminSidebar';
 import AdminSignIn from './AdminSignIn';
+import SecondStepScreen from '../components/admin/SecondStepScreen';
+import { isSecondStepPending } from '../services/secondStepService';
 import { AlertHost, clearAlerts } from './shims/Alert';
 import { mayOpen, visibleNav } from './adminNav';
 import { useIdleSignOut } from './idleSession';
@@ -40,7 +42,7 @@ const CSS = `
 `;
 
 function Shell() {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading, signOut, secondStep } = useAuth();
   const { isAdmin, checking } = useIsAdmin();
   const { can, isFullAdmin } = usePermissions();
   const { language, isDark } = useApp();
@@ -51,7 +53,7 @@ function Shell() {
   const C = getColors(isDark);
   const isRTL = language === 'ar';
 
-  const counts = usePendingCounts(isAdmin, isFullAdmin, pathname);
+  const counts = usePendingCounts(isAdmin && !checking, isFullAdmin, pathname);
   const waiting = Object.values(counts).reduce((sum, n) => sum + n, 0);
 
   // Before the idle check on purpose: a stored session can be found idle in this same pass.
@@ -73,6 +75,8 @@ function Shell() {
   }, [isRTL, language, isDark, waiting]);
 
   if (!loading && !user) return <AdminSignIn wasIdle={wasIdle} />;
+
+  if (user && isSecondStepPending(secondStep)) return <SecondStepScreen />;
 
   if (checking) {
     return (

@@ -20,6 +20,8 @@ import { LoyaltyProvider } from '../contexts/LoyaltyContext';
 import ErrorBoundary from '../components/ErrorBoundary';
 import OfflineBanner from '../components/OfflineBanner';
 import BlockedScreen from '../components/BlockedScreen';
+import SecondStepScreen from '../components/admin/SecondStepScreen';
+import { isSecondStepPending } from '../services/secondStepService';
 import AppGateScreen from '../components/AppGateScreen';
 import { usePushNavigation } from '../hooks/usePushNavigation';
 import { getPlatformSettings } from '../services/platformSettingsService';
@@ -88,7 +90,7 @@ function ScreenFrame({ children }: { children: ReactNode }) {
 
 function RootLayoutContent() {
   const { language, isDark } = useApp();
-  const { user, userProfile, loading, adminPermissions, adminPermissionsLoaded } = useAuth();
+  const { user, userProfile, loading, adminPermissions, adminPermissionsLoaded, secondStep } = useAuth();
   const segments = useSegments();
   const router = useRouter();
   usePushNavigation();
@@ -297,6 +299,8 @@ function RootLayoutContent() {
       | 'slide_from_right',
     animationDuration: 200,
   };
+
+  const isOnAdminScreen = segments[0] === 'admin' || !!segments[0]?.startsWith('admin-');
 
   return (
     <ScreenFrame>
@@ -515,6 +519,7 @@ function RootLayoutContent() {
         <Stack.Screen name="admin-broadcast-history" options={{ headerShown: false }} />
         <Stack.Screen name="admin-scheduled-notifications" options={{ headerShown: false }} />
       </Stack>
+      {!!user && isOnAdminScreen && isSecondStepPending(secondStep) && <SecondStepScreen />}
     </ScreenFrame>
   );
 }
