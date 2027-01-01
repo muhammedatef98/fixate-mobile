@@ -100,6 +100,7 @@ First-time backend setup (Supabase project, OAuth, Firebase push, production che
 | Script | What it does |
 | ------ | ------------ |
 | `pnpm start` | Start the Expo dev server |
+| `pnpm admin` | Open the admin area in the browser, on this computer only |
 | `pnpm test` | Run Jest unit tests |
 | `pnpm test:ci` | Tests in CI mode (no watch) |
 | `pnpm typecheck` | `tsc --noEmit` |

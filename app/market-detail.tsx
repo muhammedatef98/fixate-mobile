@@ -64,7 +64,9 @@ const REPORT_REASONS = [
   'أخرى',
 ];
 
-const { width: SCREEN_W } = Dimensions.get('window');
+const WINDOW_W = Dimensions.get('window').width;
+// On a computer the photos keep a readable size instead of the window's width.
+const SCREEN_W = Platform.OS === 'web' ? Math.min(WINDOW_W, 560) : WINDOW_W;
 const HERO_H = Math.round(SCREEN_W * 0.78);
 
 /**
@@ -1195,7 +1197,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 8 },
     emptyText: { color: C.text, fontWeight: '700', marginTop: 6 },
 
-    heroWrap: { width: SCREEN_W, height: HERO_H, position: 'relative', backgroundColor: C.card },
+    heroWrap: { width: SCREEN_W, height: HERO_H, alignSelf: 'center', position: 'relative', backgroundColor: C.card },
     heroPlaceholder: { alignItems: 'center', justifyContent: 'center' },
     heroCounter: {
       position: 'absolute',

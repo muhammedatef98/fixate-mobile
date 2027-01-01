@@ -395,7 +395,7 @@ export default function AdminMarketScreen() {
           tiles stay legible on every device width. */}
       <HorizontalStrip
         isRTL={isRTL}
-        style={{ maxHeight: 84 }}
+        style={Platform.OS === 'web' ? undefined : { maxHeight: 84 }}
         contentStyle={styles.statsRow}
       >
         {STATUS_FILTERS.map((s) => {

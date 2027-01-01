@@ -973,6 +973,8 @@ const createStyles = (C: any, isRTL: boolean) =>
     emptyText: { color: C.text, fontWeight: '700', marginTop: 12 },
     kpiCard: {
       flex: 1,
+      // On a computer the strip wraps into two rows of three.
+      ...(Platform.OS === 'web' && { flexBasis: '30%' }),
       borderRadius: 22,
       padding: 18,
       shadowColor: '#000',

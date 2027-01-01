@@ -186,8 +186,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
 
       if (session?.user) {
-        setProfileLoaded(false);
-        setAdminPermissionsLoaded(false);
+        // Token refreshes (and returning to a browser tab) fire this for the same
+        // person; only a new one needs the "still loading" state, which would
+        // otherwise swap the open screen for a spinner.
+        if (profileHydrationFor.current !== session.user.id) {
+          setProfileLoaded(false);
+          setAdminPermissionsLoaded(false);
+        }
         void loadAdminPermissions(session.user);
         if (pushRegisteredFor.current !== session.user.id) {
           pushRegisteredFor.current = session.user.id;

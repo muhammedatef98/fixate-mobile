@@ -88,6 +88,8 @@ export async function healPushTokenIfNeeded(userId: string): Promise<void> {
 export const notificationManager = {
   registerForPushNotificationsAsync: async () => {
     let token;
+    // An account keeps one push token: the browser must never replace the phone's.
+    if (Platform.OS === 'web') return;
     if (isExpoGo()) {
       // Remote push was removed from Expo Go (SDK 53+); only dev/store builds get a token.
       logger.info('Push notifications are not available in Expo Go');

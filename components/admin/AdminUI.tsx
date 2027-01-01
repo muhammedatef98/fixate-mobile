@@ -473,7 +473,8 @@ export function AdminStatTile({
 const st = StyleSheet.create({
   tile: {
     flexGrow: 1,
-    flexBasis: '45%',
+    // Two per row on a phone, as many as fit on a computer.
+    flexBasis: Platform.OS === 'web' ? 200 : '45%',
     borderRadius: BORDER_RADIUS.lg,
     padding: 14,
     borderWidth: StyleSheet.hairlineWidth,

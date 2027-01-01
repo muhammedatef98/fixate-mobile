@@ -10,6 +10,7 @@ import {
   ScrollView,
   RefreshControl,
   ActivityIndicator,
+  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -504,6 +505,9 @@ export default function AdminDashboardScreen() {
           </>
         ) : null}
 
+        {/* On a computer the side menu (web/AdminSidebar) replaces these lists. */}
+        {Platform.OS !== 'web' && (
+        <>
         {/* ── Operations — every existing action card preserved ──── */}
         <ListGroup title={isRTL ? 'العمليات' : 'Operations'} style={s.group}>
         <ListRow
@@ -670,6 +674,8 @@ export default function AdminDashboardScreen() {
             }}
           />
         </ListGroup>
+        </>
+        )}
       </ScrollView>
       )}
     </SafeAreaView>

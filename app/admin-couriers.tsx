@@ -281,7 +281,7 @@ export default function AdminCouriersScreen() {
       decision === 'rejected'
         ? isRTL ? 'سبب الرفض' : 'Rejection reason'
         : isRTL ? 'المطلوب تعديله' : 'What needs changing?';
-    if (Platform.OS === 'ios' && typeof Alert.prompt === 'function') {
+    if (Platform.OS !== 'android' && typeof Alert.prompt === 'function') {
       Alert.prompt(title, undefined, (text) =>
         void decide(courier, decision, text?.trim() || undefined)
       );
