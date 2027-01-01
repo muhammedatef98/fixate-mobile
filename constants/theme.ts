@@ -52,6 +52,8 @@ const LIGHT_COLORS = {
   success: '#16A34A',
   successSoft: '#E8F6EC',
   error: '#DC2626',
+  /** Red fill behind white text (delete buttons, count badges). */
+  errorSolid: '#DC2626',
   errorSoft: '#FCEBEB',
   warning: '#D97706',
   warningSoft: '#FBF0E2',
@@ -106,6 +108,7 @@ const DARK_COLORS = {
   success: '#22C55E',
   successSoft: '#10291B',
   error: '#F87171',
+  errorSolid: '#DC2626',
   errorSoft: '#2E1718',
   warning: '#FBBF24',
   warningSoft: '#2C2310',

@@ -354,7 +354,7 @@ export default function AdminDashboardScreen() {
           count={needsAttention}
           title={
             isRTL
-              ? `${needsAttention} عناصر تحتاج مراجعتك`
+              ? needsAttention === 1 ? 'عنصر واحد يحتاج مراجعتك' : `${needsAttention} عناصر تحتاج مراجعتك`
               : `${needsAttention} items need your attention`
           }
           body={
@@ -369,7 +369,7 @@ export default function AdminDashboardScreen() {
                 ? (isRTL ? `${stats.pendingListings} إعلانات معلّقة` : `${stats.pendingListings} pending listings`)
                 : null,
               stats.unreadThreads > 0
-                ? (isRTL ? `${stats.unreadThreads} رسائل دعم` : `${stats.unreadThreads} unread support threads`)
+                ? (isRTL ? stats.unreadThreads === 1 ? 'رسالة دعم واحدة' : `${stats.unreadThreads} رسائل دعم` : `${stats.unreadThreads} unread support threads`)
                 : null,
             ].filter(Boolean).join(' · ')
           }

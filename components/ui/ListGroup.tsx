@@ -72,7 +72,7 @@ export function ListRow({ icon, label, caption, onPress, color, danger = false, 
         )}
       </View>
       {badge > 0 && (
-        <View style={[styles.badge, { backgroundColor: COLORS.error }]}>
+        <View style={[styles.badge, { backgroundColor: COLORS.errorSolid }]}>
           <Text style={styles.badgeText}>{badge > 99 ? '99+' : badge}</Text>
         </View>
       )}

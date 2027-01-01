@@ -66,7 +66,7 @@ export default function FloatingTabBar({ items, above }: FloatingTabBarProps) {
               <View style={[styles.pill, item.isActive && { backgroundColor: COLORS.primarySoft }]}>
                 <Ionicons name={(item.isActive ? item.activeIcon : item.icon) as never} size={22} color={tint} />
                 {!!item.badge && (
-                  <View style={[styles.badge, { backgroundColor: COLORS.error, borderColor: COLORS.card }]}>
+                  <View style={[styles.badge, { backgroundColor: COLORS.errorSolid, borderColor: COLORS.card }]}>
                     <Text style={styles.badgeText}>{item.badge > 99 ? '99+' : item.badge}</Text>
                   </View>
                 )}

@@ -16,4 +16,9 @@ describe('deviceName', () => {
     expect(deviceName('Acer', undefined)).toBe('Acer');
     expect(deviceName(null, null)).toBe('');
   });
+
+  test('says a word shared by brand and model once', () => {
+    expect(deviceName('Apple iPad', 'iPad Pro 11" (M4)')).toBe('Apple iPad Pro 11" (M4)');
+    expect(deviceName('Apple iPad', '')).toBe('Apple iPad');
+  });
 });

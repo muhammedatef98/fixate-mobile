@@ -521,7 +521,7 @@ export default function AdminTechniciansScreen() {
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={submitReason}
-                style={[styles.btn, { backgroundColor: reasonModal?.mode === 'changes_requested' ? '#2563EB' : COLORS.error }]}
+                style={[styles.btn, { backgroundColor: reasonModal?.mode === 'changes_requested' ? '#2563EB' : COLORS.errorSolid }]}
               >
                 <Text style={{ color: '#fff', fontWeight: '700' }}>
                   {reasonModal?.mode === 'changes_requested'

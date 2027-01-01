@@ -57,7 +57,10 @@ export default function OrderOffersScreen() {
   const [actingOn, setActingOn] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (!orderId) return;
+    if (!orderId) {
+      setLoading(false);
+      return;
+    }
     try {
       const [o, offs] = await Promise.all([
         getOrderById(String(orderId)),
