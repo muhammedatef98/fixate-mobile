@@ -85,9 +85,11 @@ const open = () => {
 buildIfNeeded();
 http
   .createServer(serve)
-  .on('error', (e) => {
+  .on('error', async (e) => {
     if (e.code !== 'EADDRINUSE') throw e;
-    console.error(`المنفذ ${PORT} مستخدم. لو الإدارة مفتوحة في نافذة تانية، اقفلها وجرّب تاني.`);
+    const page = await fetch(`http://127.0.0.1:${PORT}`).then((r) => r.text()).catch(() => '');
+    if (page.includes('<title>Fixate</title>')) return open();
+    console.error(`المنفذ ${PORT} مستخدم من برنامج تاني. اقفله وجرّب تاني.`);
     process.exit(1);
   })
   .listen(PORT, '127.0.0.1', open);
