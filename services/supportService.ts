@@ -141,7 +141,7 @@ export const listAllThreads = async (opts: ListThreadsOptions = {}): Promise<Adm
   const { data: threads, error } = await q;
   if (error) {
     logger.warn('listAllThreads failed', error);
-    return [];
+    throw error;
   }
   const list = threads ?? [];
   if (!list.length) return [];

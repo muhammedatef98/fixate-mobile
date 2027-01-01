@@ -47,6 +47,7 @@ import { PERMISSION_GROUPS, type PermissionKey } from '../constants/permissions'
 import { getFriendlyError } from '../utils/errorMessages';
 import GearLoader from '../components/GearLoader';
 import SegmentedTabs from '../components/ui/SegmentedTabs';
+import ErrorState from '../components/ErrorState';
 
 type Tab = 'staff' | 'audit';
 
@@ -60,6 +61,7 @@ export default function AdminTeamScreen() {
 
   const [tab, setTab] = useState<Tab>('staff');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const [staff, setStaff] = useState<StaffMember[]>([]);
@@ -71,17 +73,23 @@ export default function AdminTeamScreen() {
   const [editing, setEditing] = useState<StaffMember | null>(null);
 
   const load = useCallback(async () => {
-    const [s, r, c, a] = await Promise.all([
-      listStaff(),
-      listRoles(),
-      listPermissionCatalog(),
-      listAudit(60),
-    ]);
-    setStaff(s);
-    setRoles(r);
-    setCatalog(c);
-    setAudit(a);
-    setLoading(false);
+    try {
+      const [s, r, c, a] = await Promise.all([
+        listStaff(),
+        listRoles(),
+        listPermissionCatalog(),
+        listAudit(60),
+      ]);
+      setStaff(s);
+      setRoles(r);
+      setCatalog(c);
+      setAudit(a);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -130,7 +138,9 @@ export default function AdminTeamScreen() {
         contentContainerStyle={{ padding: SPACING.lg, paddingBottom: 60 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
       >
-        {tab === 'staff' ? (
+        {loadFailed && staff.length === 0 ? (
+          <ErrorState onRetry={() => { setLoading(true); void load(); }} />
+        ) : tab === 'staff' ? (
           staff.length === 0 ? (
             <AdminEmptyState
               icon="account-group-outline"

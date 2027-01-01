@@ -6,6 +6,7 @@ import { logger } from '../utils/logger';
 interface OrdersContextType {
   orders: orderService.Order[];
   loading: boolean;
+  loadFailed: boolean;
   refreshOrders: () => Promise<void>;
   createOrder: (orderData: orderService.CreateOrderData) => Promise<orderService.Order>;
   updateOrderStatus: (orderId: string, status: orderService.Order['status']) => Promise<void>;
@@ -17,6 +18,7 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
   const { user } = useAuth();
   const [orders, setOrders] = useState<orderService.Order[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const refreshOrders = async () => {
     if (!user) return;
@@ -29,8 +31,10 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
       const fetchedOrders = await orderService.getMyOrders(user.id);
 
       setOrders(fetchedOrders);
+      setLoadFailed(false);
     } catch (error) {
       logger.error('Error refreshing orders', error);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -60,6 +64,7 @@ export function OrdersProvider({ children }: { children: React.ReactNode }) {
       value={{
         orders,
         loading,
+        loadFailed,
         refreshOrders,
         createOrder,
         updateOrderStatus,

@@ -63,7 +63,7 @@ export const listRoles = async (): Promise<AdminRole[]> => {
     .order('rank', { ascending: true });
   if (error) {
     logger.warn('listRoles failed', error);
-    return [];
+    throw error;
   }
   return (data ?? []) as AdminRole[];
 };
@@ -75,7 +75,7 @@ export const listPermissionCatalog = async (): Promise<AdminPermissionRow[]> => 
     .order('sort_order', { ascending: true });
   if (error) {
     logger.warn('listPermissionCatalog failed', error);
-    return [];
+    throw error;
   }
   return (data ?? []) as AdminPermissionRow[];
 };
@@ -101,7 +101,7 @@ export const listStaff = async (): Promise<StaffMember[]> => {
     .order('created_at', { ascending: true });
   if (error) {
     logger.warn('listStaff failed', error);
-    return [];
+    throw error;
   }
   const rows = (staff ?? []) as StaffMember[];
   if (!rows.length) return [];

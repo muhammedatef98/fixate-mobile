@@ -41,6 +41,9 @@ import {
 import { AdminFilterChips, AdminStatusPill, type AdminFilterChip } from '../components/admin/AdminUI';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import HeaderAction from '../components/ui/HeaderAction';
+import { getFriendlyError } from '../utils/errorMessages';
+import ErrorState from '../components/ErrorState';
+import HorizontalStrip from '../components/HorizontalStrip';
 
 type ReportStatusFilter = 'all' | 'pending' | 'reviewed' | 'dismissed';
 
@@ -96,6 +99,7 @@ export default function AdminMarketScreen() {
 
   const [listings, setListings] = useState<MarketListing[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<ListingStatus>('pending');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -119,6 +123,9 @@ export default function AdminMarketScreen() {
     setLoading(true);
     try {
       setListings(await adminListAll());
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -131,8 +138,8 @@ export default function AdminMarketScreen() {
     setReportsLoading(true);
     try {
       setReports(await adminListMarketReports());
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setReportsLoading(false);
       setRefreshing(false);
@@ -160,8 +167,8 @@ export default function AdminMarketScreen() {
               setReports((prev) =>
                 prev.map((x) => (x.id === r.id ? { ...x, status: 'reviewed' } : x))
               );
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -173,8 +180,8 @@ export default function AdminMarketScreen() {
               setReports((prev) =>
                 prev.map((x) => (x.id === r.id ? { ...x, status: 'dismissed' } : x))
               );
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -188,8 +195,8 @@ export default function AdminMarketScreen() {
               // drop every report pointing at it from the local list too.
               setReports((prev) => prev.filter((x) => x.listing_id !== r.listing_id));
               removeFromList(r.listing_id);
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -208,8 +215,8 @@ export default function AdminMarketScreen() {
     setBusyId(l.id);
     try {
       replaceInList(await adminApprove(l.id));
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setBusyId(null);
     }
@@ -219,8 +226,8 @@ export default function AdminMarketScreen() {
     setBusyId(l.id);
     try {
       replaceInList(await adminRestore(l.id));
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setBusyId(null);
     }
@@ -258,8 +265,8 @@ export default function AdminMarketScreen() {
         removeFromList(listing.id);
       }
       setPrompt(null);
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setBusyId(null);
     }
@@ -386,11 +393,10 @@ export default function AdminMarketScreen() {
       <>
       {/* Status filter strip — eight states, horizontally scrollable so the
           tiles stay legible on every device width. */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
+      <HorizontalStrip
+        isRTL={isRTL}
         style={{ maxHeight: 84 }}
-        contentContainerStyle={styles.statsRow}
+        contentStyle={styles.statsRow}
       >
         {STATUS_FILTERS.map((s) => {
           const meta = STATUS_META[s];
@@ -413,7 +419,7 @@ export default function AdminMarketScreen() {
             </TouchableOpacity>
           );
         })}
-      </ScrollView>
+      </HorizontalStrip>
 
       <ScrollView
         contentContainerStyle={{ padding: SPACING.lg, gap: SPACING.md, paddingBottom: 40 }}
@@ -427,6 +433,8 @@ export default function AdminMarketScreen() {
       >
         {loading && filtered.length === 0 ? (
           <ActivityIndicator color={COLORS.primary} style={{ marginTop: 40 }} />
+        ) : loadFailed && listings.length === 0 ? (
+          <ErrorState onRetry={load} />
         ) : filtered.length === 0 ? (
           <View style={styles.empty}>
             <MaterialCommunityIcons

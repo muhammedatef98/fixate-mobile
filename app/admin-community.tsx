@@ -31,6 +31,9 @@ import {
 } from '../services/communityService';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import SegmentedTabs from '../components/ui/SegmentedTabs';
+import { getFriendlyError } from '../utils/errorMessages';
+import ErrorState from '../components/ErrorState';
+import { specialtyLabel } from '../utils/specialtyLabel';
 
 export default function AdminCommunityScreen() {
   const router = useRouter();
@@ -43,6 +46,7 @@ export default function AdminCommunityScreen() {
   const [tab, setTab] = useState<'all' | 'reported'>('all');
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const [activePost, setActivePost] = useState<CommunityPost | null>(null);
@@ -56,8 +60,11 @@ export default function AdminCommunityScreen() {
     }
     try {
       setPosts(await adminListPosts(tab === 'reported'));
+      setLoadFailed(false);
     } catch (e) {
       logger.warn('admin community load failed', e);
+      setPosts([]);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -88,8 +95,8 @@ export default function AdminCommunityScreen() {
               await deletePost(post.id);
               setPosts((prev) => prev.filter((p) => p.id !== post.id));
               if (activePost?.id === post.id) setActivePost(null);
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -129,8 +136,8 @@ export default function AdminCommunityScreen() {
                   p.id === c.post_id ? { ...p, comments_count: Math.max(0, p.comments_count - 1) } : p
                 )
               );
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -157,7 +164,7 @@ export default function AdminCommunityScreen() {
         <View style={{ flex: 1 }}>
           <Text style={styles.author} numberOfLines={1}>{item.author_name}</Text>
           <Text style={styles.meta} numberOfLines={1}>
-            {[item.author_specialty, formatAppDateOnly(item.created_at, isRTL)].filter(Boolean).join(' · ')}
+            {[item.author_specialty?.split('، ').map((x) => specialtyLabel(x, isRTL)).join('، '), formatAppDateOnly(item.created_at, isRTL)].filter(Boolean).join(' · ')}
           </Text>
         </View>
         {item.report_count > 0 && (
@@ -166,7 +173,7 @@ export default function AdminCommunityScreen() {
             <Text style={styles.reportBadgeText}>{item.report_count}</Text>
           </View>
         )}
-        <TouchableOpacity onPress={() => onDeletePost(item)} style={styles.deleteBtn}>
+        <TouchableOpacity onPress={() => onDeletePost(item)} accessibilityRole="button" accessibilityLabel={isRTL ? 'حذف المنشور' : 'Delete post'} style={styles.deleteBtn}>
           <MaterialCommunityIcons name="trash-can-outline" size={20} color="#EF4444" />
         </TouchableOpacity>
       </View>
@@ -208,6 +215,8 @@ export default function AdminCommunityScreen() {
 
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={COLORS.primary} /></View>
+      ) : loadFailed && posts.length === 0 ? (
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : (
         <FlatList
           data={posts}
@@ -254,7 +263,7 @@ export default function AdminCommunityScreen() {
                         <Text style={styles.commentAuthor} numberOfLines={1}>{c.author_name}</Text>
                         <Text style={styles.commentText}>{c.content}</Text>
                       </View>
-                      <TouchableOpacity onPress={() => onDeleteComment(c)} style={styles.deleteBtn}>
+                      <TouchableOpacity onPress={() => onDeleteComment(c)} accessibilityRole="button" accessibilityLabel={isRTL ? 'حذف التعليق' : 'Delete comment'} style={styles.deleteBtn}>
                         <MaterialCommunityIcons name="trash-can-outline" size={18} color="#EF4444" />
                       </TouchableOpacity>
                     </View>

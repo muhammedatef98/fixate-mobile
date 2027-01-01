@@ -31,6 +31,7 @@ import SaudiCityPicker from '../components/SaudiCityPicker';
 import ImagePickerSheet from '../components/ImagePickerSheet';
 import SelectField from '../components/SelectField';
 import ScreenHeader from '../components/ui/ScreenHeader';
+import { getFriendlyError } from '../utils/errorMessages';
 
 const CONDITIONS: { id: string; ar: string; en: string }[] = [
   { id: 'new', ar: 'جديد', en: 'New' },
@@ -104,8 +105,8 @@ export default function MarketNewScreen() {
           setImages((prev) => [...prev, ...result.assets.map((a) => a.uri)].slice(0, 8));
         }
       }
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     }
   };
 
@@ -176,8 +177,8 @@ export default function MarketNewScreen() {
           : 'Your listing is pending review and will appear once approved.',
         [{ text: 'OK', onPress: () => router.back() }]
       );
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setSubmitting(false);
       setSubmitStage('idle');

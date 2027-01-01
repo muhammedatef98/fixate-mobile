@@ -25,7 +25,7 @@ import {
   Easing,
   Pressable,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -103,6 +103,20 @@ export default function Sidebar({ visible, onClose }: SidebarProps) {
   const isVerified = !!(userProfile as { is_verified?: boolean } | null)?.is_verified;
 
   // Keep the modal mounted long enough to play the exit animation.
+  // A tapped notification or a deep link can change the screen underneath while
+  // the drawer is open; it must not stay on top of the new screen.
+  const pathname = usePathname();
+  const openedOn = useRef<string | null>(null);
+  useEffect(() => {
+    if (!visible) {
+      openedOn.current = null;
+    } else if (openedOn.current === null) {
+      openedOn.current = pathname;
+    } else if (openedOn.current !== pathname) {
+      onClose();
+    }
+  }, [visible, pathname, onClose]);
+
   const [mounted, setMounted] = useState(visible);
   const slide = useRef(new Animated.Value(visible ? 0 : 1)).current; // 0=open, 1=closed
   const fade = useRef(new Animated.Value(visible ? 1 : 0)).current;

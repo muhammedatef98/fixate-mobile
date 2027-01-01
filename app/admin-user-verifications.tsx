@@ -38,6 +38,7 @@ import {
 } from '../services/userVerificationService';
 import SegmentedTabs from '../components/ui/SegmentedTabs';
 import ScreenHeader from '../components/ui/ScreenHeader';
+import { getFriendlyError } from '../utils/errorMessages';
 
 type Tab = 'pending' | 'approved' | 'rejected';
 
@@ -68,8 +69,8 @@ export default function AdminUserVerificationsScreen() {
     try {
       const data = await adminListVerifications(tab);
       setRows(data);
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', String(e?.message ?? e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -86,8 +87,8 @@ export default function AdminUserVerificationsScreen() {
       setActive(null);
       await load();
       Alert.alert(isRTL ? 'تم القبول' : 'Approved', isRTL ? 'تم توثيق المستخدم.' : 'User has been verified.');
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', String(e?.message ?? e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setSubmitting(false);
     }
@@ -106,8 +107,8 @@ export default function AdminUserVerificationsScreen() {
       setRejectReason('');
       setActive(null);
       await load();
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', String(e?.message ?? e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setSubmitting(false);
     }
@@ -325,7 +326,7 @@ function ReviewBody({ row, COLORS, isRTL, onClose, onApprove, onReject, submitti
         <Text style={{ color: COLORS.text, fontSize: 18, fontWeight: '700' }}>
           {isRTL ? 'مراجعة الطلب' : 'Review application'}
         </Text>
-        <TouchableOpacity onPress={onClose}>
+        <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel={isRTL ? 'إغلاق' : 'Close'} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <MaterialIcons name="close" size={24} color={COLORS.text} />
         </TouchableOpacity>
       </View>

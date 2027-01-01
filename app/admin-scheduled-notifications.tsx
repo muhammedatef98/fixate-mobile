@@ -288,7 +288,7 @@ export default function AdminScheduledScreen() {
               <View key={s.id} style={styles.card}>
                 <View style={[styles.rowBetween, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
                   <Text style={styles.itemTitle} numberOfLines={1}>{s.title}</Text>
-                  <TouchableOpacity onPress={() => onDelete(s)} style={{ padding: 4 }}>
+                  <TouchableOpacity onPress={() => onDelete(s)} accessibilityRole="button" accessibilityLabel={isRTL ? 'حذف الإشعار' : 'Delete notification'} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: 4 }}>
                     <MaterialCommunityIcons name="trash-can-outline" size={18} color="#EF4444" />
                   </TouchableOpacity>
                 </View>
@@ -310,13 +310,13 @@ export default function AdminScheduledScreen() {
           <TouchableOpacity activeOpacity={1} onPress={(e) => e.stopPropagation()} style={{ width: 320, backgroundColor: COLORS.card, borderRadius: BORDER_RADIUS.lg, padding: SPACING.lg }}>
             {/* Month navigation */}
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <TouchableOpacity onPress={() => setPickerMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))} style={{ padding: 6 }}>
+              <TouchableOpacity onPress={() => setPickerMonth((m) => new Date(m.getFullYear(), m.getMonth() - 1, 1))} accessibilityRole="button" accessibilityLabel={isRTL ? 'الشهر السابق' : 'Previous month'} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: 6 }}>
                 <MaterialCommunityIcons name={isRTL ? 'chevron-right' : 'chevron-left'} size={22} color={COLORS.primary} />
               </TouchableOpacity>
               <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 15 }}>
                 {pickerMonth.toLocaleDateString(isRTL ? 'ar-SA-u-ca-gregory-nu-latn' : 'en-US', { calendar: 'gregory', month: 'long', year: 'numeric' })}
               </Text>
-              <TouchableOpacity onPress={() => setPickerMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))} style={{ padding: 6 }}>
+              <TouchableOpacity onPress={() => setPickerMonth((m) => new Date(m.getFullYear(), m.getMonth() + 1, 1))} accessibilityRole="button" accessibilityLabel={isRTL ? 'الشهر التالي' : 'Next month'} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={{ padding: 6 }}>
                 <MaterialCommunityIcons name={isRTL ? 'chevron-left' : 'chevron-right'} size={22} color={COLORS.primary} />
               </TouchableOpacity>
             </View>

@@ -59,6 +59,8 @@ import { getOrderStatusColor, ORDER_STATUS_LABELS_AR, ORDER_STATUS_LABELS_EN } f
 import ScreenHeader from '../components/ui/ScreenHeader';
 import { deviceName } from '../utils/deviceName';
 import HeroCard from '../components/ui/HeroCard';
+import ErrorState from '../components/ErrorState';
+import { EmptyState } from '../components/ui/EmptyState';
 
 const ORDER_TIMELINE: { status: string; arLabel: string; enLabel: string; icon: string }[] = [
   { status: 'pending', arLabel: 'بانتظار العروض', enLabel: 'Awaiting offers', icon: 'clock-outline' },
@@ -98,6 +100,7 @@ export default function OrderDetailsScreen() {
 
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [userType, setUserType] = useState<'customer' | 'technician'>('customer');
   const [myUserId, setMyUserId] = useState<string | null>(null);
   const [myRating, setMyRating] = useState<number>(0);
@@ -342,9 +345,11 @@ export default function OrderDetailsScreen() {
     try {
       const orderData = await requests.getById(id as string);
       setOrder(orderData);
+      setLoadFailed(false);
       await resolveAndSetUrls(orderData);
     } catch (error) {
       logger.error('Error loading order:', error);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -369,15 +374,26 @@ export default function OrderDetailsScreen() {
     );
   }
 
+  if (!order && loadFailed) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
+        <ScreenHeader title={isRTL ? 'تفاصيل الطلب' : 'Order details'} onBack={() => safeBack('/(customer)/orders')} />
+        <ErrorState onRetry={() => { setLoading(true); void loadOrderDetails(); }} />
+      </SafeAreaView>
+    );
+  }
+
   if (!order) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
-        <View style={styles.errorContainer}>
-          <MaterialIcons name="error-outline" size={64} color={COLORS.textSecondary} />
-          <Text style={[styles.errorText, { color: COLORS.textSecondary }]}>
-            {isRTL ? 'لم يتم العثور على الطلب' : 'Order not found'}
-          </Text>
-        </View>
+        <ScreenHeader title={isRTL ? 'تفاصيل الطلب' : 'Order details'} onBack={() => safeBack('/(customer)/orders')} />
+        <EmptyState
+          icon="file-search-outline"
+          title={isRTL ? 'لم يتم العثور على الطلب' : 'Order not found'}
+          description={isRTL ? 'ربما تم حذفه أو لم تعد طرفاً فيه.' : "It may have been removed, or it's no longer yours to view."}
+          actionLabel={isRTL ? 'رجوع' : 'Go back'}
+          onAction={() => safeBack('/(customer)/orders')}
+        />
       </SafeAreaView>
     );
   }

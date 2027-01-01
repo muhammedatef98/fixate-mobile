@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, StyleSheet, ViewStyle, TouchableOpacity } from 'react-native';
-import { COLORS, SPACING, BORDER_RADIUS, SHADOWS } from '../constants/theme';
+import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../constants/theme';
+import { useApp } from '../contexts/AppContext';
 
 interface NeuCardProps {
   children: React.ReactNode;
@@ -15,11 +16,14 @@ export default function NeuCard({
   onPress,
   variant = 'flat' 
 }: NeuCardProps) {
+  const { isDark } = useApp();
+  const C = getColors(isDark);
+  const shadows = getShadows(isDark);
   const cardStyles = [
     styles.base,
-    variant === 'flat' && [styles.flat, SHADOWS.neuFlat],
-    variant === 'pressed' && styles.pressed,
-    variant === 'elevated' && [styles.elevated, SHADOWS.medium],
+    { backgroundColor: C.card, borderColor: C.border },
+    variant === 'flat' && shadows.small,
+    variant === 'elevated' && shadows.medium,
     style,
   ];
 
@@ -41,18 +45,8 @@ export default function NeuCard({
 
 const styles = StyleSheet.create({
   base: {
-    backgroundColor: COLORS.background,
     borderRadius: BORDER_RADIUS.xxl,
-    padding: SPACING.md,
-  },
-  flat: {
-  },
-  pressed: {
-    // Inset shadow effect (simulated with border)
     borderWidth: 1,
-    borderColor: COLORS.shadowDark,
-  },
-  elevated: {
-    backgroundColor: COLORS.white,
+    padding: SPACING.md,
   },
 });

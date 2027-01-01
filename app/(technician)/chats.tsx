@@ -19,6 +19,7 @@ import ScreenHeader from '../../components/ui/ScreenHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import SegmentedTabs from '../../components/ui/SegmentedTabs';
 import { deviceName } from '../../utils/deviceName';
+import ErrorState from '../../components/ErrorState';
 
 /**
  * Technician "Chats" tab — one row per order the technician is involved in,
@@ -90,6 +91,7 @@ export default function TechnicianChats() {
   const [courierRows, setCourierRows] = useState<CourierChatRow[]>([]);
   const [tab, setTab] = useState<'customers' | 'couriers'>('customers');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
@@ -302,8 +304,10 @@ export default function TechnicianChats() {
       });
 
       setRows(built);
+      setLoadFailed(false);
     } catch (e) {
       logger.warn('chats load failed', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -439,6 +443,8 @@ export default function TechnicianChats() {
         <View style={styles.centerFill}>
           <ActivityIndicator color={C.primary} />
         </View>
+      ) : loadFailed && rows.length === 0 ? (
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : tab === 'customers' && rows.length === 0 ? (
         <EmptyState
           icon="chat-outline"

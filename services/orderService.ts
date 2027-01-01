@@ -117,7 +117,7 @@ export const getMyOrders = async (userId: string): Promise<Order[]> => {
 
   if (error) {
     logger.warn('Get my orders failed', error);
-    return [];
+    throw error;
   }
   return data || [];
 };
@@ -145,7 +145,7 @@ export const getOrderById = async (orderId: string): Promise<Order | null> => {
     .maybeSingle();
   if (error) {
     logger.warn('Get order by ID failed', error);
-    return null;
+    throw error;
   }
   return data;
 };

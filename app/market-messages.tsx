@@ -29,6 +29,8 @@ import { formatAppDateOnly, formatAppTimeOnly } from '../lib/formatDate';
 import { Riyal } from '../components/Riyal';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import { EmptyState } from '../components/ui/EmptyState';
+import { getFriendlyError } from '../utils/errorMessages';
+import ErrorState from '../components/ErrorState';
 
 /**
  * Marketplace inbox — every conversation the current user participates in
@@ -49,6 +51,7 @@ export default function MarketMessagesScreen() {
 
   const [threads, setThreads] = useState<MarketThreadSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   // Single source of truth — refetch handles both initial load and the
@@ -59,8 +62,10 @@ export default function MarketMessagesScreen() {
     try {
       const rows = await listMyMarketThreads({ limit: 50 });
       setThreads(rows);
+      setLoadFailed(false);
     } catch (e) {
       logger.warn('inbox refetch failed', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -123,7 +128,7 @@ export default function MarketMessagesScreen() {
       } catch (e: any) {
         Alert.alert(
           isRTL ? 'تعذّر الأرشفة' : 'Could not archive',
-          e?.message ?? String(e)
+          getFriendlyError(e, isRTL ? 'ar' : 'en')
         );
       }
     },
@@ -262,6 +267,8 @@ export default function MarketMessagesScreen() {
         <View style={styles.center}>
           <ActivityIndicator color={COLORS.primary} />
         </View>
+      ) : loadFailed && threads.length === 0 ? (
+        <ErrorState onRetry={() => { setLoading(true); void refetch(); }} />
       ) : (
         <FlatList
           data={threads}
@@ -363,7 +370,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
     time: {
       fontSize: 11,
       color: C.textSecondary,
-      writingDirection: 'ltr',
+      writingDirection: isRTL ? 'rtl' : 'ltr',
     },
 
     listingChip: {

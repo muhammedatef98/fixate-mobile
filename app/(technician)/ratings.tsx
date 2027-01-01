@@ -29,6 +29,7 @@ import {
 import { formatAppDateOnly } from '../../lib/formatDate';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
+import ErrorState from '../../components/ErrorState';
 
 export default function TechnicianRatingsScreen() {
   const { isDark, language } = useApp();
@@ -38,6 +39,7 @@ export default function TechnicianRatingsScreen() {
   const styles = createStyles(COLORS, isRTL);
 
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [average, setAverage] = useState(0);
   const [count, setCount] = useState(0);
@@ -53,6 +55,9 @@ export default function TechnicianRatingsScreen() {
       setAverage(Number((summary as any)?.average_rating ?? 0));
       setCount(Number((summary as any)?.rating_count ?? 0));
       setReviews(recent ?? []);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -110,6 +115,8 @@ export default function TechnicianRatingsScreen() {
         {/* Review list */}
         {loading ? (
           <ActivityIndicator color={COLORS.primary} style={{ marginTop: 30 }} />
+        ) : loadFailed && reviews.length === 0 ? (
+          <ErrorState onRetry={() => { setLoading(true); void load(); }} />
         ) : reviews.length > 0 ? (
           <View style={{ gap: 12 }}>
             {reviews.map((r) => (

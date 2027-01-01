@@ -36,6 +36,8 @@ import {
   type Offer,
 } from '../services/offersService';
 import type { PushAudience } from '../services/notifyService';
+import { getFriendlyError } from '../utils/errorMessages';
+import ErrorState from '../components/ErrorState';
 
 interface FormState {
   id: string | null;
@@ -78,6 +80,7 @@ export default function AdminOffersScreen() {
 
   const [offers, setOffers] = useState<Offer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const [formVisible, setFormVisible] = useState(false);
@@ -91,8 +94,10 @@ export default function AdminOffersScreen() {
     }
     try {
       setOffers(await adminListOffers());
+      setLoadFailed(false);
     } catch (e) {
       logger.warn('admin offers load failed', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -164,8 +169,8 @@ export default function AdminOffersScreen() {
                 isRTL ? 'تم الإرسال' : 'Sent',
                 isRTL ? `وصل إلى ${r.recipients ?? r.sent} مستخدم` : `Reached ${r.recipients ?? r.sent} users`
               );
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -178,9 +183,9 @@ export default function AdminOffersScreen() {
     setOffers((prev) => prev.map((x) => (x.id === o.id ? { ...x, is_active: next } : x)));
     try {
       await setOfferActive(o.id, next);
-    } catch (e: any) {
+    } catch (e) {
       setOffers((prev) => prev.map((x) => (x.id === o.id ? { ...x, is_active: o.is_active } : x)));
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     }
   };
 
@@ -197,8 +202,8 @@ export default function AdminOffersScreen() {
             try {
               await deleteOffer(o.id);
               setOffers((prev) => prev.filter((x) => x.id !== o.id));
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -257,8 +262,8 @@ export default function AdminOffersScreen() {
           logger.warn('offer auto-notify failed', e);
         }
       }
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setSaving(false);
     }
@@ -287,6 +292,8 @@ export default function AdminOffersScreen() {
 
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={COLORS.primary} /></View>
+      ) : loadFailed && offers.length === 0 ? (
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : (
         <ScrollView
           contentContainerStyle={{ padding: SPACING.md, paddingBottom: 40 }}
@@ -333,10 +340,10 @@ export default function AdminOffersScreen() {
                   <TouchableOpacity onPress={() => onSendNotification(o)} style={styles.iconBtn} accessibilityLabel={isRTL ? 'إرسال إشعار' : 'Send notification'}>
                     <MaterialCommunityIcons name="bell-ring-outline" size={18} color={COLORS.primary} />
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => openEdit(o)} style={styles.iconBtn}>
+                  <TouchableOpacity onPress={() => openEdit(o)} accessibilityRole="button" accessibilityLabel={isRTL ? 'تعديل العرض' : 'Edit offer'} style={styles.iconBtn}>
                     <MaterialCommunityIcons name="pencil-outline" size={18} color={COLORS.primary} />
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => onDelete(o)} style={styles.iconBtn}>
+                  <TouchableOpacity onPress={() => onDelete(o)} accessibilityRole="button" accessibilityLabel={isRTL ? 'حذف العرض' : 'Delete offer'} style={styles.iconBtn}>
                     <MaterialCommunityIcons name="trash-can-outline" size={18} color="#EF4444" />
                   </TouchableOpacity>
                 </View>

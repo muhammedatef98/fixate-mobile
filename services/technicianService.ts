@@ -99,6 +99,6 @@ export const getAvailableTechnicians = async (): Promise<TechnicianCard[]> => {
     return (data ?? []) as TechnicianCard[];
   } catch (error: any) {
     logger.error('Get available technicians error', error);
-    return [];
+    throw error;
   }
 };

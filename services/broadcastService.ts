@@ -126,7 +126,7 @@ export const listBroadcasts = async (): Promise<Broadcast[]> => {
     .limit(100);
   if (error) {
     logger.warn('listBroadcasts failed', error);
-    return [];
+    throw error;
   }
   return (data ?? []) as Broadcast[];
 };

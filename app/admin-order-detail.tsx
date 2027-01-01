@@ -27,6 +27,7 @@ import { getOrderTimeline, actorTypeLabel, timelineEventLabel, type OrderTimelin
 import GearLoader from '../components/GearLoader';
 import { deviceName } from '../utils/deviceName';
 import ScreenHeader from '../components/ui/ScreenHeader';
+import ErrorState from '../components/ErrorState';
 
 const STATUS_META = (s: string, isRTL: boolean): { label: string; color: string } => {
   const map: Record<string, { ar: string; en: string; color: string }> = {
@@ -94,6 +95,7 @@ export default function AdminOrderDetailScreen() {
   const [customerName, setCustomerName] = useState<string>('');
   const [technicianName, setTechnicianName] = useState<string>('');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [viewer, setViewer] = useState<{ images: string[]; index: number } | null>(null);
   const [resolvedMedia, setResolvedMedia] = useState<string[]>([]);
   const [resolvedBefore, setResolvedBefore] = useState<string[]>([]);
@@ -112,12 +114,14 @@ export default function AdminOrderDetailScreen() {
   const load = useCallback(async () => {
     if (!id) { setLoading(false); return; }
     try {
-      const { data: o } = await supabase
+      const { data: o, error } = await supabase
         .from('orders')
         .select('*')
         .eq('id', id)
         .maybeSingle();
+      if (error) throw error;
       setOrder(o);
+      setLoadFailed(false);
       if (o?.user_id) {
         const { data: u } = await supabase
           .from('users')
@@ -164,7 +168,7 @@ export default function AdminOrderDetailScreen() {
         setOfferNames(names);
       }
     } catch {
-      // non-fatal
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -214,6 +218,8 @@ export default function AdminOrderDetailScreen() {
 
       {loading ? (
         <GearLoader size={48} style={{ marginTop: 50 }} />
+      ) : loadFailed && !order ? (
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : !order ? (
         <View style={styles.empty}>
           <MaterialCommunityIcons name="file-search-outline" size={56} color={COLORS.textSecondary} />

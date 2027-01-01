@@ -21,6 +21,7 @@ import GearLoader from '../components/GearLoader';
 import { ORDER_STATUS_LABELS_AR, ORDER_STATUS_LABELS_EN } from '../types/order';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import { deviceName } from '../utils/deviceName';
+import ErrorState from '../components/ErrorState';
 
 type ActivityKind = 'order' | 'listing' | 'user';
 type Filter = 'all' | ActivityKind;
@@ -72,6 +73,7 @@ export default function AdminActivityScreen() {
   const [items, setItems] = useState<ActivityItem[]>([]);
   const [limit, setLimit] = useState(PAGE);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [hasMore, setHasMore] = useState(true);
@@ -117,6 +119,10 @@ export default function AdminActivityScreen() {
               .limit(lim)
           : Promise.resolve({ data: [] as any[] }),
       ]);
+
+      for (const res of [ord, lst, usr]) {
+        if ('error' in res && res.error) throw res.error;
+      }
 
       const orders = (ord.data ?? []) as any[];
       const listings = (lst.data ?? []) as any[];
@@ -179,8 +185,10 @@ export default function AdminActivityScreen() {
         const { merged, more } = await fetchData(lim, f);
         setItems(merged);
         setHasMore(more);
+        setLoadFailed(false);
       } catch (e) {
         logger.warn('admin activity load failed', e);
+        setLoadFailed(true);
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -210,7 +218,7 @@ export default function AdminActivityScreen() {
   };
 
   const onEndReached = () => {
-    if (loadingMore || !hasMore || loading) return;
+    if (loadingMore || !hasMore || loading || loadFailed) return;
     setLoadingMore(true);
     const next = limit + PAGE;
     setLimit(next);
@@ -280,7 +288,7 @@ export default function AdminActivityScreen() {
             ) : null
           }
           ListEmptyComponent={
-            <View style={{ marginTop: 60 }}>
+            loadFailed ? <ErrorState onRetry={() => { setLoading(true); void load(PAGE, filter); }} /> : <View style={{ marginTop: 60 }}>
               <EmptyState
                 icon="pulse"
                 title={isRTL ? 'لا يوجد نشاط' : 'No activity'}

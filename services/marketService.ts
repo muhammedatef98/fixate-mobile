@@ -272,7 +272,7 @@ export const getListing = async (id: string): Promise<MarketListing | null> => {
     .maybeSingle();
   if (error) {
     logger.warn('getListing failed', error);
-    return null;
+    throw error;
   }
   return data ? (normalizeRow(data) as MarketListing) : null;
 };
@@ -455,7 +455,7 @@ export const myListings = async (sellerId: string): Promise<MarketListing[]> => 
     .order('created_at', { ascending: false });
   if (error) {
     logger.warn('myListings failed', error);
-    return [];
+    throw error;
   }
   return normalizeRows((data ?? []) as MarketListing[]);
 };
@@ -476,7 +476,7 @@ export const sellerListings = async (sellerId: string): Promise<MarketListing[]>
     .order('created_at', { ascending: false });
   if (error) {
     logger.warn('sellerListings failed', error);
-    return [];
+    throw error;
   }
   return normalizeRows((data ?? []) as MarketListing[]);
 };
@@ -602,7 +602,7 @@ export const adminListAll = async (): Promise<MarketListing[]> => {
     .order('created_at', { ascending: false });
   if (error) {
     logger.warn('adminListAll failed', error);
-    return [];
+    throw error;
   }
   return normalizeRows((data ?? []) as MarketListing[]);
 };
@@ -818,7 +818,7 @@ export const listMarketMessages = async (threadId: string): Promise<MarketMessag
     .limit(500);
   if (error) {
     logger.warn('listMarketMessages failed', error);
-    return [];
+    throw error;
   }
   return (data ?? []) as MarketMessage[];
 };
@@ -903,7 +903,7 @@ export const listMyMarketThreads = async (
   const { data: threads, error: tErr } = await q;
   if (tErr) {
     logger.warn('listMyMarketThreads fallback failed', tErr);
-    return [];
+    throw tErr;
   }
   const list = (threads ?? []) as any[];
   if (list.length === 0) return [];

@@ -4,7 +4,8 @@ import { useApp } from '../contexts/AppContext';
 import { EmptyState } from './ui/EmptyState';
 
 interface Props {
-  message: string;
+  /** Defaults to a check-your-connection hint. */
+  message?: string;
   onRetry: () => void;
   retryLabel?: string;
 }
@@ -18,7 +19,10 @@ export default function ErrorState({ message, onRetry, retryLabel }: Props) {
         tone="error"
         icon="cloud-off-outline"
         title={isRTL ? 'تعذّر التحميل' : "Couldn't load this"}
-        description={message}
+        description={
+          message ??
+          (isRTL ? 'تحقّق من اتصالك بالإنترنت وحاول مرة أخرى.' : 'Check your connection and try again.')
+        }
         actionLabel={retryLabel ?? (isRTL ? 'إعادة المحاولة' : 'Retry')}
         onAction={onRetry}
       />

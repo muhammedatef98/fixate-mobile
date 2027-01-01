@@ -102,7 +102,7 @@ export const listInvoices = async (opts: ListInvoicesOptions = {}): Promise<Invo
   const { data, error } = await q;
   if (error) {
     logger.warn('listInvoices failed', error);
-    return [];
+    throw error;
   }
   return (data ?? []).map(normalize);
 };

@@ -251,7 +251,7 @@ export default function AdminPricingRulesScreen() {
                 </Text>
               </View>
               <Text style={styles.price}>{'\u2066'}<Riyal /> {Math.round(r.price)}{'\u2069'}</Text>
-              <TouchableOpacity onPress={() => remove(r)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <TouchableOpacity onPress={() => remove(r)} accessibilityRole="button" accessibilityLabel={isRTL ? 'حذف القاعدة' : 'Delete rule'} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                 <MaterialCommunityIcons name="trash-can-outline" size={20} color="#EF4444" />
               </TouchableOpacity>
             </TouchableOpacity>

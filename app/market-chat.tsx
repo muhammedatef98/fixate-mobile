@@ -41,6 +41,7 @@ import {
   CHAT_TIME_FONT_SIZE,
 } from '../components/chat/chatGeometry';
 import ChatHeader from '../components/ui/ChatHeader';
+import { getFriendlyError } from '../utils/errorMessages';
 
 /**
  * Marketplace DM thread.
@@ -153,10 +154,10 @@ export default function MarketChatScreen() {
           markMarketThreadRead(t!.id).catch(() => undefined);
         }
       });
-    } catch (e: any) {
+    } catch (e) {
       Alert.alert(
         isRTL ? 'تعذّر فتح المحادثة' : 'Could not open chat',
-        e?.message ?? String(e)
+        getFriendlyError(e, isRTL ? 'ar' : 'en')
       );
     } finally {
       setLoading(false);
@@ -201,9 +202,9 @@ export default function MarketChatScreen() {
     try {
       const m = await sendMarketMessage(thread.id, user.id, text);
       setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
-    } catch (e: any) {
+    } catch (e) {
       setInput(text);
-      Alert.alert(isRTL ? 'فشل الإرسال' : 'Send failed', e?.message ?? String(e));
+      Alert.alert(isRTL ? 'فشل الإرسال' : 'Send failed', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setSending(false);
     }
@@ -330,7 +331,7 @@ export default function MarketChatScreen() {
                         fontSize: CHAT_TIME_FONT_SIZE,
                         marginTop: 4,
                         textAlign: isRTL ? 'left' : 'right',
-                        writingDirection: 'ltr',
+                        writingDirection: isRTL ? 'rtl' : 'ltr',
                       }}
                     >
                       {formatAppTimeOnly(item.created_at, isRTL)}

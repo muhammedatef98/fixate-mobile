@@ -34,6 +34,7 @@ import {
 import { getCommissionSettings, saveCommissionSettings } from '../services/commissionSettingsService';
 import { logger } from '../utils/logger';
 import GearLoader from '../components/GearLoader';
+import ErrorState from '../components/ErrorState';
 
 const CATEGORY_COLORS = ['#10B981', '#3B82F6', '#F59E0B', '#8B5CF6', '#EC4899', '#06B6D4', '#EF4444'];
 
@@ -48,6 +49,7 @@ export default function AdminAccountingScreen() {
   const [range, setRange] = useState<AccountingRange>('month');
   const [data, setData] = useState<AccountingData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [exporting, setExporting] = useState(false);
   // Technician commission % (source of truth: commission_settings DB table).
@@ -99,8 +101,11 @@ export default function AdminAccountingScreen() {
     try {
       const d = await getAccountingData(range, isRTL);
       setData(d);
+      setLoadFailed(false);
     } catch {
-      // surfaced as empty state
+      // Figures from another range must not stay under the new one.
+      setData(null);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -199,6 +204,8 @@ export default function AdminAccountingScreen() {
       >
         {loading ? (
           <GearLoader size={48} style={{ marginTop: 48 }} />
+        ) : loadFailed && !data ? (
+          <ErrorState onRetry={() => { setLoading(true); void load(); }} />
         ) : !data || data.completedCount === 0 ? (
           <AdminEmptyState
             icon="calculator-variant-outline"

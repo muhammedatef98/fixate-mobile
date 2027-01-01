@@ -29,6 +29,7 @@ import { formatAppDateOnly } from '../../lib/formatDate';
 import GearLoader from '../../components/GearLoader';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import HeaderAction from '../../components/ui/HeaderAction';
+import ErrorState from '../../components/ErrorState';
 
 type IconPack = 'ion' | 'mci';
 // Filled glyphs — same palette as the customer notifications screen so
@@ -89,6 +90,7 @@ export default function TechnicianNotificationsScreen() {
 
   const [items, setItems] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   // No role guard here: this screen lives INSIDE the (technician) layout,
@@ -102,9 +104,14 @@ export default function TechnicianNotificationsScreen() {
       setLoading(false);
       return;
     }
-    const data = await fetchNotifications(user.id);
-    setItems(data);
-    setLoading(false);
+    try {
+      setItems(await fetchNotifications(user.id));
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
     // Unread items stay highlighted until tapped or "Mark all as read".
   }, [user?.id]);
 
@@ -200,6 +207,8 @@ export default function TechnicianNotificationsScreen() {
         <View style={styles.loader}>
           <GearLoader size={48} />
         </View>
+      ) : loadFailed && items.length === 0 ? (
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : (
         <SectionList
           sections={sections}

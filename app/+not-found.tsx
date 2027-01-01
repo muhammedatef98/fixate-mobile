@@ -1,44 +1,27 @@
-import { Link, Stack } from 'expo-router';
-import { StyleSheet, View, Text } from 'react-native';
+import { useRouter } from 'expo-router';
+import { StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { EmptyState } from '../components/ui/EmptyState';
+import { getColors } from '../constants/theme';
+import { useApp } from '../contexts/AppContext';
 
+/** Shown when a link points at a screen that doesn't exist. */
 export default function NotFoundScreen() {
+  const router = useRouter();
+  const { language, isDark } = useApp();
+  const isRTL = language === 'ar';
+
   return (
-    <>
-      <Stack.Screen options={{ title: 'صفحة غير موجودة' }} />
-      <View style={styles.container}>
-        <Text style={styles.title}>هذه الصفحة غير موجودة</Text>
-        <Link href="/" style={styles.link}>
-          <Text style={styles.linkText}>العودة للصفحة الرئيسية</Text>
-        </Link>
-      </View>
-    </>
+    <SafeAreaView style={[styles.container, { backgroundColor: getColors(isDark).background }]}>
+      <EmptyState
+        icon="map-marker-question-outline"
+        title={isRTL ? 'هذه الصفحة غير موجودة' : "This page doesn't exist"}
+        description={isRTL ? 'ربما تغيّر الرابط أو انتهت صلاحيته.' : 'The link may have changed or expired.'}
+        actionLabel={isRTL ? 'العودة للرئيسية' : 'Back to home'}
+        onAction={() => router.replace('/')}
+      />
+    </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 20,
-    backgroundColor: '#fff',
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '700',
-    marginBottom: 20,
-    textAlign: 'center',
-  },
-  link: {
-    marginTop: 15,
-    paddingVertical: 15,
-    paddingHorizontal: 30,
-    backgroundColor: '#10b981',
-    borderRadius: 8,
-  },
-  linkText: {
-    fontSize: 16,
-    color: '#fff',
-    fontWeight: '600',
-  },
-});
+const styles = StyleSheet.create({ container: { flex: 1, justifyContent: 'center' } });

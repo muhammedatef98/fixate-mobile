@@ -76,6 +76,9 @@ import { deviceName } from '../../utils/deviceName';
 import HeroCard from '../../components/ui/HeroCard';
 import { ListRow } from '../../components/ui/ListGroup';
 import { technicianNextStep, technicianStepIndex, technicianSteps } from '../../utils/technicianOrderSteps';
+import { getFriendlyError } from '../../utils/errorMessages';
+import ErrorState from '../../components/ErrorState';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 // Human-readable label for how the customer wants the device serviced.
 // Mirrors fulfillmentLabel in available-orders.tsx.
@@ -121,6 +124,7 @@ export default function ManageOrderScreen() {
   const [order, setOrder] = useState<Order | null>(null);
   const [customer, setCustomer] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [updating, setUpdating] = useState(false);
   const [showOtherStatuses, setShowOtherStatuses] = useState(false);
   const [mapReady, setMapReady] = useState(false);
@@ -246,6 +250,7 @@ export default function ManageOrderScreen() {
         auth.getCurrentUser(),
       ]);
       setOrder(orderData);
+      setLoadFailed(false);
       // Check at open-time whether another technician already claimed it.
       if (
         orderData &&
@@ -304,6 +309,7 @@ export default function ManageOrderScreen() {
       }
     } catch (error) {
       logger.error('Error loading order:', error);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -504,7 +510,7 @@ export default function ManageOrderScreen() {
       if (error) throw error;
       Alert.alert(isRTL ? 'تم' : 'Saved', isRTL ? 'تم حفظ الملاحظات' : 'Notes saved');
     } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setSavingNotes(false);
     }
@@ -555,7 +561,7 @@ export default function ManageOrderScreen() {
       if (photoTarget === 'before') setResolvedBefore(resolved);
       else setResolvedAfter(resolved);
     } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setUploadingPhotos(false);
     }
@@ -583,7 +589,7 @@ export default function ManageOrderScreen() {
       else setAfterPhotos(current);
       if (kind === 'before') setResolvedBefore(currentResolved);
       else setResolvedAfter(currentResolved);
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     }
   };
 
@@ -645,15 +651,26 @@ export default function ManageOrderScreen() {
     );
   }
 
+  if (!order && loadFailed) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
+        <ScreenHeader title={isRTL ? 'تفاصيل الطلب' : 'Order details'} onBack={() => safeBack('/(technician)')} />
+        <ErrorState onRetry={() => { setLoading(true); void loadOrderDetails(); }} />
+      </SafeAreaView>
+    );
+  }
+
   if (!order) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
-        <View style={styles.errorContainer}>
-          <MaterialIcons name="error-outline" size={64} color={COLORS.textSecondary} />
-          <Text style={[styles.errorText, { color: COLORS.textSecondary }]}>
-            {isRTL ? 'لم يتم العثور على الطلب' : 'Order not found'}
-          </Text>
-        </View>
+        <ScreenHeader title={isRTL ? 'تفاصيل الطلب' : 'Order details'} onBack={() => safeBack('/(technician)')} />
+        <EmptyState
+          icon="file-search-outline"
+          title={isRTL ? 'لم يتم العثور على الطلب' : 'Order not found'}
+          description={isRTL ? 'ربما تم حذفه أو لم تعد طرفاً فيه.' : "It may have been removed, or it's no longer yours to view."}
+          actionLabel={isRTL ? 'رجوع' : 'Go back'}
+          onAction={() => safeBack('/(technician)')}
+        />
       </SafeAreaView>
     );
   }

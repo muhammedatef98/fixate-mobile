@@ -86,8 +86,8 @@ export default function TechnicianProfile() {
         supabase.from('orders').select('*', { count: 'exact', head: true }).eq('technician_id', authUser.id).eq('status', 'completed'),
         supabase.from('orders').select('*', { count: 'exact', head: true }).eq('technician_id', authUser.id).eq('status', 'cancelled'),
         supabase.from('technicians').select('years_of_experience, available').eq('user_id', authUser.id).maybeSingle(),
-        getTechnicianRating(authUser.id),
-        listTechnicianReviews(authUser.id, 6),
+        getTechnicianRating(authUser.id).catch(() => null),
+        listTechnicianReviews(authUser.id, 6).catch(() => []),
         getWalletBalance(authUser.id),
       ]);
 

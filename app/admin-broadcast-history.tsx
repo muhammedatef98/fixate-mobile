@@ -19,6 +19,7 @@ import { listBroadcasts, clearBroadcastHistory, type Broadcast } from '../servic
 import { getFriendlyError } from '../utils/errorMessages';
 import { logger } from '../utils/logger';
 import GearLoader from '../components/GearLoader';
+import ErrorState from '../components/ErrorState';
 
 const audienceLabel = (a: string, isRTL: boolean) =>
   a === 'all' ? (isRTL ? 'الجميع' : 'All') : a === 'customers' ? (isRTL ? 'العملاء' : 'Customers') : (isRTL ? 'الفنيون' : 'Technicians');
@@ -32,13 +33,20 @@ export default function AdminBroadcastHistoryScreen() {
 
   const [items, setItems] = useState<Broadcast[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [clearing, setClearing] = useState(false);
 
   const load = useCallback(async () => {
-    setItems(await listBroadcasts());
-    setLoading(false);
-    setRefreshing(false);
+    try {
+      setItems(await listBroadcasts());
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -97,6 +105,8 @@ export default function AdminBroadcastHistoryScreen() {
 
       {loading ? (
         <GearLoader size={48} style={{ marginTop: 40 }} />
+      ) : loadFailed && items.length === 0 ? (
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : items.length === 0 ? (
         <AdminEmptyState
           icon="bullhorn-outline"

@@ -31,6 +31,8 @@ import {
 } from '../services/discountService';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import HeaderAction from '../components/ui/HeaderAction';
+import { getFriendlyError } from '../utils/errorMessages';
+import ErrorState from '../components/ErrorState';
 
 // Admin-only screen for CRUD on discount_codes. Authorisation is enforced by
 // the RLS policy `discount_codes_admin_all` — this UI also gates rendering on
@@ -45,6 +47,7 @@ export default function AdminDiscountCodesScreen() {
 
   const [codes, setCodes] = useState<DiscountCode[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [editing, setEditing] = useState<DiscountCode | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -53,6 +56,9 @@ export default function AdminDiscountCodesScreen() {
     setLoading(true);
     try {
       setCodes(await adminListDiscountCodes());
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -65,8 +71,8 @@ export default function AdminDiscountCodesScreen() {
     try {
       const next = await adminToggleDiscountCode(c.id, !c.is_active);
       setCodes((prev) => prev.map((x) => (x.id === c.id ? next : x)));
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     }
   };
 
@@ -83,8 +89,8 @@ export default function AdminDiscountCodesScreen() {
             try {
               await adminDeleteDiscountCode(c.id);
               setCodes((prev) => prev.filter((x) => x.id !== c.id));
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -128,6 +134,8 @@ export default function AdminDiscountCodesScreen() {
       >
         {loading && codes.length === 0 ? (
           <ActivityIndicator color={COLORS.primary} style={{ marginTop: 40 }} />
+        ) : loadFailed && codes.length === 0 ? (
+          <ErrorState onRetry={load} />
         ) : codes.length === 0 ? (
           <View style={styles.empty}>
             <MaterialCommunityIcons name="ticket-percent-outline" size={56} color={COLORS.textSecondary} />
@@ -292,8 +300,8 @@ function DiscountCodeForm({
         ? await adminUpdateDiscountCode(editing.id, payload)
         : await adminCreateDiscountCode(payload);
       onSaved(saved);
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setSaving(false);
     }

@@ -34,6 +34,7 @@ import GearLoader from '../components/GearLoader';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import HeaderAction from '../components/ui/HeaderAction';
 import { AdminFilterChips } from '../components/admin/AdminUI';
+import ErrorState from '../components/ErrorState';
 
 interface AdminUser {
   id: string;
@@ -70,6 +71,7 @@ export default function AdminUsersScreen() {
 
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterKey>('all');
@@ -92,8 +94,9 @@ export default function AdminUsersScreen() {
         .limit(400);
       if (error) throw error;
       setUsers((data ?? []) as AdminUser[]);
+      setLoadFailed(false);
     } catch {
-      // non-fatal
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -196,6 +199,8 @@ export default function AdminUsersScreen() {
       >
         {loading ? (
           <GearLoader size={48} style={{ marginTop: 40 }} />
+        ) : loadFailed && users.length === 0 ? (
+          <ErrorState onRetry={() => { setLoading(true); void load(); }} />
         ) : visible.length === 0 ? (
           <View style={styles.empty}>
             <MaterialCommunityIcons name="account-search-outline" size={56} color={COLORS.textSecondary} />

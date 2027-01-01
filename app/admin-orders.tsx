@@ -29,6 +29,7 @@ import { fmtAdminDate } from '../utils/dateFormat';
 import { Riyal } from '../components/Riyal';
 import GearLoader from '../components/GearLoader';
 import { deviceName } from '../utils/deviceName';
+import ErrorState from '../components/ErrorState';
 
 interface AdminOrder {
   id: string;
@@ -80,6 +81,7 @@ export default function AdminOrdersScreen() {
 
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<FilterKey>('all');
   const [search, setSearch] = useState('');
@@ -102,8 +104,9 @@ export default function AdminOrdersScreen() {
         .limit(150);
       if (error) throw error;
       setOrders((data ?? []) as AdminOrder[]);
+      setLoadFailed(false);
     } catch {
-      // non-fatal
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -228,6 +231,8 @@ export default function AdminOrdersScreen() {
       >
         {loading ? (
           <GearLoader size={48} style={{ marginTop: 40 }} />
+        ) : loadFailed && orders.length === 0 ? (
+          <ErrorState onRetry={() => { setLoading(true); void load(); }} />
         ) : visible.length === 0 ? (
           <AdminEmptyState
             icon="clipboard-text-outline"

@@ -50,6 +50,8 @@ import NotificationBell from '../../components/NotificationBell';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
 import { specialtyLabel } from '../../utils/specialtyLabel';
+import { getFriendlyError } from '../../utils/errorMessages';
+import ErrorState from '../../components/ErrorState';
 
 // Feed ordering for the post list.
 type FeedSort = 'latest' | 'top';
@@ -98,6 +100,7 @@ export default function CommunityScreen() {
 
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [search, setSearch] = useState('');
   const [tagFilter, setTagFilter] = useState<CommunityTag | 'all'>('all');
@@ -138,8 +141,10 @@ export default function CommunityScreen() {
       const [fresh, unread] = await Promise.all([listPosts(meId), getUnreadCount(meId)]);
       setPosts(fresh);
       setUnreadCount(unread);
+      setLoadFailed(false);
     } catch (e) {
       logger.warn('community load failed', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -200,8 +205,8 @@ export default function CommunityScreen() {
       setImageUri(null);
       setComposerOpen(false);
       await load();
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'تعذّر النشر' : 'Could not post', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'تعذّر النشر' : 'Could not post', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setPosting(false);
     }
@@ -226,8 +231,8 @@ export default function CommunityScreen() {
       await updatePost(post.id, { content: trimmed });
       setPosts((prev) => prev.map((p) => (p.id === post.id ? { ...p, content: trimmed } : p)));
       cancelEdit();
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setSavingEdit(false);
     }
@@ -302,8 +307,8 @@ export default function CommunityScreen() {
       setCommentText('');
       setReplyTo(null);
       await refreshComments(activePost.id);
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setSendingComment(false);
     }
@@ -360,8 +365,8 @@ export default function CommunityScreen() {
       // Update in place so the thread reflects the edit immediately.
       setComments((prev) => prev.map((x) => (x.id === c.id ? { ...x, content: trimmed } : x)));
       cancelCommentEdit();
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setSavingCommentEdit(false);
     }
@@ -383,8 +388,8 @@ export default function CommunityScreen() {
               // Replies cascade-delete server-side (parent_id ON DELETE CASCADE);
               // re-fetch so the tree + count stay authoritative.
               if (activePost) await refreshComments(activePost.id);
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -419,8 +424,8 @@ export default function CommunityScreen() {
             try {
               await reportPost(meId, post.id);
               Alert.alert(isRTL ? 'تم الإبلاغ' : 'Reported', isRTL ? 'شكراً لك.' : 'Thank you.');
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -441,8 +446,8 @@ export default function CommunityScreen() {
             try {
               await deletePost(post.id);
               setPosts((prev) => prev.filter((p) => p.id !== post.id));
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -730,6 +735,8 @@ export default function CommunityScreen() {
 
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={COLORS.primary} /></View>
+      ) : loadFailed && posts.length === 0 ? (
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : (
         <FlatList
           data={filteredPosts}

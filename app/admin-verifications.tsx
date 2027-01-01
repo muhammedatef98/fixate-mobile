@@ -35,6 +35,7 @@ import GearLoader from '../components/GearLoader';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import { AdminFilterChips } from '../components/admin/AdminUI';
 import EmptyState from '../components/ui/EmptyState';
+import { specialtyLabel } from '../utils/specialtyLabel';
 
 interface Technician {
   id: string;
@@ -333,7 +334,7 @@ export default function AdminTechniciansScreen() {
                 </View>
 
                 <View style={styles.row}>
-                  <Field label={isRTL ? 'التخصّص' : 'Specialty'} value={it.specialty || '—'} C={COLORS} />
+                  <Field label={isRTL ? 'التخصّص' : 'Specialty'} value={it.specialty?.split(', ').map((x) => specialtyLabel(x, isRTL)).join(isRTL ? '، ' : ', ') || '—'} C={COLORS} />
                   <Field label={isRTL ? 'الخبرة' : 'Experience'} value={`${it.years_of_experience ?? 0} ${isRTL ? 'سنة' : 'yr'}`} C={COLORS} />
                 </View>
                 <View style={styles.row}>

@@ -30,6 +30,7 @@ import GearLoader from '../components/GearLoader';
 import { getLastRole, type AppRole } from '../utils/rolePreference';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import HeaderAction from '../components/ui/HeaderAction';
+import ErrorState from '../components/ErrorState';
 
 type IconPack = 'ion' | 'mci';
 // Filled glyphs read more strongly inside the small colored badge than
@@ -96,6 +97,7 @@ export default function NotificationsScreen() {
 
   const [items, setItems] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   // Flow guard — this screen is the customer notifications surface. With
@@ -120,9 +122,14 @@ export default function NotificationsScreen() {
       setLoading(false);
       return;
     }
-    const data = await fetchNotifications(user.id);
-    setItems(data);
-    setLoading(false);
+    try {
+      setItems(await fetchNotifications(user.id));
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
     // Note: we no longer auto-mark everything read on open. Unread items stay
     // highlighted until the user taps one or uses "Mark all as read", so the
     // highlight and the bell badge reflect real unread state.
@@ -228,6 +235,8 @@ export default function NotificationsScreen() {
         <View style={styles.loader}>
           <GearLoader size={48} />
         </View>
+      ) : loadFailed && items.length === 0 ? (
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : (
         <SectionList
           sections={sections}

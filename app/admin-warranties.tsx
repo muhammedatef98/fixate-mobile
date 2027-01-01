@@ -29,6 +29,7 @@ import { deriveWarranty,
   WARRANTY_TIMELINE_SELECT, deviceLabel, warrantyMonthsLabel, type WarrantyInfo } from '../utils/warranty';
 import WarrantyViewerModal from '../components/WarrantyViewerModal';
 import GearLoader from '../components/GearLoader';
+import ErrorState from '../components/ErrorState';
 
 interface WarrantyOrder {
   id: string;
@@ -67,6 +68,7 @@ export default function AdminWarrantiesScreen() {
 
   const [rows, setRows] = useState<WarrantyRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterKey>('all');
@@ -76,7 +78,7 @@ export default function AdminWarrantiesScreen() {
 
   const load = useCallback(async () => {
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('orders')
         .select(
           `id, order_number, device_brand, device_model, status, service_id, spare_part_quality, created_at, updated_at, user_id, customer:users!user_id(name), ${WARRANTY_TIMELINE_SELECT}`
@@ -84,6 +86,7 @@ export default function AdminWarrantiesScreen() {
         .eq('status', 'completed')
         .order('updated_at', { ascending: false })
         .limit(500);
+      if (error) throw error;
 
       const mapped: WarrantyRow[] = (data ?? [])
         .map((o: any) => {
@@ -92,8 +95,10 @@ export default function AdminWarrantiesScreen() {
         })
         .filter(Boolean) as WarrantyRow[];
       setRows(mapped);
+      setLoadFailed(false);
     } catch (e) {
       logger.warn('admin warranties load failed', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -179,7 +184,9 @@ export default function AdminWarrantiesScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
         >
-          {filtered.length === 0 ? (
+          {loadFailed && rows.length === 0 ? (
+            <ErrorState onRetry={() => { setLoading(true); void load(); }} />
+          ) : filtered.length === 0 ? (
             <View style={{ marginTop: 40 }}>
               <AdminEmptyState
                 icon="shield-outline"

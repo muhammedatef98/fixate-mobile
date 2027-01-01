@@ -70,7 +70,7 @@ export const fetchNotifications = async (
     return data ?? [];
   } catch (e) {
     logger.warn('fetchNotifications failed', e);
-    return [];
+    throw e;
   }
 };
 

@@ -104,7 +104,7 @@ export const getOffersForOrder = async (orderId: string): Promise<OrderOffer[]> 
     .order('created_at', { ascending: false });
   if (error) {
     logger.warn('getOffersForOrder failed', error);
-    return [];
+    throw error;
   }
   // Resubmission after rejection means a technician can have several
   // historical rows here — the customer sees one entry per technician

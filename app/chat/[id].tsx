@@ -33,6 +33,8 @@ import { getInputDirection } from '../../utils/rtl';
 import GearLoader from '../../components/GearLoader';
 import ChatHeader from '../../components/ui/ChatHeader';
 import { deviceName } from '../../utils/deviceName';
+import ErrorState from '../../components/ErrorState';
+import ScreenHeader from '../../components/ui/ScreenHeader';
 
 async function resolveMessageImages(msgs: any[]): Promise<any[]> {
   const imageUrls = msgs
@@ -103,6 +105,7 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState<any[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [sending, setSending] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [order, setOrder] = useState<any>(null);
@@ -175,6 +178,7 @@ export default function ChatScreen() {
       if (user?.id) markRead(user.id);
       setOrder(orderData);
       setMessages(await resolveMessageImages(msgs));
+      setLoadFailed(false);
       // Multi-role: which SIDE of this chat we are on comes from the ORDER
       // itself (am I its technician?), never from account metadata — the same
       // account can be a customer on one order and the technician on another.
@@ -192,6 +196,7 @@ export default function ChatScreen() {
       setTimeout(() => flatListRef.current?.scrollToEnd({ animated: false }), 80);
     } catch (error) {
       logger.warn('Chat load failed', error);
+      setLoadFailed(true);
       setLoading(false);
     }
   };
@@ -409,6 +414,17 @@ export default function ChatScreen() {
     return (
       <SafeAreaView style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}>
         <GearLoader size={48} />
+      </SafeAreaView>
+    );
+  }
+
+  // Never fall through to an empty "start the conversation" chat when the
+  // history simply failed to load.
+  if (loadFailed && !order) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ScreenHeader title={isRTL ? 'المحادثة' : 'Chat'} onBack={() => safeBack('/(customer)/orders')} />
+        <ErrorState onRetry={() => { setLoading(true); void loadData(); }} />
       </SafeAreaView>
     );
   }

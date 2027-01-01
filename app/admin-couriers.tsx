@@ -549,7 +549,7 @@ export default function AdminCouriersScreen() {
               <Text style={{ color: COLORS.text, fontSize: 16, fontWeight: '700' }}>
                 {detailFor?.name || (isRTL ? 'ملف المندوب' : 'Courier file')}
               </Text>
-              <TouchableOpacity onPress={() => setDetailFor(null)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <TouchableOpacity onPress={() => setDetailFor(null)} accessibilityRole="button" accessibilityLabel={isRTL ? 'إغلاق' : 'Close'} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                 <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
               </TouchableOpacity>
             </View>
@@ -742,7 +742,7 @@ export default function AdminCouriersScreen() {
               <Text style={{ color: COLORS.text, fontSize: 16, fontWeight: '700' }}>
                 {isRTL ? 'مستندات التحقق' : 'Verification documents'}
               </Text>
-              <TouchableOpacity onPress={() => setDocsFor(null)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <TouchableOpacity onPress={() => setDocsFor(null)} accessibilityRole="button" accessibilityLabel={isRTL ? 'إغلاق' : 'Close'} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                 <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
               </TouchableOpacity>
             </View>

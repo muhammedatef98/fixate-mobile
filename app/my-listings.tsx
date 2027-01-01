@@ -34,6 +34,8 @@ import ScreenHeader from '../components/ui/ScreenHeader';
 import HeaderAction from '../components/ui/HeaderAction';
 import { EmptyState } from '../components/ui/EmptyState';
 import { AdminFilterChips } from '../components/admin/AdminUI';
+import { getFriendlyError } from '../utils/errorMessages';
+import ErrorState from '../components/ErrorState';
 
 const { width: SCREEN_W } = Dimensions.get('window');
 
@@ -92,6 +94,7 @@ export default function MyListingsScreen() {
   const [segment, setSegment] = useState<Segment>('live');
   const [listings, setListings] = useState<MarketListing[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -100,6 +103,9 @@ export default function MyListingsScreen() {
     setLoading(true);
     try {
       setListings(await myListings(user.id));
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -138,8 +144,8 @@ export default function MyListingsScreen() {
     try {
       replaceInList(await fn());
       if (successMsg) Alert.alert(isRTL ? 'تم' : 'Done', successMsg);
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setBusyId(null);
     }
@@ -367,6 +373,8 @@ export default function MyListingsScreen() {
             </View>
           ))}
         </ScrollView>
+      ) : loadFailed && listings.length === 0 ? (
+        <ErrorState onRetry={load} />
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={(STATUS_META[segmentStatuses[0]]?.icon as any) ?? 'storefront-outline'}

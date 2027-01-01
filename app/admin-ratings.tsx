@@ -20,11 +20,13 @@ import GearLoader from '../components/GearLoader';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import { AdminFilterChips } from '../components/admin/AdminUI';
 import { deviceName } from '../utils/deviceName';
+import ErrorState from '../components/ErrorState';
 
 interface AdminRatingRow {
   id: string;
   order_id: string;
   technician_id: string | null;
+  technician_name?: string | null;
   customer_id: string | null;
   rating: number;
   comment?: string | null;
@@ -48,6 +50,7 @@ export default function AdminRatingsScreen() {
 
   const [rows, setRows] = useState<AdminRatingRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<'all' | 'low' | 'commented'>('all');
 
@@ -60,8 +63,9 @@ export default function AdminRatingsScreen() {
     try {
       const data = (await adminListRatings(300)) as AdminRatingRow[];
       setRows(data);
-    } catch (e) {
-      setRows([]);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -129,7 +133,9 @@ export default function AdminRatingsScreen() {
             />
           }
         >
-          {filtered.length === 0 ? (
+          {loadFailed && rows.length === 0 ? (
+            <ErrorState onRetry={load} />
+          ) : filtered.length === 0 ? (
             <View style={styles.center}>
               <MaterialCommunityIcons name="star-off-outline" size={48} color={COLORS.textSecondary} />
               <Text style={[styles.bodyText, { marginTop: 8 }]}>
@@ -164,7 +170,7 @@ export default function AdminRatingsScreen() {
                 <View style={styles.metaRow}>
                   <Text style={styles.metaLine} numberOfLines={1}>
                     {isRTL ? 'الفني: ' : 'Technician: '}
-                    <Text style={styles.metaId}>{r.technician_id ? r.technician_id.slice(0, 8) : '—'}</Text>
+                    <Text style={styles.metaId}>{r.technician_name || r.technician_id?.slice(0, 8) || '—'}</Text>
                   </Text>
                   <Text style={styles.metaLine} numberOfLines={1}>
                     {isRTL ? 'الجهاز: ' : 'Device: '}

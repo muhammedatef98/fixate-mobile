@@ -26,6 +26,7 @@ import Avatar from '../components/Avatar';
 import { uploadAvatar } from '../services/storageService';
 import { updateUserProfile } from '../services/userService';
 import ScreenHeader from '../components/ui/ScreenHeader';
+import { getFriendlyError } from '../utils/errorMessages';
 
 // Where Supabase sends the user after it verifies an email-change token.
 // Must be in the project's Auth redirect allow-list (https://fixate.site/**).
@@ -195,10 +196,7 @@ export default function EditProfileScreen() {
       if (error) {
         Alert.alert(
           isRTL ? 'خطأ' : 'Error',
-          error.message ||
-            (isRTL
-              ? 'تعذّر إعادة إرسال رابط التأكيد'
-              : 'Could not resend the confirmation')
+          getFriendlyError(error, isRTL ? 'ar' : 'en')
         );
         return;
       }
@@ -210,7 +208,7 @@ export default function EditProfileScreen() {
           : `Confirmation link re-sent to ${pendingNewEmail}.`
       );
     } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setResending(false);
     }
@@ -249,7 +247,7 @@ export default function EditProfileScreen() {
       const url = await uploadAvatar(user.id, result.assets[0].uri);
       setAvatarUrl(url);
     } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setUploadingAvatar(false);
     }
@@ -398,8 +396,7 @@ export default function EditProfileScreen() {
         });
         Alert.alert(
           isRTL ? 'خطأ' : 'Error',
-          e?.message ??
-            (isRTL ? 'فشل تحديث الملف الشخصي' : 'Failed to update profile')
+          getFriendlyError(e, isRTL ? 'ar' : 'en')
         );
       }
     }
@@ -446,10 +443,7 @@ export default function EditProfileScreen() {
           );
           Alert.alert(
             isRTL ? 'خطأ' : 'Error',
-            e?.message ||
-              (isRTL
-                ? 'فشل تحديث البريد الإلكتروني'
-                : 'Failed to update email')
+            getFriendlyError(e, isRTL ? 'ar' : 'en')
           );
         }
       }

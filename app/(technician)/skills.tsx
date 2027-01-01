@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -29,6 +29,7 @@ import { getFriendlyError } from '../../utils/errorMessages';
 import { logger } from '../../utils/logger';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import { specialtyLabel } from '../../utils/specialtyLabel';
+import ErrorState from '../../components/ErrorState';
 
 /**
  * Skills & Experience — the approved technician's own editor for
@@ -54,6 +55,7 @@ export default function TechnicianSkillsScreen() {
   const styles = makeStyles(C, isRTL, SHADOWS);
 
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [specialties, setSpecialties] = useState<string[]>([]);
@@ -70,11 +72,11 @@ export default function TechnicianSkillsScreen() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [addingCert, setAddingCert] = useState(false);
 
-  useEffect(() => {
-    (async () => {
+  const load = useCallback(async () => {
       if (!user) return;
       try {
         const t = await getMyTechnicianProfile(user.id);
+        setLoadFailed(false);
         if (t) {
           setSpecialties(Array.isArray(t.specialization) ? t.specialization : []);
           setYears(t.years_of_experience != null ? String(t.years_of_experience) : '');
@@ -83,11 +85,13 @@ export default function TechnicianSkillsScreen() {
         }
       } catch (e) {
         logger.warn('load technician skills failed', e);
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
-    })();
   }, [user?.id]);
+
+  useEffect(() => { void load(); }, [load]);
 
   const addSpecialty = () => {
     const s = newSpecialty.trim();
@@ -206,6 +210,9 @@ export default function TechnicianSkillsScreen() {
 
       {loading ? (
         <ActivityIndicator color={C.primary} style={{ marginTop: 40 }} />
+      ) : loadFailed ? (
+        // An empty form here could be saved over the real profile.
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           <ScrollView contentContainerStyle={{ padding: SPACING.m, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">

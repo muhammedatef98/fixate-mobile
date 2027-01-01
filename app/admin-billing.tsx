@@ -38,10 +38,12 @@ import {
   type InvoiceStatus,
   type InvoiceSettings,
 } from '../services/invoiceService';
-import { generateAndShareInvoicePdf, buildInvoiceHtml, formatInvoiceDate } from '../services/invoicePdf';
+import { generateAndShareInvoicePdf, buildInvoiceHtml } from '../services/invoicePdf';
 import { getFriendlyError } from '../utils/errorMessages';
 import GearLoader from '../components/GearLoader';
 import SegmentedTabs from '../components/ui/SegmentedTabs';
+import ErrorState from '../components/ErrorState';
+import { formatAppDateOnly } from '../lib/formatDate';
 
 // Lazy-require react-native-webview exactly as InvoiceViewerModal does:
 // avoids a crash on dev clients built before the native module was added.
@@ -79,6 +81,7 @@ export default function AdminBillingScreen() {
 
   const [tab, setTab] = useState<Tab>('invoices');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [invoices, setInvoices] = useState<Invoice[]>([]);
   const [filter, setFilter] = useState<Filter>('all');
@@ -87,10 +90,16 @@ export default function AdminBillingScreen() {
   const [settings, setSettings] = useState<InvoiceSettings | null>(null);
 
   const load = useCallback(async () => {
-    const [inv, s] = await Promise.all([listInvoices({ status: 'all', limit: 300 }), getInvoiceSettings()]);
-    setInvoices(inv);
-    setSettings(s);
-    setLoading(false);
+    try {
+      const [inv, s] = await Promise.all([listInvoices({ status: 'all', limit: 300 }), getInvoiceSettings()]);
+      setInvoices(inv);
+      setSettings(s);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -166,7 +175,9 @@ export default function AdminBillingScreen() {
             contentContainerStyle={{ padding: SPACING.lg, paddingBottom: 60 }}
             refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
           >
-            {filtered.length === 0 ? (
+            {loadFailed && invoices.length === 0 ? (
+              <ErrorState onRetry={() => { setLoading(true); void load(); }} />
+            ) : filtered.length === 0 ? (
               <AdminEmptyState icon="file-document-outline" title={isRTL ? 'لا توجد فواتير' : 'No invoices'} body={isRTL ? 'تُنشأ الفواتير تلقائياً عند اكتمال الطلبات.' : 'Invoices are created automatically when orders complete.'} />
             ) : (
               filtered.map((inv) => {
@@ -176,7 +187,7 @@ export default function AdminBillingScreen() {
                     <View style={{ flex: 1 }}>
                       <Text style={styles.invNo}>{inv.invoice_number}</Text>
                       <Text style={styles.invSub} numberOfLines={1}>
-                        {inv.customer_name || inv.customer_phone || '—'} · {formatInvoiceDate(inv.issued_at)}
+                        {inv.customer_name || inv.customer_phone || '—'} · {formatAppDateOnly(inv.issued_at, isRTL)}
                       </Text>
                     </View>
                     <View style={{ alignItems: isRTL ? 'flex-start' : 'flex-end', gap: 6 }}>
@@ -310,7 +321,7 @@ function InvoiceDetail({ invoice, isRTL, COLORS, styles, onClose, onChanged }: a
           <DetailRow label={isRTL ? 'العميل' : 'Customer'} value={invoice.customer_name} isRTL={isRTL} styles={styles} />
           <DetailRow label={isRTL ? 'الجوال' : 'Phone'} value={invoice.customer_phone} isRTL={isRTL} styles={styles} />
           {!!invoice.technician_name && <DetailRow label={isRTL ? 'الفني' : 'Technician'} value={invoice.technician_name} isRTL={isRTL} styles={styles} />}
-          <DetailRow label={isRTL ? 'التاريخ' : 'Date'} value={formatInvoiceDate(invoice.issued_at)} isRTL={isRTL} styles={styles} />
+          <DetailRow label={isRTL ? 'التاريخ' : 'Date'} value={formatAppDateOnly(invoice.issued_at, isRTL)} isRTL={isRTL} styles={styles} />
 
           <View style={styles.lineHead}>
             <Text style={[styles.lineHeadText, { flex: 1 }]}>{isRTL ? 'الوصف' : 'Item'}</Text>
@@ -516,7 +527,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     segments: { marginHorizontal: SPACING.lg, marginTop: 6 },
     row: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', backgroundColor: C.card, borderRadius: BORDER_RADIUS.lg ?? 14, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: C.border, gap: 10 },
     invNo: { color: C.text, fontSize: 15, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
-    invSub: { color: C.textSecondary, fontSize: 12, marginTop: 3, textAlign: isRTL ? 'right' : 'left' },
+    invSub: { color: C.textSecondary, fontSize: 12, marginTop: 3, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' },
     invTotal: { color: C.text, fontSize: 15, fontWeight: '700' },
     backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
     sheet: { backgroundColor: C.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: SPACING.lg, paddingBottom: 36 },

@@ -19,6 +19,7 @@ import { logger } from '../../utils/logger';
 import { listActiveOffers, type Offer } from '../../services/offersService';
 import ScreenHeader from '../../components/ui/ScreenHeader';
 import { EmptyState } from '../../components/ui/EmptyState';
+import ErrorState from '../../components/ErrorState';
 
 export default function OffersScreen() {
   const router = useRouter();
@@ -29,13 +30,16 @@ export default function OffersScreen() {
 
   const [offers, setOffers] = useState<Offer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
       setOffers(await listActiveOffers());
+      setLoadFailed(false);
     } catch (e) {
       logger.warn('offers load failed', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -90,6 +94,8 @@ export default function OffersScreen() {
 
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={COLORS.primary} /></View>
+      ) : loadFailed && offers.length === 0 ? (
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : (
         <FlatList
           data={offers}

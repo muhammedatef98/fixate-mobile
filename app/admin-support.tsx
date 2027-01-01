@@ -38,6 +38,7 @@ import HeaderAction from '../components/ui/HeaderAction';
 import EmptyState from '../components/ui/EmptyState';
 import { AdminFilterChips } from '../components/admin/AdminUI';
 import { deviceName } from '../utils/deviceName';
+import ErrorState from '../components/ErrorState';
 
 type ThreadView = support.AdminThread;
 
@@ -65,6 +66,7 @@ export default function AdminSupportScreen() {
   const [statusFilter, setStatusFilter] = useState<support.ThreadFilter>('waiting');
   const [threads, setThreads] = useState<ThreadView[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [active, setActive] = useState<ThreadView | null>(null);
   const [messages, setMessages] = useState<support.SupportMessage[]>([]);
@@ -81,6 +83,9 @@ export default function AdminSupportScreen() {
     try {
       const data = await support.listAllThreads({ status });
       setThreads(data as any);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -233,6 +238,8 @@ export default function AdminSupportScreen() {
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
             <GearLoader size={48} />
           </View>
+        ) : loadFailed && threads.length === 0 ? (
+          <ErrorState onRetry={() => { setLoading(true); void loadThreads(); }} />
         ) : threads.length === 0 ? (
           <EmptyState
             icon="forum-outline"

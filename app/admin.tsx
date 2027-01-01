@@ -37,6 +37,7 @@ import HeaderAction from '../components/ui/HeaderAction';
 import HeroCard from '../components/ui/HeroCard';
 import { ListGroup, ListRow } from '../components/ui/ListGroup';
 import { deviceName } from '../utils/deviceName';
+import ErrorState from '../components/ErrorState';
 
 interface Stats {
   totalUsers: number;
@@ -87,6 +88,7 @@ export default function AdminDashboardScreen() {
   });
   const [activity, setActivity] = useState<ActivityItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [lastRefresh, setLastRefresh] = useState<Date | null>(null);
 
@@ -99,29 +101,7 @@ export default function AdminDashboardScreen() {
 
   const loadStats = async () => {
     try {
-      const [
-        { count: totalUsers },
-        { count: totalTechnicians },
-        { count: totalOrders },
-        { count: totalListings },
-        { count: pendingVerifications },
-        { count: pendingCouriers },
-        { count: pendingListings },
-        { count: unreadThreads },
-        { data: completed },
-        // Week-over-week growth queries — each is a fast COUNT(head:true)
-        // so the dashboard load stays within a single Promise.all batch.
-        { count: newUsersThisWeek },
-        { count: newOrdersThisWeek },
-        { count: newListingsThisWeek },
-        { count: newTechniciansThisWeek },
-        { count: ordersToday },
-        { data: completedToday },
-        // Recent activity tails — five most recent of each type.
-        { data: recentOrders },
-        { data: recentListings },
-        { data: recentUsers },
-      ] = await Promise.all([
+      const results = await Promise.all([
         supabase.from('users').select('*', { count: 'exact', head: true }),
         supabase.from('technicians').select('*', { count: 'exact', head: true }).eq('verification_status', 'approved'),
         supabase.from('orders').select('*', { count: 'exact', head: true }),
@@ -153,6 +133,32 @@ export default function AdminDashboardScreen() {
           .order('created_at', { ascending: false })
           .limit(5),
       ]);
+      // A failed query must not read as "0 orders, 0 revenue".
+      const failed = results.find((r) => r.error);
+      if (failed?.error) throw failed.error;
+      const [
+        { count: totalUsers },
+        { count: totalTechnicians },
+        { count: totalOrders },
+        { count: totalListings },
+        { count: pendingVerifications },
+        { count: pendingCouriers },
+        { count: pendingListings },
+        { count: unreadThreads },
+        { data: completed },
+        // Week-over-week growth queries — each is a fast COUNT(head:true)
+        // so the dashboard load stays within a single Promise.all batch.
+        { count: newUsersThisWeek },
+        { count: newOrdersThisWeek },
+        { count: newListingsThisWeek },
+        { count: newTechniciansThisWeek },
+        { count: ordersToday },
+        { data: completedToday },
+        // Recent activity tails — five most recent of each type.
+        { data: recentOrders },
+        { data: recentListings },
+        { data: recentUsers },
+      ] = results;
 
       const revenue = (completed ?? []).reduce(
         (sum: number, o: any) => sum + Number(o.accepted_offer_amount ?? o.final_price ?? o.estimated_price ?? 0),
@@ -225,8 +231,10 @@ export default function AdminDashboardScreen() {
         .slice(0, 3);
       setActivity(merged);
       setLastRefresh(new Date());
+      setLoadFailed(false);
     } catch {
-      // non-fatal — keep prior data on screen
+      // Keep prior data on screen; with none yet, the error state offers a retry.
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -303,6 +311,9 @@ export default function AdminDashboardScreen() {
         }
       />
 
+      {loadFailed && !lastRefresh ? (
+        <ErrorState onRetry={() => { setLoading(true); void loadStats(); }} />
+      ) : (
       <ScrollView
         contentContainerStyle={{ padding: SPACING.m, paddingBottom: 80 }}
         showsVerticalScrollIndicator={false}
@@ -659,6 +670,7 @@ export default function AdminDashboardScreen() {
           />
         </ListGroup>
       </ScrollView>
+      )}
     </SafeAreaView>
   );
 }

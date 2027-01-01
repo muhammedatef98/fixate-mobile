@@ -82,8 +82,9 @@ export const validateDiscountCode = async (
     .maybeSingle();
 
   if (error) {
+    // A failed lookup says nothing about the code itself — let the caller say so.
     logger.warn('validateDiscountCode lookup failed', error);
-    return { valid: false, reason: reasonText('not_found', lang) };
+    throw error;
   }
   if (!data) return { valid: false, reason: reasonText('not_found', lang) };
 
@@ -140,7 +141,7 @@ export const adminListDiscountCodes = async (): Promise<DiscountCode[]> => {
     .order('created_at', { ascending: false });
   if (error) {
     logger.warn('adminListDiscountCodes failed', error);
-    return [];
+    throw error;
   }
   return (data ?? []) as DiscountCode[];
 };

@@ -69,10 +69,9 @@ describe('orderService', () => {
   });
 
   describe('getMyOrders', () => {
-    it('returns empty array on database error', async () => {
+    it('throws on database error so a failure never looks like "no orders"', async () => {
       setNext({ data: null, error: new Error('DB error') });
-      const result = await orderService.getMyOrders('user-1');
-      expect(result).toEqual([]);
+      await expect(orderService.getMyOrders('user-1')).rejects.toThrow('DB error');
     });
 
     it('returns empty array when no orders found', async () => {
@@ -83,10 +82,11 @@ describe('orderService', () => {
   });
 
   describe('getOrderById', () => {
-    it('returns null on error', async () => {
-      setNext({ data: null, error: new Error('Not found') });
-      const result = await orderService.getOrderById('nonexistent-id');
-      expect(result).toBeNull();
+    it('throws on error and returns null only when there is no such order', async () => {
+      setNext({ data: null, error: new Error('DB error') });
+      await expect(orderService.getOrderById('some-id')).rejects.toThrow('DB error');
+      setNext({ data: null, error: null });
+      expect(await orderService.getOrderById('nonexistent-id')).toBeNull();
     });
   });
 });

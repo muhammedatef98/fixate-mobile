@@ -36,6 +36,7 @@ import {
   type PushStats,
 } from '../services/notifyService';
 import ScreenHeader from '../components/ui/ScreenHeader';
+import { getFriendlyError } from '../utils/errorMessages';
 
 export default function AdminBroadcastsScreen() {
   const router = useRouter();
@@ -64,6 +65,8 @@ export default function AdminBroadcastsScreen() {
     try {
       const items = await listBroadcasts();
       setBroadcasts(items);
+    } catch {
+      // The recent list is secondary here; the full history screen shows the error.
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -87,8 +90,8 @@ export default function AdminBroadcastsScreen() {
       const result = await sendTestPush();
       setTestResult(result);
       loadStats();
-    } catch (e: any) {
-      setTestResult({ sent: 0, failed: 0, errors: [e?.message ?? String(e)] });
+    } catch (e) {
+      setTestResult({ sent: 0, failed: 0, errors: [getFriendlyError(e, isRTL ? 'ar' : 'en')] });
     } finally {
       setTesting(false);
     }
@@ -141,8 +144,8 @@ export default function AdminBroadcastsScreen() {
                     : `Delivered to ${sent.sent_count} of ${sent.recipients} devices${sent.failed_count ? ` (${sent.failed_count} failed)` : ''}.`
                 );
               }
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'فشل الإرسال' : 'Send failed', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'فشل الإرسال' : 'Send failed', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             } finally {
               setSending(false);
             }

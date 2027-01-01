@@ -21,7 +21,9 @@ import { logger } from '../../utils/logger';
 import Avatar from '../../components/Avatar';
 import GearLoader from '../../components/GearLoader';
 import ScreenHeader from '../../components/ui/ScreenHeader';
+import { specialtyLabel } from '../../utils/specialtyLabel';
 import { EmptyState } from '../../components/ui/EmptyState';
+import ErrorState from '../../components/ErrorState';
 
 export default function TechniciansScreen() {
   const router = useRouter();
@@ -33,6 +35,7 @@ export default function TechniciansScreen() {
 
   const [techniciansList, setTechniciansList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
@@ -44,8 +47,10 @@ export default function TechniciansScreen() {
       setLoading(true);
       const data = await getAvailableTechnicians();
       setTechniciansList(data || []);
+      setLoadFailed(false);
     } catch (error) {
-      logger.debug('Error loading technicians:', error);
+      logger.warn('Error loading technicians:', error);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -73,6 +78,8 @@ export default function TechniciansScreen() {
         <View style={styles.loadingContainer}>
           <GearLoader size={48} />
         </View>
+      ) : loadFailed && techniciansList.length === 0 ? (
+        <ErrorState onRetry={loadTechnicians} />
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -101,13 +108,17 @@ export default function TechniciansScreen() {
                   </View>
                   
                   <View style={styles.techInfo}>
-                    <Text style={styles.techName}>{tech.full_name || 'Technician'}</Text>
+                    <Text style={styles.techName}>{tech.full_name || (isRTL ? 'فني' : 'Technician')}</Text>
                     <View style={styles.ratingContainer}>
                       <MaterialIcons name="star" size={16} color="#F59E0B" />
-                      <Text style={styles.rating}>{tech.rating?.toFixed(1) || '5.0'}</Text>
-                      <Text style={styles.jobsCount}>
-                        ({tech.total_jobs || 0} {language === 'ar' ? 'عمل' : 'jobs'})
+                      <Text style={styles.rating}>
+                        {tech.rating ? tech.rating.toFixed(1) : isRTL ? 'جديد' : 'New'}
                       </Text>
+                      {!!tech.total_jobs && (
+                        <Text style={styles.jobsCount}>
+                          ({tech.total_jobs} {isRTL ? 'عمل' : 'jobs'})
+                        </Text>
+                      )}
                     </View>
                     {tech.city && (
                       <View style={styles.locationRow}>
@@ -126,7 +137,7 @@ export default function TechniciansScreen() {
                     <View style={styles.specializationTags}>
                       {tech.specialization.map((spec: string, index: number) => (
                         <View key={index} style={styles.tag}>
-                          <Text style={styles.tagText}>{spec}</Text>
+                          <Text style={styles.tagText}>{specialtyLabel(spec, isRTL)}</Text>
                         </View>
                       ))}
                     </View>
@@ -135,13 +146,12 @@ export default function TechniciansScreen() {
 
                 <TouchableOpacity 
                   style={[styles.contactButton, SHADOWS.neuInset]}
-                  onPress={() => {
-                    // Navigate to contact or booking
-                  }}
+                  accessibilityRole="button"
+                  onPress={() => router.push('/request')}
                 >
-                  <MaterialIcons name="phone" size={20} color="#FFFFFF" />
+                  <MaterialIcons name="build" size={20} color="#FFFFFF" />
                   <Text style={styles.contactButtonText}>
-                    {language === 'ar' ? 'تواصل الآن' : 'Contact Now'}
+                    {isRTL ? 'اطلب صيانة' : 'Request a repair'}
                   </Text>
                 </TouchableOpacity>
               </NeuCard>

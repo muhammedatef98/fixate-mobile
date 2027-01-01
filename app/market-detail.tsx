@@ -52,6 +52,8 @@ import { submitMarketReport } from '../services/marketReportsService';
 import { Riyal } from '../components/Riyal';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import HeaderAction from '../components/ui/HeaderAction';
+import { getFriendlyError } from '../utils/errorMessages';
+import ErrorState from '../components/ErrorState';
 
 // Fixed set of report reasons (Arabic strings stored verbatim in the DB).
 const REPORT_REASONS = [
@@ -163,6 +165,7 @@ export default function MarketDetailScreen() {
   const [seller, setSeller] = useState<UserCard | null>(null);
   const [comments, setComments] = useState<ListingComment[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [posting, setPosting] = useState(false);
   const [replyTo, setReplyTo] = useState<ListingComment | null>(null);
@@ -186,9 +189,12 @@ export default function MarketDetailScreen() {
       const [l, c] = await Promise.all([getListing(id), listComments(id)]);
       setListing(l);
       setComments(c);
+      setLoadFailed(false);
       if (l?.seller_id) {
         getUserCard(l.seller_id).then(setSeller).catch(() => undefined);
       }
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -245,7 +251,7 @@ export default function MarketDetailScreen() {
     } catch (e: any) {
       Alert.alert(
         isRTL ? 'تعذّر إرسال التعليق' : 'Could not post comment',
-        e?.message ?? String(e)
+        getFriendlyError(e, isRTL ? 'ar' : 'en')
       );
     } finally {
       setPosting(false);
@@ -267,7 +273,7 @@ export default function MarketDetailScreen() {
               // Re-fetch so any cascade-deleted nested replies disappear too.
               if (id) setComments(await listComments(id));
             } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -350,7 +356,7 @@ export default function MarketDetailScreen() {
     } catch (e: any) {
       Alert.alert(
         isRTL ? 'تعذّر إرسال البلاغ' : 'Could not send report',
-        e?.message ?? String(e)
+        getFriendlyError(e, isRTL ? 'ar' : 'en')
       );
     } finally {
       setReporting(false);
@@ -370,7 +376,7 @@ export default function MarketDetailScreen() {
       }
       if (closeAfter) router.back();
     } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setMarking(false);
     }
@@ -554,6 +560,8 @@ export default function MarketDetailScreen() {
         <View style={styles.center}>
           <ActivityIndicator color={COLORS.primary} size="large" />
         </View>
+      ) : loadFailed && !listing ? (
+        <ErrorState onRetry={load} />
       ) : !listing ? (
         <View style={styles.center}>
           <MaterialCommunityIcons name="alert-circle-outline" size={56} color={COLORS.textSecondary} />

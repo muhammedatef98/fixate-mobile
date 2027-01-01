@@ -58,13 +58,20 @@ export default function OrderOffersScreen() {
 
   const load = useCallback(async () => {
     if (!orderId) return;
-    const [o, offs] = await Promise.all([
-      getOrderById(String(orderId)),
-      getOffersForOrder(String(orderId)),
-    ]);
-    setOrder(o);
-    setOffers(offs);
-    setLoading(false);
+    try {
+      const [o, offs] = await Promise.all([
+        getOrderById(String(orderId)),
+        getOffersForOrder(String(orderId)),
+      ]);
+      setOrder(o);
+      setOffers(offs);
+    } catch (e) {
+      // Keep whatever is already on screen; with no order yet the error state
+      // below offers a retry.
+      logger.warn('order offers load failed', e);
+    } finally {
+      setLoading(false);
+    }
   }, [orderId]);
 
   useEffect(() => {

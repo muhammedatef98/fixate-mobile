@@ -17,6 +17,7 @@
 // Orders placed before WARRANTY_POLICY_EFFECTIVE_FROM keep the 12-month
 // warranty they were sold with.
 
+import { deviceName } from './deviceName';
 import { COMPLETION_TIMELINE_SELECT, completionDate } from './completionDate';
 
 /** Longest warranty Fixate offers (original parts). Used in "up to N months" copy. */
@@ -150,7 +151,5 @@ export function hasActiveWarranty(order: WarrantyOrderLike, now: number = Date.n
 
 /** Human device label, with a sensible fallback. */
 export function deviceLabel(order: WarrantyOrderLike, isRTL: boolean): string {
-  const parts = [order.device_brand, order.device_model].filter(Boolean);
-  if (parts.length) return parts.join(' ');
-  return isRTL ? 'جهاز' : 'Device';
+  return deviceName(order.device_brand, order.device_model) || (isRTL ? 'جهاز' : 'Device');
 }

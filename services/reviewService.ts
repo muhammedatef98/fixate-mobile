@@ -85,7 +85,7 @@ export const getTechnicianRating = async (
     .maybeSingle();
   if (error) {
     logger.warn('getTechnicianRating', error);
-    return null;
+    throw error;
   }
   return data as TechnicianRatingSummary | null;
 };
@@ -107,7 +107,7 @@ export const listTechnicianReviews = async (
     .limit(limit);
   if (error) {
     logger.warn('listTechnicianReviews', error);
-    return [];
+    throw error;
   }
   return (data ?? []) as TechnicianReview[];
 };
@@ -119,5 +119,16 @@ export const adminListRatings = async (limit = 200) => {
     .select('*')
     .limit(limit);
   if (error) throw error;
-  return data ?? [];
+  const rows = data ?? [];
+  const technicianIds = [...new Set(rows.map((r) => r.technician_id).filter(Boolean))];
+  if (technicianIds.length === 0) return rows;
+
+  // Names are a nicety: the feed still shows if this lookup fails.
+  const { data: technicians, error: namesError } = await supabase
+    .from('technicians')
+    .select('user_id, full_name')
+    .in('user_id', technicianIds);
+  if (namesError) logger.warn('adminListRatings technician names', namesError);
+  const names = new Map((technicians ?? []).map((t) => [t.user_id, t.full_name]));
+  return rows.map((r) => ({ ...r, technician_name: names.get(r.technician_id) ?? null }));
 };

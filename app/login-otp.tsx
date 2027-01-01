@@ -31,6 +31,7 @@ import { Button } from '../components/ui/Button';
 import AuthIntro from '../components/auth/AuthIntro';
 import OtpBoxes from '../components/auth/OtpBoxes';
 import ScreenHeader from '../components/ui/ScreenHeader';
+import { getFriendlyError } from '../utils/errorMessages';
 
 /**
  * Phone-only OTP login/registration. The same screen handles both cases —
@@ -122,8 +123,8 @@ export default function LoginOtpScreen() {
       startTimers(ttl);
       // Focus the hidden input so the keypad pops immediately.
       setTimeout(() => hiddenOtpRef.current?.focus(), 50);
-    } catch (e: any) {
-      setError(e?.message ?? String(e));
+    } catch (e) {
+      setError(getFriendlyError(e, isRTL ? 'ar' : 'en'));
       runShake();
     } finally {
       setLoading(false);
@@ -170,8 +171,8 @@ export default function LoginOtpScreen() {
         // Profile lookup failure: fall through to the customer area.
       }
       router.replace('/(customer)');
-    } catch (e: any) {
-      setError(e?.message ?? String(e));
+    } catch (e) {
+      setError(getFriendlyError(e, isRTL ? 'ar' : 'en'));
       runShake();
     } finally {
       setLoading(false);
@@ -198,8 +199,8 @@ export default function LoginOtpScreen() {
       }
       success();
       router.replace('/(customer)');
-    } catch (e: any) {
-      setError(e?.message ?? String(e));
+    } catch (e) {
+      setError(getFriendlyError(e, isRTL ? 'ar' : 'en'));
       runShake();
     } finally {
       setLoading(false);

@@ -35,6 +35,8 @@ import { supabase } from '../services/supabaseClient';
 import GearLoader from '../components/GearLoader';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import { deviceName } from '../utils/deviceName';
+import { getFriendlyError } from '../utils/errorMessages';
+import ErrorState from '../components/ErrorState';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -210,6 +212,10 @@ export default function AdminReportsScreen() {
           .order('used_count', { ascending: false }),
       ]);
 
+      // A failed query must not read as zero revenue or zero users.
+      const failed = [ordersRes, techRes, usersRes, listingsRes, codesRes].find((r) => r.error);
+      if (failed?.error) throw failed.error;
+
       const orders = (ordersRes.data ?? []) as any[];
       const ordersByStatus: Record<string, number> = {};
       let revenueCompleted = 0;
@@ -342,7 +348,8 @@ export default function AdminReportsScreen() {
         rangeToIso: until ?? new Date().toISOString(),
       });
     } catch {
-      // non-fatal
+      // Figures from another range must not stay under the new one.
+      setData(null);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -397,8 +404,8 @@ export default function AdminReportsScreen() {
         technicians: technicianRows,
         market: marketRows,
       });
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setExporting(false);
     }
@@ -466,10 +473,7 @@ export default function AdminReportsScreen() {
       {loading ? (
         <GearLoader size={48} style={{ marginTop: 50 }} />
       ) : !data ? (
-        <View style={styles.empty}>
-          <MaterialCommunityIcons name="chart-box-outline" size={56} color={COLORS.textSecondary} />
-          <Text style={styles.emptyText}>{isRTL ? 'تعذّر تحميل التقارير' : 'Could not load reports'}</Text>
-        </View>
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : (
         <ScrollView
           contentContainerStyle={{ padding: SPACING.lg, paddingBottom: 48 }}
