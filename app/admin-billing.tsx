@@ -167,7 +167,7 @@ export default function AdminBillingScreen() {
 
       {tab === 'invoices' ? (
         <>
-          <View style={{ paddingHorizontal: SPACING.lg, paddingTop: 12 }}>
+          <View style={{ paddingTop: 4 }}>
             <AdminSearchBar value={search} onChangeText={setSearch} placeholder={isRTL ? 'رقم الفاتورة أو العميل' : 'Invoice # or customer'} resultCount={filtered.length} />
           </View>
           <AdminFilterChips filters={chips} value={filter} onChange={setFilter} />

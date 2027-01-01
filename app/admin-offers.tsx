@@ -21,7 +21,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../contexts/AppContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { AdminScreenHeader, AdminEmptyState } from '../components/admin/AdminUI';
+import { AdminScreenHeader, AdminEmptyState, ADMIN_GUTTER } from '../components/admin/AdminUI';
 import { formatAppDateOnly } from '../lib/formatDate';
 import { logger } from '../utils/logger';
 import { showToast } from '../utils/toast';
@@ -296,7 +296,7 @@ export default function AdminOffersScreen() {
         <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : (
         <ScrollView
-          contentContainerStyle={{ padding: SPACING.md, paddingBottom: 40 }}
+          contentContainerStyle={{ padding: ADMIN_GUTTER, paddingBottom: 40 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
         >
           {offers.length === 0 ? (

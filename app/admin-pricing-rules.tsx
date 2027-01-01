@@ -20,7 +20,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { AdminScreenHeader, AdminEmptyState } from '../components/admin/AdminUI';
+import { AdminScreenHeader, AdminEmptyState, ADMIN_GUTTER } from '../components/admin/AdminUI';
 import {
   adminListRules,
   adminSaveRule,
@@ -212,7 +212,7 @@ export default function AdminPricingRulesScreen() {
         onRightPress={openNew}
       />
       <ScrollView
-        contentContainerStyle={{ padding: SPACING.m, paddingBottom: 60 }}
+        contentContainerStyle={{ padding: ADMIN_GUTTER, paddingBottom: 60 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} colors={[COLORS.primary]} />
         }

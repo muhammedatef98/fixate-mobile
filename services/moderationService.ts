@@ -38,13 +38,14 @@ const log = async (
   reason?: string | null
 ) => {
   try {
-    await supabase.from('moderation_logs').insert({
+    const { error } = await supabase.from('moderation_logs').insert({
       actor_id: await currentActor(),
       target_type: targetType,
       target_id: targetId,
       action,
       reason: reason ?? null,
     });
+    if (error) throw error;
   } catch (e) {
     logger.warn('moderation log insert failed', e);
   }

@@ -88,8 +88,7 @@ Deno.serve(async (req: Request) => {
     //     notifiable_user_ids() SQL function; other ids are dropped.
     //   • `mode: 'stats'` — admin only.
     //   • audience broadcasts:
-    //     'all' / 'customers' → admin only (app_metadata.is_admin === true, or
-    //     app_metadata.roles including 'admin'; same rule as constants/admin.ts).
+    //     'all' / 'customers' → admin only (the database's is_admin()).
     //     'technicians'       → admin, OR the owner of the open order in
     //     data.orderId: once per order, and with text written here.
     if (payload.tokens?.length && !(await mayUseRawTokens(req, admin, serviceKey, payload.ticket))) {
@@ -443,9 +442,9 @@ Deno.serve(async (req: Request) => {
 
 /**
  * Resolve the caller from their JWT (sent as the Authorization header by
- * supabase.functions.invoke) into { userId, isAdmin }. Admin is the server-set
- * claim app_metadata.is_admin === true, or app_metadata.roles containing
- * 'admin' — never a client-writable field. Returns null on any failure
+ * supabase.functions.invoke) into { userId, isAdmin }. Admin is decided by the
+ * database's is_admin(), the same rule as the RLS policies, so team members
+ * count and a removed admin loses it at once. Returns null on any failure
  * (missing header, invalid token, lookup error) so callers deny by default.
  */
 async function getCaller(
@@ -458,12 +457,8 @@ async function getCaller(
     if (!jwt) return null;
     const { data, error } = await admin.auth.getUser(jwt);
     if (error || !data?.user) return null;
-    const meta = (data.user.app_metadata ?? {}) as Record<string, unknown>;
-    const roles = meta.roles;
-    const isAdmin =
-      meta.is_admin === true ||
-      (Array.isArray(roles) && roles.includes('admin'));
-    return { userId: data.user.id as string, isAdmin };
+    const { data: isAdmin } = await admin.rpc('is_admin', { uid: data.user.id });
+    return { userId: data.user.id as string, isAdmin: isAdmin === true };
   } catch {
     return null;
   }

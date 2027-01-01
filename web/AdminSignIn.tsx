@@ -7,11 +7,12 @@ import { Button } from '../components/ui/Button';
 import { OTP_LENGTH, sendPhoneOtp, verifyPhoneOtp } from '../services/phoneOtpService';
 import { validatePhone } from '../utils/validation';
 import { getFriendlyError } from '../utils/errorMessages';
+import { markUsed } from './idleSession';
 
 type Step = 'phone' | 'code' | 'email';
 
 /** Sign-in of the computer version: phone code, or email and password. */
-export default function AdminSignIn() {
+export default function AdminSignIn({ wasIdle }: { wasIdle?: boolean }) {
   const { language, isDark } = useApp();
   const { login } = useAuth();
   const C = getColors(isDark);
@@ -40,6 +41,7 @@ export default function AdminSignIn() {
     if (busy || !isReady) return;
     setBusy(true);
     setError(null);
+    markUsed();
     try {
       if (step === 'phone') {
         await sendPhoneOtp(phone, language);
@@ -85,6 +87,12 @@ export default function AdminSignIn() {
       <View style={[styles.card, { backgroundColor: C.card, borderColor: C.border }]}>
         <Text accessibilityRole="header" style={[styles.title, { color: C.text, textAlign }]}>{title}</Text>
         <Text style={[styles.hint, { color: C.textSecondary, textAlign }]}>{hint}</Text>
+
+        {wasIdle && !error && (
+          <Text role="status" style={[styles.notice, { color: C.text, backgroundColor: C.cardAlt, textAlign }]}>
+            {isRTL ? 'خرجت من الحساب تلقائيًا لأن الصفحة لم تُستخدم لمدة نصف ساعة.' : 'You were signed out after half an hour without use.'}
+          </Text>
+        )}
 
         {step === 'phone' &&
           field(isRTL ? 'رقم الجوال' : 'Mobile number', {
@@ -148,6 +156,7 @@ const styles = StyleSheet.create({
   field: { gap: 6, marginBottom: 4 },
   label: { fontSize: 14, lineHeight: 22, fontWeight: '600' },
   input: { height: 50, borderWidth: 1, borderRadius: BORDER_RADIUS.md, paddingHorizontal: 14, fontSize: 16 },
+  notice: { fontSize: 14, lineHeight: 22, padding: 12, borderRadius: BORDER_RADIUS.md, marginBottom: 4 },
   error: { fontSize: 14, lineHeight: 22, fontWeight: '600' },
   switch: { alignSelf: 'center', paddingVertical: 10, paddingHorizontal: 12 },
   switchText: { fontSize: 14, lineHeight: 22, fontWeight: '600' },

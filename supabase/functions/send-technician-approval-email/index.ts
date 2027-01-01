@@ -4,8 +4,7 @@
 // admin approves their registration request (app/admin-verifications.tsx).
 //
 // Guarantees:
-//   - Only an admin caller (JWT app_metadata.is_admin === true, or roles
-//     contains "admin") can invoke it.
+//   - Only an admin caller (the database's is_admin()) can invoke it.
 //   - The email is sent at most ONCE per technician. We atomically claim the
 //     send by stamping `technicians.approval_email_sent_at` only when it is
 //     still NULL and the row is approved; a second call finds no claimable row
@@ -68,10 +67,9 @@ Deno.serve(async (req) => {
     const { data: userData, error: userErr } = await admin.auth.getUser(token);
     if (userErr || !userData?.user) return json({ error: 'Invalid session' }, 401);
 
-    const meta = (userData.user.app_metadata ?? {}) as Record<string, unknown>;
-    const roles = Array.isArray(meta.roles) ? (meta.roles as unknown[]) : [];
-    const isAdmin = meta.is_admin === true || roles.includes('admin');
-    if (!isAdmin) return json({ error: 'Forbidden' }, 403);
+    // Same rule as the RLS policies, so team members with full access count too.
+    const { data: isAdmin } = await admin.rpc('is_admin', { uid: userData.user.id });
+    if (isAdmin !== true) return json({ error: 'Forbidden' }, 403);
 
     // ── Input ───────────────────────────────────────────────────────────
     const body = await req.json().catch(() => ({}));

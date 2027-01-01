@@ -1,3 +1,4 @@
+import { confirmAction } from '../utils/confirmStatusChange';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
@@ -282,7 +283,19 @@ function UserDetailModal({
   if (!user) return null;
 
   const applyStatus = async (status: UserAccountStatus) => {
-    if (status === user.account_status) return;
+    if (status === (user.account_status ?? 'active')) return;
+    const label = STATUSES.find((x) => x.id === status);
+    const isOk = await confirmAction(
+      isRTL ? 'تغيير حالة الحساب' : 'Change account status',
+      status === 'active'
+        ? isRTL ? 'سيعود الحساب للعمل بشكل طبيعي.' : 'The account will work normally again.'
+        : isRTL
+          ? `الحالة الجديدة «${label?.ar}». لن يتمكن المستخدم من استخدام التطبيق.`
+          : `New status: "${label?.en}". The user will be locked out of the app.`,
+      isRTL,
+      status !== 'active'
+    );
+    if (!isOk) return;
     setBusy(true);
     try {
       await setUserStatus(user.id, status);

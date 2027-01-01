@@ -4,6 +4,7 @@
  * admin-verifications (technicians) but reads from the
  * user_verifications table.
  */
+import { confirmAction } from '../utils/confirmStatusChange';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
@@ -81,6 +82,12 @@ export default function AdminUserVerificationsScreen() {
 
   const onApprove = async (row: UserVerificationRow) => {
     if (!user?.id) return;
+    const isOk = await confirmAction(
+      isRTL ? 'توثيق الهوية' : 'Verify identity',
+      isRTL ? 'ستظهر علامة التوثيق على حساب هذا المستخدم.' : 'This user will get the verified badge.',
+      isRTL
+    );
+    if (!isOk) return;
     setSubmitting(true);
     try {
       await adminApproveVerification(row.id, user.id);

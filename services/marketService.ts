@@ -1,3 +1,4 @@
+import { searchTerm } from '../utils/searchTerm';
 import { supabase } from './supabaseClient';
 import { logger } from '../utils/logger';
 import { subscribeUnique } from '../utils/realtimeChannel';
@@ -386,8 +387,8 @@ const applyBrowseFilters = <T>(q: T, filters: BrowseFilters): T => {
   if (filters.city)        b = b.eq('city', filters.city);
   if (typeof filters.minPrice === 'number') b = b.gte('price', filters.minPrice);
   if (typeof filters.maxPrice === 'number') b = b.lte('price', filters.maxPrice);
-  if (filters.search?.trim()) {
-    const s = filters.search.trim().replace(/[%_]/g, '');
+  const s = searchTerm(filters.search ?? '');
+  if (s) {
     b = b.or(`title.ilike.%${s}%,description.ilike.%${s}%`);
   }
   return b as T;

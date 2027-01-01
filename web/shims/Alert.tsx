@@ -37,6 +37,12 @@ const Alert = {
   },
 };
 
+/** Drops open questions, so one person's dialog is not left for the next to answer. */
+export const clearAlerts = () => {
+  queue = [];
+  notify();
+};
+
 export default Alert;
 
 export function AlertHost() {

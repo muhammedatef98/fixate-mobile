@@ -1,3 +1,4 @@
+import { searchTerm } from '../utils/searchTerm';
 import { supabase } from './supabaseClient';
 import { logger } from '../utils/logger';
 
@@ -93,8 +94,8 @@ export const listInvoices = async (opts: ListInvoicesOptions = {}): Promise<Invo
     .order('issued_at', { ascending: false })
     .limit(limit);
   if (status !== 'all') q = q.eq('status', status);
-  if (search && search.trim()) {
-    const s = search.trim();
+  const s = searchTerm(search ?? '');
+  if (s) {
     q = q.or(
       `invoice_number.ilike.%${s}%,customer_name.ilike.%${s}%,customer_phone.ilike.%${s}%,customer_email.ilike.%${s}%`
     );

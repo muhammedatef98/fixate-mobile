@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { Slot, usePathname } from 'expo-router';
+import { Redirect, Slot, usePathname } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import {
   useFonts,
@@ -13,6 +13,7 @@ import { AppProvider, useApp } from '../contexts/AppContext';
 import { AuthProvider, useAuth } from '../contexts/AuthContext';
 import { ThemeProvider } from '../contexts/ThemeContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
+import { usePermissions } from '../hooks/usePermissions';
 import { getColors } from '../constants/theme';
 import { RIYAL_FONT_BOLD, RIYAL_FONT_REGULAR } from '../components/Riyal';
 import ErrorBoundary from '../components/ErrorBoundary';
@@ -20,7 +21,10 @@ import GearLoader from '../components/GearLoader';
 import { EmptyState } from '../components/ui/EmptyState';
 import AdminSidebar from './AdminSidebar';
 import AdminSignIn from './AdminSignIn';
-import { AlertHost } from './shims/Alert';
+import { AlertHost, clearAlerts } from './shims/Alert';
+import { mayOpen, visibleNav } from './adminNav';
+import { useIdleSignOut } from './idleSession';
+import { usePendingCounts } from './usePendingCounts';
 import '../i18n';
 
 /** Below this window width the menu shrinks to icons. */
@@ -38,20 +42,37 @@ const CSS = `
 function Shell() {
   const { user, loading, signOut } = useAuth();
   const { isAdmin, checking } = useIsAdmin();
+  const { can, isFullAdmin } = usePermissions();
   const { language, isDark } = useApp();
   const { width } = useWindowDimensions();
   const pathname = usePathname();
   const [refreshes, setRefreshes] = useState(0);
+  const [wasIdle, setWasIdle] = useState(false);
   const C = getColors(isDark);
   const isRTL = language === 'ar';
 
+  const counts = usePendingCounts(isAdmin, isFullAdmin, pathname);
+  const waiting = Object.values(counts).reduce((sum, n) => sum + n, 0);
+
+  // Before the idle check on purpose: a stored session can be found idle in this same pass.
   useEffect(() => {
-    document.title = isRTL ? 'إدارة Fixate' : 'Fixate admin';
+    if (user) setWasIdle(false);
+    else clearAlerts();
+  }, [user]);
+
+  const onIdle = useCallback(() => {
+    setWasIdle(true);
+    void signOut();
+  }, [signOut]);
+  useIdleSignOut(!loading && !!user, onIdle);
+
+  useEffect(() => {
+    document.title = (waiting > 0 ? `(${waiting}) ` : '') + (isRTL ? 'إدارة Fixate' : 'Fixate admin');
     document.documentElement.lang = language;
     document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-  }, [isRTL, language, isDark]);
+  }, [isRTL, language, isDark, waiting]);
 
-  if (!loading && !user) return <AdminSignIn />;
+  if (!loading && !user) return <AdminSignIn wasIdle={wasIdle} />;
 
   if (checking) {
     return (
@@ -61,7 +82,9 @@ function Shell() {
     );
   }
 
-  if (!isAdmin) {
+  const home = visibleNav(can)[0]?.items[0]?.path;
+
+  if (!isAdmin || !home) {
     return (
       <View style={[styles.center, { backgroundColor: C.background }]}>
         <EmptyState
@@ -75,9 +98,11 @@ function Shell() {
     );
   }
 
+  if (!mayOpen(pathname, can)) return <Redirect href={home as any} />;
+
   return (
     <View style={[styles.shell, { backgroundColor: C.background, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-      <AdminSidebar isRail={width < RAIL_BELOW} onRefresh={() => setRefreshes((n) => n + 1)} />
+      <AdminSidebar isRail={width < RAIL_BELOW} counts={counts} onRefresh={() => setRefreshes((n) => n + 1)} />
       <View role="main" style={styles.main}>
         <View style={styles.content}>
           <ErrorBoundary key={`${pathname}:${refreshes}`}>

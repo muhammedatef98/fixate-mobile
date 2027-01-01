@@ -1,3 +1,4 @@
+import { csvCell } from '../utils/csv';
 import { supabase } from './supabaseClient';
 import { logger } from '../utils/logger';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -295,11 +296,6 @@ export const getAccountingData = async (
     recent,
     pendingOrders,
   };
-};
-
-const csvCell = (v: string | number): string => {
-  const s = String(v ?? '');
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 
 const shareCsv = async (lines: string[], filePrefix: string): Promise<void> => {

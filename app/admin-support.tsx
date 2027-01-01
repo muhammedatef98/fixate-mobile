@@ -26,7 +26,7 @@ import { usePermissions } from '../hooks/usePermissions';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
 import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
-import { adminTimeAgo } from '../components/admin/AdminUI';
+import { adminTimeAgo, ADMIN_GUTTER } from '../components/admin/AdminUI';
 import * as support from '../services/supportService';
 import { useScrollToEndOnKeyboard } from '../hooks/useScrollToEndOnKeyboard';
 import { formatAppTimeOnly } from '../lib/formatDate';
@@ -251,7 +251,7 @@ export default function AdminSupportScreen() {
           <FlatList
             data={threads}
             keyExtractor={(t) => t.id}
-            contentContainerStyle={{ padding: SPACING.md }}
+            contentContainerStyle={{ padding: ADMIN_GUTTER }}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}

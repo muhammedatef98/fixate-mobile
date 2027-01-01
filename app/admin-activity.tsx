@@ -14,7 +14,7 @@ import { getColors, SPACING } from '../constants/theme';
 import { useApp } from '../contexts/AppContext';
 import { safeBack } from '../utils/navigation';
 import { EmptyState } from '../components/ui/EmptyState';
-import { AdminActivityRow, AdminEmptyState, AdminFilterChips } from '../components/admin/AdminUI';
+import { AdminActivityRow, AdminEmptyState, AdminFilterChips, ADMIN_GUTTER } from '../components/admin/AdminUI';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { logger } from '../utils/logger';
 import GearLoader from '../components/GearLoader';
@@ -273,7 +273,7 @@ export default function AdminActivityScreen() {
               onPress={a.onPress}
             />
           )}
-          contentContainerStyle={{ padding: SPACING.m, paddingBottom: 40, flexGrow: 1 }}
+          contentContainerStyle={{ padding: ADMIN_GUTTER, paddingBottom: 40, flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
           onEndReachedThreshold={0.4}
           onEndReached={onEndReached}

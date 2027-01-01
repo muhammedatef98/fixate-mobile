@@ -1,3 +1,4 @@
+import { confirmAction } from '../utils/confirmStatusChange';
 import { realEmail } from '../utils/realEmail';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
@@ -187,6 +188,15 @@ export default function AdminCouriersScreen() {
   /** Lifecycle change — optimistic, rolled back on failure. */
   const changeLifecycle = async (c: AdminCourierRow, status: CourierStatus) => {
     if ((c.courier_status ?? 'active') === status) return;
+    const isOk = await confirmAction(
+      isRTL ? 'تغيير حالة المندوب' : 'Change courier status',
+      status === 'active'
+        ? isRTL ? 'سيعود المندوب لاستقبال المهمات.' : 'The courier will receive tasks again.'
+        : isRTL ? 'لن تصله مهمات جديدة، وسيصله إشعار بذلك.' : 'They will get no new tasks and will be notified.',
+      isRTL,
+      status !== 'active'
+    );
+    if (!isOk) return;
     const prev = c.courier_status;
     const apply = (s: string) => {
       setCouriers((p) => p.map((x) => (x.id === c.id ? { ...x, courier_status: s } : x)));
@@ -271,6 +281,15 @@ export default function AdminCouriersScreen() {
     } finally {
       setActingOn(null);
     }
+  };
+
+  const approve = async (courier: AdminCourierRow) => {
+    const isOk = await confirmAction(
+      isRTL ? 'اعتماد المندوب' : 'Approve courier',
+      isRTL ? 'سيتمكن من استلام مهمات التوصيل، وسيصله إشعار بالموافقة.' : 'They will be able to take delivery tasks and will be notified.',
+      isRTL
+    );
+    if (isOk) await decide(courier, 'approved');
   };
 
   const promptNoteAnd = (
@@ -373,7 +392,7 @@ export default function AdminCouriersScreen() {
           <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, marginTop: 12 }}>
             <TouchableOpacity
               style={[styles.decisionBtn, { backgroundColor: '#10B981', opacity: busy ? 0.5 : 1 }]}
-              onPress={() => void decide(c, 'approved')}
+              onPress={() => void approve(c)}
               disabled={busy}
             >
               <Text style={styles.decisionText}>{isRTL ? 'اعتماد' : 'Approve'}</Text>
@@ -789,7 +808,7 @@ const styles = StyleSheet.create({
     borderRadius: BORDER_RADIUS.sm,
   },
   decisionText: { color: '#fff', fontWeight: '700', fontSize: 12 },
-  segments: { marginHorizontal: SPACING.md, marginTop: 6 },
+  segments: { marginHorizontal: SPACING.lg, marginTop: 6 },
   empty: { alignItems: 'center', paddingVertical: 50, paddingHorizontal: 30 },
   sheetHead: {
     alignItems: 'center',

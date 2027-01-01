@@ -1,3 +1,4 @@
+import { confirmAction } from '../utils/confirmStatusChange';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   View,
@@ -192,6 +193,15 @@ export default function AdminTechniciansScreen() {
     }
   };
 
+  const approve = async (item: Technician) => {
+    const isOk = await confirmAction(
+      isRTL ? 'اعتماد الفني' : 'Approve technician',
+      isRTL ? 'سيتمكن من استقبال طلبات العملاء، وستصله رسالة بالموافقة.' : 'They will be able to take customer requests and will be told by email.',
+      isRTL
+    );
+    if (isOk) await decide(item, 'approved');
+  };
+
   // Confirm handler for the reject / request-changes reason modal.
   const submitReason = async () => {
     if (!reasonModal) return;
@@ -226,6 +236,15 @@ export default function AdminTechniciansScreen() {
 
   const setLifecycle = async (item: Technician, status: TechnicianStatus) => {
     if (status === (item.technician_status ?? 'active')) return;
+    const isOk = await confirmAction(
+      isRTL ? 'تغيير حالة الفني' : 'Change technician status',
+      status === 'active'
+        ? isRTL ? 'سيعود الفني لاستقبال الطلبات.' : 'The technician will receive requests again.'
+        : isRTL ? 'قد يتوقف وصول الطلبات إلى هذا الفني. هل تريد المتابعة؟' : 'This technician may stop receiving requests. Continue?',
+      isRTL,
+      status !== 'active'
+    );
+    if (!isOk) return;
     const prev = item.technician_status;
     setItems((p) => p.map((x) => (x.id === item.id ? { ...x, technician_status: status } : x)));
     try {
@@ -445,7 +464,7 @@ export default function AdminTechniciansScreen() {
                         <Text style={{ color: COLORS.error, fontWeight: '700' }}>{isRTL ? 'رفض' : 'Reject'}</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
-                        onPress={() => decide(it, 'approved')}
+                        onPress={() => void approve(it)}
                         disabled={busyId === it.id}
                         style={[styles.btn, { backgroundColor: COLORS.success }]}
                       >

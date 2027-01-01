@@ -7,6 +7,10 @@ export interface AdminNavItem {
   icon: ComponentProps<typeof MaterialCommunityIcons>['name'];
   ar: string;
   en: string;
+  /**
+   * What the database asks for on this page. Left out means full admin: the
+   * server returns nothing there to anyone else, whatever their role is called.
+   */
   permission?: PermissionKey;
   /** Screens opened from this one; they keep it highlighted. */
   children?: string[];
@@ -23,7 +27,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { path: '/admin', icon: 'view-dashboard-outline', ar: 'الرئيسية', en: 'Dashboard', children: ['/admin-activity'] },
       { path: '/admin-orders', icon: 'clipboard-list-outline', ar: 'الطلبات', en: 'Orders', children: ['/admin-order-detail'] },
-      { path: '/admin-support', icon: 'forum-outline', ar: 'صندوق الدعم', en: 'Support inbox' },
+      { path: '/admin-support', icon: 'forum-outline', ar: 'صندوق الدعم', en: 'Support inbox', permission: 'support_management' },
     ],
   },
   {
@@ -86,6 +90,12 @@ export const isActivePath = (item: AdminNavItem, pathname: string): boolean =>
 
 /** The menu for one person: entries they have no permission for are left out. */
 export const visibleNav = (can: (p: PermissionKey) => boolean): AdminNavGroup[] =>
-  ADMIN_NAV.map((g) => ({ ...g, items: g.items.filter((i) => !i.permission || can(i.permission)) })).filter(
+  ADMIN_NAV.map((g) => ({ ...g, items: g.items.filter((i) => can(i.permission ?? 'full_admin_access')) })).filter(
     (g) => g.items.length > 0,
   );
+
+/** Whether this person may open an address, also when it is typed by hand. */
+export const mayOpen = (pathname: string, can: (p: PermissionKey) => boolean): boolean => {
+  const item = ADMIN_NAV.flatMap((g) => g.items).find((i) => isActivePath(i, pathname));
+  return can(item?.permission ?? 'full_admin_access');
+};

@@ -15,23 +15,28 @@ export interface CommissionSettings {
   updatedAt?: string | null;
 }
 
-const DEFAULT_TECHNICIAN_PCT = 80;
+export const DEFAULT_TECHNICIAN_PCT = 80;
 
 const fromRow = (technicianPct: number, updatedAt?: string | null): CommissionSettings => {
   const tech = Math.max(0, Math.min(100, Number(technicianPct) || 0));
   return { technicianPct: tech, platformPct: 100 - tech, updatedAt: updatedAt ?? null };
 };
 
+/** Read the current split; throws when it cannot be read. For screens that edit it. */
+export const readCommissionSettings = async (): Promise<CommissionSettings> => {
+  const { data, error } = await supabase
+    .from('commission_settings')
+    .select('technician_pct, updated_at')
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  return data ? fromRow(data.technician_pct, data.updated_at) : fromRow(DEFAULT_TECHNICIAN_PCT);
+};
+
 /** Read the current split. Falls back to the 80/20 default when unavailable. */
 export const getCommissionSettings = async (): Promise<CommissionSettings> => {
   try {
-    const { data, error } = await supabase
-      .from('commission_settings')
-      .select('technician_pct, updated_at')
-      .limit(1)
-      .maybeSingle();
-    if (error) throw error;
-    if (data) return fromRow(data.technician_pct, data.updated_at);
+    return await readCommissionSettings();
   } catch (e) {
     logger.warn('getCommissionSettings failed (using default)', e);
   }

@@ -1,13 +1,23 @@
 import { Alert } from 'react-native';
 
-const ask = (title: string, message: string, isRTL: boolean): Promise<boolean> =>
+/** Asks one yes/no question. Resolves true only on the confirm button. */
+export const confirmAction = (
+  title: string,
+  message: string,
+  isRTL: boolean,
+  isDestructive = false
+): Promise<boolean> =>
   new Promise((resolve) => {
     Alert.alert(
       title,
       message,
       [
         { text: isRTL ? 'إلغاء' : 'Cancel', style: 'cancel', onPress: () => resolve(false) },
-        { text: isRTL ? 'تأكيد' : 'Confirm', onPress: () => resolve(true) },
+        {
+          text: isRTL ? 'تأكيد' : 'Confirm',
+          style: isDestructive ? 'destructive' : 'default',
+          onPress: () => resolve(true),
+        },
       ],
       { cancelable: true, onDismiss: () => resolve(false) }
     );
@@ -18,7 +28,7 @@ const ask = (title: string, message: string, isRTL: boolean): Promise<boolean> =
  * Resolves true only when the technician confirms.
  */
 export const confirmStatusChange = (statusLabel: string, isRTL: boolean): Promise<boolean> =>
-  ask(
+  confirmAction(
     isRTL ? 'تغيير حالة الطلب' : 'Change order status',
     isRTL
       ? `هل تريد تغيير الحالة إلى «${statusLabel}»؟ ستظهر الحالة الجديدة للعميل.`
@@ -28,7 +38,7 @@ export const confirmStatusChange = (statusLabel: string, isRTL: boolean): Promis
 
 /** Asks before a courier moves a delivery to its next step. */
 export const confirmDeliveryStep = (stepLabel: string, isRTL: boolean): Promise<boolean> =>
-  ask(
+  confirmAction(
     isRTL ? 'تأكيد خطوة التوصيل' : 'Confirm delivery step',
     isRTL
       ? `ستصبح حالة المهمة «${stepLabel}»، وسيصل إشعار للعميل والفني. هل تريد المتابعة؟`
@@ -38,7 +48,7 @@ export const confirmDeliveryStep = (stepLabel: string, isRTL: boolean): Promise<
 
 /** Asks before a courier claims a task: it leaves the pool and notifies both parties. */
 export const confirmAcceptTask = (isRTL: boolean): Promise<boolean> =>
-  ask(
+  confirmAction(
     isRTL ? 'قبول المهمة' : 'Accept task',
     isRTL
       ? 'ستُسند المهمة إليك، وسيصل إشعار للعميل والفني. هل تريد قبولها؟'

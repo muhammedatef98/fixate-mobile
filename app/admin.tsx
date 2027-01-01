@@ -29,6 +29,7 @@ import {
   AdminActivityRow,
   AdminEmptyState,
   adminTimeAgo,
+  ADMIN_GUTTER,
 } from '../components/admin/AdminUI';
 import { formatAppTimeOnly } from '../lib/formatDate';
 import { logger } from '../utils/logger';
@@ -317,7 +318,7 @@ export default function AdminDashboardScreen() {
         <ErrorState onRetry={() => { setLoading(true); void loadStats(); }} />
       ) : (
       <ScrollView
-        contentContainerStyle={{ padding: SPACING.m, paddingBottom: 80 }}
+        contentContainerStyle={{ padding: ADMIN_GUTTER, paddingBottom: 80 }}
         showsVerticalScrollIndicator={false}
         refreshControl={
           <RefreshControl

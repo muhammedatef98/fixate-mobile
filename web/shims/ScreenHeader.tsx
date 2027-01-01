@@ -39,7 +39,7 @@ export default function ScreenHeader({ title, subtitle, onBack, right, style }: 
 }
 
 const styles = StyleSheet.create({
-  row: { alignItems: 'center', gap: 16, paddingHorizontal: 16, paddingTop: 20, paddingBottom: 12, minHeight: 84 },
+  row: { alignItems: 'center', gap: 16, paddingHorizontal: 24, paddingTop: 20, paddingBottom: 12, minHeight: 84 },
   text: { flex: 1 },
   title: { fontSize: 26, lineHeight: 38, fontWeight: '700' },
   subtitle: { fontSize: 14, lineHeight: 22 },

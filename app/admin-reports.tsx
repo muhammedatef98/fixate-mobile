@@ -495,23 +495,23 @@ export default function AdminReportsScreen() {
             style={[styles.kpiScroll, isRTL && styles.flip]}
             contentContainerStyle={{ gap: 12, paddingVertical: 2 }}
           >
-            <View style={[styles.kpiCard, isRTL && styles.flip, { backgroundColor: isDark ? '#0B7D5F' : COLORS.primary, minWidth: 200 }]}>
-              <View style={styles.kpiIconWrap}>
-                <MaterialCommunityIcons name="cash-multiple" size={22} color="#fff" />
+            <View style={[styles.kpiCard, isRTL && styles.flip, { minWidth: 200 }]}>
+              <View style={[styles.kpiIconWrap, { backgroundColor: COLORS.primary + '1F' }]}>
+                <MaterialCommunityIcons name="cash-multiple" size={22} color={COLORS.primary} />
               </View>
               <Text style={styles.kpiLabel}>{isRTL ? 'إجمالي الإيرادات' : 'Total Revenue'}</Text>
               <Text style={styles.kpiValue}>{fmt(data.revenueCompleted)} {sar}</Text>
             </View>
-            <View style={[styles.kpiCard, isRTL && styles.flip, { backgroundColor: isDark ? '#0B7C7B' : '#0EA5A4', minWidth: 180 }]}>
-              <View style={styles.kpiIconWrap}>
-                <MaterialCommunityIcons name="clipboard-text-multiple-outline" size={22} color="#fff" />
+            <View style={[styles.kpiCard, isRTL && styles.flip, { minWidth: 180 }]}>
+              <View style={[styles.kpiIconWrap, { backgroundColor: '#0EA5A4' + '1F' }]}>
+                <MaterialCommunityIcons name="clipboard-text-multiple-outline" size={22} color={'#0EA5A4'} />
               </View>
               <Text style={styles.kpiLabel}>{isRTL ? 'إجمالي الطلبات' : 'Total Orders'}</Text>
               <Text style={styles.kpiValue}>{fmt(data.ordersTotal)}</Text>
             </View>
-            <View style={[styles.kpiCard, isRTL && styles.flip, { backgroundColor: isDark ? '#15803D' : '#16A34A', minWidth: 190 }]}>
-              <View style={styles.kpiIconWrap}>
-                <MaterialCommunityIcons name="check-decagram-outline" size={22} color="#fff" />
+            <View style={[styles.kpiCard, isRTL && styles.flip, { minWidth: 190 }]}>
+              <View style={[styles.kpiIconWrap, { backgroundColor: '#16A34A' + '1F' }]}>
+                <MaterialCommunityIcons name="check-decagram-outline" size={22} color={'#16A34A'} />
               </View>
               <Text style={styles.kpiLabel}>{isRTL ? 'نسبة الإكمال' : 'Completion Rate'}</Text>
               <Text style={styles.kpiValue}>
@@ -523,16 +523,16 @@ export default function AdminReportsScreen() {
                 {`${fmt(data.ordersByStatus['completed'] ?? 0)} ${isRTL ? 'طلب مكتمل' : 'completed'}`}
               </Text>
             </View>
-            <View style={[styles.kpiCard, isRTL && styles.flip, { backgroundColor: isDark ? '#4B4FC0' : '#6366F1', minWidth: 200 }]}>
-              <View style={styles.kpiIconWrap}>
-                <MaterialCommunityIcons name="chart-line-variant" size={22} color="#fff" />
+            <View style={[styles.kpiCard, isRTL && styles.flip, { minWidth: 200 }]}>
+              <View style={[styles.kpiIconWrap, { backgroundColor: '#6366F1' + '1F' }]}>
+                <MaterialCommunityIcons name="chart-line-variant" size={22} color={'#6366F1'} />
               </View>
               <Text style={styles.kpiLabel}>{isRTL ? 'متوسط قيمة الطلب' : 'Avg Order Value'}</Text>
               <Text style={styles.kpiValue}>{fmt(Math.round(data.avgOrderValue))} {sar}</Text>
             </View>
-            <View style={[styles.kpiCard, isRTL && styles.flip, { backgroundColor: isDark ? '#9F3D3D' : '#DC2626', minWidth: 180 }]}>
-              <View style={styles.kpiIconWrap}>
-                <MaterialCommunityIcons name="close-octagon-outline" size={22} color="#fff" />
+            <View style={[styles.kpiCard, isRTL && styles.flip, { minWidth: 180 }]}>
+              <View style={[styles.kpiIconWrap, { backgroundColor: '#DC2626' + '1F' }]}>
+                <MaterialCommunityIcons name="close-octagon-outline" size={22} color={'#DC2626'} />
               </View>
               <Text style={styles.kpiLabel}>{isRTL ? 'طلبات ملغاة' : 'Cancelled Orders'}</Text>
               <Text style={styles.kpiValue}>{fmt(data.ordersByStatus['cancelled'] ?? 0)}</Text>
@@ -542,9 +542,9 @@ export default function AdminReportsScreen() {
                   : ''}
               </Text>
             </View>
-            <View style={[styles.kpiCard, isRTL && styles.flip, { backgroundColor: isDark ? '#B07A15' : '#F59E0B', minWidth: 220 }]}>
-              <View style={styles.kpiIconWrap}>
-                <MaterialCommunityIcons name="trophy-outline" size={22} color="#fff" />
+            <View style={[styles.kpiCard, isRTL && styles.flip, { minWidth: 220 }]}>
+              <View style={[styles.kpiIconWrap, { backgroundColor: '#F59E0B' + '1F' }]}>
+                <MaterialCommunityIcons name="trophy-outline" size={22} color={'#F59E0B'} />
               </View>
               <Text style={styles.kpiLabel}>{isRTL ? 'أفضل فني' : 'Top Technician'}</Text>
               <Text style={[styles.kpiValue, { fontSize: 18 }]} numberOfLines={1}>
@@ -975,32 +975,29 @@ const createStyles = (C: any, isRTL: boolean) =>
       flex: 1,
       // On a computer the strip wraps into two rows of three.
       ...(Platform.OS === 'web' && { flexBasis: '30%' }),
-      borderRadius: 22,
+      borderRadius: BORDER_RADIUS.lg,
+      borderWidth: 1,
+      borderColor: C.border,
+      backgroundColor: C.card,
       padding: 18,
-      shadowColor: '#000',
-      shadowOpacity: 0.12,
-      shadowRadius: 12,
-      shadowOffset: { width: 0, height: 6 },
-      elevation: 3,
     },
     kpiIconWrap: {
       width: 38,
       height: 38,
       borderRadius: 12,
-      backgroundColor: 'rgba(255,255,255,0.22)',
       alignItems: 'center',
       justifyContent: 'center',
       marginBottom: 10,
       alignSelf: isRTL ? 'flex-end' : 'flex-start',
     },
     kpiLabel: {
-      color: 'rgba(255,255,255,0.9)',
-      fontSize: 12,
-      fontWeight: '700',
+      color: C.textSecondary,
+      fontSize: 13,
+      fontWeight: '600',
       textAlign: isRTL ? 'right' : 'left',
     },
     kpiValue: {
-      color: '#fff',
+      color: C.text,
       fontSize: 26,
       fontWeight: '700',
       marginTop: 6,

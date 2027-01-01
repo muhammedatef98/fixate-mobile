@@ -22,6 +22,9 @@ import { EmptyState } from '../ui/EmptyState';
 import HeaderAction from '../ui/HeaderAction';
 import ScreenHeader from '../ui/ScreenHeader';
 
+/** Side space of admin lists; on a computer it lines up with the page title. */
+export const ADMIN_GUTTER = Platform.OS === 'web' ? SPACING.lg : SPACING.m;
+
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 export interface AdminFilterChip<T extends string = string> {

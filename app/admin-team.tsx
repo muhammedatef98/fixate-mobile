@@ -1,3 +1,5 @@
+import { confirmAction } from '../utils/confirmStatusChange';
+import { auditChanges, auditTarget } from '../utils/auditEntry';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
@@ -193,6 +195,15 @@ export default function AdminTeamScreen() {
                   <Switch
                     value={s.is_active}
                     onValueChange={async (v) => {
+                      const isOk = await confirmAction(
+                        isRTL ? 'صلاحيات العضو' : 'Member access',
+                        v
+                          ? isRTL ? 'سيعود له دخول الإدارة بنفس صلاحياته.' : 'Their admin access will be restored.'
+                          : isRTL ? 'لن يستطيع دخول الإدارة حتى تفعّله مرة أخرى.' : 'They lose admin access until you enable them again.',
+                        isRTL,
+                        !v
+                      );
+                      if (!isOk) return;
                       try {
                         await setStaffActive(s.user_id, v);
                         await refreshPermissions();
@@ -268,6 +279,9 @@ function AuditList({ audit, isRTL, styles, COLORS }: any) {
       'staff.disable': ['تعطيل عضو', 'Disabled member'],
       'staff.remove': ['إزالة عضو', 'Removed member'],
       'staff.override': ['تعديل صلاحية', 'Permission override'],
+      'data.insert': ['إضافة', 'Added'],
+      'data.update': ['تعديل', 'Changed'],
+      'data.delete': ['حذف', 'Deleted'],
     };
     const m = map[a];
     return m ? (isRTL ? m[0] : m[1]) : a;
@@ -278,7 +292,13 @@ function AuditList({ audit, isRTL, styles, COLORS }: any) {
         <View key={e.id} style={[styles.auditRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
           <View style={[styles.auditDot, { backgroundColor: COLORS.primary }]} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.auditTitle}>{actionLabel(e.action)}</Text>
+            <Text style={styles.auditTitle}>
+              {actionLabel(e.action)}
+              {auditTarget(e, isRTL) ? ` · ${auditTarget(e, isRTL)}` : ''}
+            </Text>
+            {auditChanges(e.details, isRTL).map((line) => (
+              <Text key={line} style={styles.auditMeta}>{line}</Text>
+            ))}
             <Text style={styles.auditMeta}>
               {(e.actor_name || (isRTL ? 'النظام' : 'System'))}
               {e.details?.role ? ` · ${e.details.role}` : ''}
@@ -410,6 +430,17 @@ function EditStaffModal({ member, roles, catalog, isRTL, COLORS, styles, onClose
   );
 
   const changeRole = async (newKey: string) => {
+    if (newKey === roleKey) return;
+    const role = roles.find((r: AdminRole) => r.key === newKey);
+    const isOk = await confirmAction(
+      isRTL ? 'تغيير الدور' : 'Change role',
+      newKey === 'super_admin'
+        ? isRTL ? 'المدير العام يتحكم في كل شيء، بما فيه الأموال والفريق. هل تريد المتابعة؟' : 'A super admin controls everything, including money and the team. Continue?'
+        : isRTL ? `الدور الجديد «${role?.name_ar}».` : `New role: "${role?.name_en}".`,
+      isRTL,
+      newKey === 'super_admin'
+    );
+    if (!isOk) return;
     setBusy(true);
     try {
       await assignStaff(member.user_id, newKey);

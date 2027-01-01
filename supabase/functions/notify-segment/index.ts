@@ -10,7 +10,7 @@
 //   4. Push to those who still have push enabled + a token, by delegating the
 //      actual Expo send to push-dispatch (explicit `tokens` list).
 //
-// Auth: admins (app_metadata.is_admin / roles includes 'admin') OR an internal
+// Auth: admins (the database's is_admin()) OR an internal
 // caller presenting the service-role key (cron / triggers).
 //
 // Body:
@@ -69,10 +69,11 @@ Deno.serve(async (req: Request) => {
     if (!allowed && bearer) {
       try {
         const { data: u } = await admin.auth.getUser(bearer);
-        const meta = (u?.user?.app_metadata ?? {}) as Record<string, unknown>;
-        const roles = meta.roles;
-        allowed =
-          meta.is_admin === true || (Array.isArray(roles) && roles.includes('admin'));
+        if (u?.user) {
+          // Same rule as the RLS policies: covers team members, and a removed admin loses it at once.
+          const { data: isAdmin } = await admin.rpc('is_admin', { uid: u.user.id });
+          allowed = isAdmin === true;
+        }
       } catch {
         allowed = false;
       }

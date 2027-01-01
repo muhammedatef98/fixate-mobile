@@ -1,3 +1,4 @@
+import { ADMIN_GUTTER } from '../components/admin/AdminUI';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   View,
@@ -222,7 +223,7 @@ export default function AdminCommunityScreen() {
           data={posts}
           keyExtractor={(p) => p.id}
           renderItem={renderPost}
-          contentContainerStyle={{ padding: SPACING.md, paddingBottom: 32 }}
+          contentContainerStyle={{ padding: ADMIN_GUTTER, paddingBottom: 32 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
           ListEmptyComponent={
             <View style={styles.center}>

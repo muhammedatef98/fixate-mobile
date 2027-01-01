@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -7,6 +7,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { usePermissions } from '../hooks/usePermissions';
 import { BORDER_RADIUS, getColors } from '../constants/theme';
 import { isActivePath, visibleNav } from './adminNav';
+import type { PendingCounts } from './usePendingCounts';
 
 const WIDTH = 264;
 const RAIL_WIDTH = 72;
@@ -18,18 +19,26 @@ interface RowProps {
   isRail: boolean;
   onPress: () => void;
   link?: boolean;
+  count?: number;
 }
 
-function Row({ icon, label, active, isRail, onPress, link }: RowProps) {
+function Row({ icon, label, active, isRail, onPress, link, count = 0 }: RowProps) {
+  const ref = useRef<View>(null);
   const { language, isDark } = useApp();
   const C = getColors(isDark);
   const isRTL = language === 'ar';
   const tint = active ? C.primaryDark : C.textSecondary;
+  // A page opened from elsewhere must not leave its menu entry out of sight.
+  useEffect(() => {
+    if (active) (ref.current as unknown as HTMLElement | null)?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
+
   return (
     <Pressable
+      ref={ref}
       onPress={onPress}
       accessibilityRole={link ? 'link' : 'button'}
-      accessibilityLabel={label}
+      accessibilityLabel={count > 0 ? `${label} (${count})` : label}
       aria-current={active ? 'page' : undefined}
       {...({ title: isRail ? label : undefined } as object)}
       style={({ hovered }: any) => [
@@ -51,11 +60,22 @@ function Row({ icon, label, active, isRail, onPress, link }: RowProps) {
           {label}
         </Text>
       )}
+      {count > 0 && (
+        <View style={[styles.count, { backgroundColor: C.errorSolid }, isRail && styles.countOnIcon]}>
+          <Text style={styles.countText}>{count > 99 ? '99+' : count}</Text>
+        </View>
+      )}
     </Pressable>
   );
 }
 
-export default function AdminSidebar({ isRail, onRefresh }: { isRail: boolean; onRefresh: () => void }) {
+interface SidebarProps {
+  isRail: boolean;
+  counts: PendingCounts;
+  onRefresh: () => void;
+}
+
+export default function AdminSidebar({ isRail, counts, onRefresh }: SidebarProps) {
   const { language, setLanguage, isDark, toggleTheme } = useApp();
   const { signOut, userProfile } = useAuth();
   const { can } = usePermissions();
@@ -99,6 +119,7 @@ export default function AdminSidebar({ isRail, onRefresh }: { isRail: boolean; o
                 label={isRTL ? item.ar : item.en}
                 active={isActivePath(item, pathname)}
                 isRail={isRail}
+                count={counts[item.path]}
                 onPress={() => pathname !== item.path && router.push(item.path as any)}
               />
             ))}
@@ -137,5 +158,8 @@ const styles = StyleSheet.create({
   groupTitle: { fontSize: 12, lineHeight: 18, fontWeight: '600', paddingHorizontal: 12, marginBottom: 4 },
   row: { alignItems: 'center', gap: 12, minHeight: 40, paddingHorizontal: 12, borderRadius: BORDER_RADIUS.md },
   label: { flex: 1, fontSize: 14, lineHeight: 22 },
+  count: { minWidth: 22, height: 22, borderRadius: 11, paddingHorizontal: 6, alignItems: 'center', justifyContent: 'center' },
+  countOnIcon: { position: 'absolute', top: 2, right: 4, minWidth: 18, height: 18, paddingHorizontal: 4 },
+  countText: { color: '#FFFFFF', fontSize: 12, lineHeight: 16, fontWeight: '700' },
   footer: { borderTopWidth: 1, paddingHorizontal: 12, paddingVertical: 10, justifyContent: 'space-between' },
 });

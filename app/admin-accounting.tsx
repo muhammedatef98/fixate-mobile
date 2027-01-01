@@ -1,3 +1,5 @@
+import { confirmAction } from '../utils/confirmStatusChange';
+import { Button } from '../components/ui/Button';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
@@ -31,7 +33,7 @@ import {
   type AccountingData,
   type AccountingRange,
 } from '../services/accountingService';
-import { getCommissionSettings, saveCommissionSettings } from '../services/commissionSettingsService';
+import { readCommissionSettings, DEFAULT_TECHNICIAN_PCT, saveCommissionSettings } from '../services/commissionSettingsService';
 import { logger } from '../utils/logger';
 import GearLoader from '../components/GearLoader';
 import ErrorState from '../components/ErrorState';
@@ -54,16 +56,25 @@ export default function AdminAccountingScreen() {
   const [exporting, setExporting] = useState(false);
   // Technician commission % (source of truth: commission_settings DB table).
   // Platform share is derived as 100 - technician %.
-  const [techRate, setTechRate] = useState('80');
+  const [techRate, setTechRate] = useState('');
+  // What the server holds. Null until it is known, and then nothing can be saved.
+  const [savedRate, setSavedRate] = useState<number | null>(null);
   const [savingCommission, setSavingCommission] = useState(false);
 
   useEffect(() => {
-    getCommissionSettings()
-      .then((s) => setTechRate(String(s.technicianPct)))
-      .catch(() => {});
+    readCommissionSettings()
+      .then((s) => {
+        setSavedRate(s.technicianPct);
+        setTechRate(String(s.technicianPct));
+      })
+      .catch((e) => logger.warn('commission settings load failed', e));
   }, []);
 
-  const technicianPct = Math.max(0, Math.min(100, Number(techRate) || 0));
+  const draftRate = techRate.trim() === '' ? NaN : Number(techRate);
+  const isRateValid = Number.isFinite(draftRate) && draftRate >= 0 && draftRate <= 100;
+  // Figures below follow the saved split, not what is still being typed.
+  const technicianPct = savedRate ?? DEFAULT_TECHNICIAN_PCT;
+  const canSaveRate = savedRate !== null && isRateValid && draftRate !== savedRate;
   const commissionPct = 100 - technicianPct; // platform share
   const onChangeCommission = (v: string) => {
     // Keep digits + one decimal; clamp to 100 on the way in.
@@ -71,11 +82,20 @@ export default function AdminAccountingScreen() {
     const num = Number(clean);
     setTechRate(Number.isFinite(num) && num > 100 ? '100' : clean);
   };
-  // Persist to the DB when the admin finishes editing (avoids a write per keystroke).
   const commitCommission = async () => {
+    if (!canSaveRate || savingCommission) return;
+    const isOk = await confirmAction(
+      isRTL ? 'تغيير نسبة العمولة' : 'Change commission',
+      isRTL
+        ? `نصيب الفني يتغير من ${savedRate}% إلى ${draftRate}%، ونصيب المنصة يصبح ${100 - draftRate}%. يؤثر ذلك على حسابات كل الفنيين.`
+        : `The technician share changes from ${savedRate}% to ${draftRate}% and the platform share becomes ${100 - draftRate}%. This affects every technician.`,
+      isRTL
+    );
+    if (!isOk) return;
     setSavingCommission(true);
     try {
-      const saved = await saveCommissionSettings(technicianPct, user?.id);
+      const saved = await saveCommissionSettings(draftRate, user?.id);
+      setSavedRate(saved.technicianPct);
       setTechRate(String(saved.technicianPct));
     } catch (e) {
       logger.warn('saveCommissionSettings failed', e);
@@ -240,12 +260,19 @@ export default function AdminAccountingScreen() {
                   <TextInput
                     value={techRate}
                     onChangeText={onChangeCommission}
-                    onEndEditing={commitCommission}
-                    onBlur={commitCommission}
+                    onSubmitEditing={() => void commitCommission()}
+                    editable={savedRate !== null}
+                    accessibilityLabel={isRTL ? 'نسبة الفني' : 'Technician share'}
                     keyboardType="numeric"
                     placeholder="80"
                     placeholderTextColor={COLORS.textSecondary}
                     style={styles.commissionInput}
+                  />
+                  <Button
+                    title={isRTL ? 'حفظ' : 'Save'}
+                    size="small"
+                    disabled={!canSaveRate}
+                    onPress={() => void commitCommission()}
                   />
                 </View>
               </View>

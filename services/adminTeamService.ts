@@ -1,3 +1,4 @@
+import { searchTerm } from '../utils/searchTerm';
 import { supabase } from './supabaseClient';
 import { logger } from '../utils/logger';
 import type { PermissionKey, RoleKey } from '../constants/permissions';
@@ -166,7 +167,7 @@ export const searchPromotableUsers = async (
   query: string,
   limit = 20
 ): Promise<{ id: string; name: string; email: string; phone: string | null }[]> => {
-  const q = query.trim();
+  const q = searchTerm(query);
   let sel = supabase.from('users').select('id, name, email, phone').limit(limit);
   if (q) {
     sel = sel.or(`name.ilike.%${q}%,email.ilike.%${q}%,phone.ilike.%${q}%`);

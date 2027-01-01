@@ -18,7 +18,7 @@ import { adminListRatings } from '../services/reviewService';
 import { formatAppDateOnly } from '../lib/formatDate';
 import GearLoader from '../components/GearLoader';
 import ScreenHeader from '../components/ui/ScreenHeader';
-import { AdminFilterChips } from '../components/admin/AdminUI';
+import { AdminFilterChips, ADMIN_GUTTER } from '../components/admin/AdminUI';
 import { deviceName } from '../utils/deviceName';
 import ErrorState from '../components/ErrorState';
 
@@ -121,7 +121,7 @@ export default function AdminRatingsScreen() {
         </View>
       ) : (
         <ScrollView
-          contentContainerStyle={{ padding: SPACING.m, paddingBottom: 40 }}
+          contentContainerStyle={{ padding: ADMIN_GUTTER, paddingBottom: 40 }}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
