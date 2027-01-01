@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'expo-router';
 import { useAuth } from '../contexts/AuthContext';
 import { canAccessAdmin } from '../constants/admin';
+import { isSecondStepPending } from '../services/secondStepService';
 
 export interface UseIsAdminResult {
   /**
@@ -22,9 +23,13 @@ export interface UseIsAdminResult {
  * separately by usePermissions; the database RLS remains authoritative.
  */
 export const useIsAdmin = (): UseIsAdminResult => {
-  const { user, loading, adminPermissions, adminPermissionsLoaded } = useAuth();
-  const checking = loading || !adminPermissionsLoaded;
-  return { isAdmin: !checking && canAccessAdmin(user, adminPermissions), checking };
+  const { user, loading, adminPermissions, adminPermissionsLoaded, secondStep } = useAuth();
+  const isResolving = loading || !adminPermissionsLoaded;
+  // Until the code is typed the server sends nothing, so screens wait before they load.
+  return {
+    isAdmin: !isResolving && canAccessAdmin(user, adminPermissions),
+    checking: isResolving || isSecondStepPending(secondStep),
+  };
 };
 
 /**

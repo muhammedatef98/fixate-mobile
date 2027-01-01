@@ -1,11 +1,10 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useLocalSearchParams } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../../contexts/AppContext';
-import { getColors, SPACING, BORDER_RADIUS } from '../../constants/theme';
-import { RTLIonicon } from '../../components/RTLIcon';
+import { getColors, SPACING } from '../../constants/theme';
 import { safeBack } from '../../utils/navigation';
 import OsmMap, { type OsmMapHandle, type OsmMarker } from '../../components/OsmMap';
 import { getDeliveryTaskById, deliveryLegLabel, type DeliveryTask } from '../../services/courierService';
@@ -13,6 +12,7 @@ import { subscribeToCourierLocation, type CourierLocation } from '../../services
 import { formatAppTimeOnly } from '../../lib/formatDate';
 import { logger } from '../../utils/logger';
 import GearLoader from '../../components/GearLoader';
+import ScreenHeader from '../../components/ui/ScreenHeader';
 
 // Straight-line distance (km). ponytail: good enough for an ETA proxy; swap for
 // a routing API if road-accurate ETA is ever needed.
@@ -39,13 +39,17 @@ export default function TrackCourierScreen() {
   const [task, setTask] = useState<DeliveryTask | null>(null);
   const [loc, setLoc] = useState<CourierLocation | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const mapRef = useRef<OsmMapHandle>(null);
 
   useEffect(() => {
     if (!taskId) return;
     getDeliveryTaskById(String(taskId))
       .then(setTask)
-      .catch((e) => logger.warn('track-courier task load failed', e))
+      .catch((e) => {
+        logger.warn('track-courier task load failed', e);
+        setLoadFailed(true);
+      })
       .finally(() => setLoading(false));
     const unsub = subscribeToCourierLocation(String(taskId), setLoc);
     return unsub;
@@ -86,20 +90,16 @@ export default function TrackCourierScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => safeBack()} style={styles.backBtn} accessibilityRole="button">
-          <RTLIonicon name="chevron-back" size={22} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.title}>{isRTL ? 'تتبع المندوب' : 'Track courier'}</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'تتبع المندوب' : 'Track courier'} onBack={() => safeBack()} />
 
       {loading ? (
         <View style={styles.center}><GearLoader size={48} /></View>
       ) : !task ? (
         <View style={styles.center}>
           <MaterialCommunityIcons name="alert-circle-outline" size={48} color={COLORS.textSecondary} />
-          <Text style={{ color: COLORS.textSecondary, marginTop: 8 }}>{isRTL ? 'لم يتم العثور على المهمة' : 'Task not found'}</Text>
+          <Text style={{ color: COLORS.textSecondary, marginTop: 8 }}>{loadFailed
+              ? isRTL ? 'تعذّر التحميل. تحقق من اتصالك وحاول مرة أخرى.' : "Couldn't load. Check your connection and try again."
+              : isRTL ? 'لم يتم العثور على المهمة' : 'Task not found'}</Text>
         </View>
       ) : (
         <>
@@ -163,7 +163,7 @@ function Metric({ icon, label, value, COLORS }: { icon: any; label: string; valu
   return (
     <View style={{ alignItems: 'center', flex: 1 }}>
       <MaterialCommunityIcons name={icon} size={20} color={COLORS.primary} />
-      <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 14, marginTop: 4 }}>{value}</Text>
+      <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 14, marginTop: 4 }}>{value}</Text>
       <Text style={{ color: COLORS.textSecondary, fontSize: 11, marginTop: 2 }}>{label}</Text>
     </View>
   );
@@ -172,28 +172,18 @@ function Metric({ icon, label, value, COLORS }: { icon: any; label: string; valu
 const makeStyles = (COLORS: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: COLORS.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.m,
-      paddingVertical: 10,
-      borderBottomWidth: 1,
-      borderBottomColor: COLORS.border,
-    },
-    backBtn: { width: 40, height: 40, alignItems: 'center', justifyContent: 'center' },
-    title: { color: COLORS.text, fontSize: 17, fontWeight: '800' },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
     card: {
       backgroundColor: COLORS.card,
-      borderTopWidth: 1,
-      borderTopColor: COLORS.border,
+      borderTopLeftRadius: 28,
+      borderTopRightRadius: 28,
+      marginTop: -28,
       padding: SPACING.m,
       paddingBottom: SPACING.l,
     },
     stateRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 },
     dot: { width: 10, height: 10, borderRadius: 5 },
-    stateText: { color: COLORS.text, fontSize: 16, fontWeight: '800' },
+    stateText: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
     legText: { color: COLORS.textSecondary, fontSize: 13, marginTop: 4, textAlign: isRTL ? 'right' : 'left' },
-    metrics: { flexDirection: 'row', marginTop: 16 },
+    metrics: { flexDirection: isRTL ? 'row-reverse' : 'row', marginTop: 16 },
   });

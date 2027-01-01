@@ -56,6 +56,19 @@ export function getAppFontFamily(fw?: string | number | null): string {
   }
 }
 
+/**
+ * The family name already carries the weight. expo-font registers each Android
+ * family under the NORMAL style only, so also asking for weight 700+ makes
+ * Android miss it and draw the system font instead.
+ */
+export const androidWeightFix = (
+  os: string,
+  family: string,
+): { fontWeight: 'normal' } | null =>
+  os === 'android' && family.startsWith('IBMPlexSansArabic_')
+    ? { fontWeight: 'normal' }
+    : null;
+
 // Install a global override on Text and TextInput so every text node in
 // the app renders with IBM Plex Sans Arabic by default — without forcing
 // every screen to import AppText.
@@ -78,6 +91,11 @@ export function getAppFontFamily(fw?: string | number | null): string {
 // Idempotent — only runs once.
 let _installed = false;
 
+export const containsArabic = (children: unknown): boolean =>
+  Array.isArray(children)
+    ? children.some(containsArabic)
+    : typeof children === 'string' && /[\u0600-\u06FF]/.test(children);
+
 export function applyAppFontToText(): void {
   if (_installed) return;
   _installed = true;
@@ -86,7 +104,7 @@ export function applyAppFontToText(): void {
     const RN = require('react-native');
      
     const React = require('react');
-    const { StyleSheet } = RN;
+    const { StyleSheet, Platform } = RN;
 
     const wrap = (key: 'Text' | 'TextInput'): void => {
       const Original = RN[key];
@@ -114,7 +132,13 @@ export function applyAppFontToText(): void {
           );
         }
 
-        const nextStyle = [defaults, props?.style];
+        const weightFix = androidWeightFix(Platform.OS, family);
+
+        // Letter spacing pulls joined Arabic letters apart, so drop it there.
+        const nextStyle =
+          flat.letterSpacing && containsArabic(props?.children)
+            ? [defaults, props?.style, weightFix, { letterSpacing: 0 }]
+            : [defaults, props?.style, weightFix];
         return React.createElement(Original, { ...props, style: nextStyle });
       };
       Wrapped.displayName = `App${key}`;

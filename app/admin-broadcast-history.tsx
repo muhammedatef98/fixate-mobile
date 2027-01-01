@@ -6,12 +6,10 @@ import {
   SafeAreaView,
   StatusBar,
   ScrollView,
-  TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
   Alert,
 } from 'react-native';
-import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
@@ -19,11 +17,10 @@ import { AdminScreenHeader, AdminEmptyState } from '../components/admin/AdminUI'
 import { fmtAdminDate } from '../utils/dateFormat';
 import { listBroadcasts, clearBroadcastHistory, type Broadcast } from '../services/broadcastService';
 import { getFriendlyError } from '../utils/errorMessages';
+import { audienceLabel } from '../utils/audiences';
 import { logger } from '../utils/logger';
 import GearLoader from '../components/GearLoader';
-
-const audienceLabel = (a: string, isRTL: boolean) =>
-  a === 'all' ? (isRTL ? 'الجميع' : 'All') : a === 'customers' ? (isRTL ? 'العملاء' : 'Customers') : (isRTL ? 'الفنيون' : 'Technicians');
+import ErrorState from '../components/ErrorState';
 
 export default function AdminBroadcastHistoryScreen() {
   const { language, isDark } = useApp();
@@ -34,13 +31,20 @@ export default function AdminBroadcastHistoryScreen() {
 
   const [items, setItems] = useState<Broadcast[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [clearing, setClearing] = useState(false);
 
   const load = useCallback(async () => {
-    setItems(await listBroadcasts());
-    setLoading(false);
-    setRefreshing(false);
+    try {
+      setItems(await listBroadcasts());
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -99,6 +103,8 @@ export default function AdminBroadcastHistoryScreen() {
 
       {loading ? (
         <GearLoader size={48} style={{ marginTop: 40 }} />
+      ) : loadFailed && items.length === 0 ? (
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : items.length === 0 ? (
         <AdminEmptyState
           icon="bullhorn-outline"
@@ -147,7 +153,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
     container: { flex: 1, backgroundColor: C.background },
     card: { backgroundColor: C.card, borderRadius: BORDER_RADIUS.lg, borderWidth: 1, borderColor: C.border, padding: SPACING.lg },
     rowBetween: { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
-    itemTitle: { color: C.text, fontWeight: '800', fontSize: 14, flex: 1, textAlign: isRTL ? 'right' : 'left' },
+    itemTitle: { color: C.text, fontWeight: '700', fontSize: 14, flex: 1, textAlign: isRTL ? 'right' : 'left' },
     itemDate: { color: C.textSecondary, fontSize: 11 },
     itemBody: { color: C.text, fontSize: 13, marginTop: 6, textAlign: isRTL ? 'right' : 'left' },
     pillRow: { flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },

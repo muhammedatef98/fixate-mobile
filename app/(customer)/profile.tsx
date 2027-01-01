@@ -20,22 +20,28 @@ import { useLoyalty } from '../../contexts/LoyaltyContext';
 import { auth } from '../../lib/supabase-api';
 import { supabase } from '../../services/supabaseClient';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../../constants/theme';
-import { RTLIonicon } from '../../components/RTLIcon';
-import { PressableScale } from '../../components/ui/PressableScale';
 import Avatar from '../../components/Avatar';
 import { formatAppDateOnly } from '../../lib/formatDate';
 import { getWalletBalance } from '../../services/customerWalletService';
 import { logger } from '../../utils/logger';
 import IntlogyCredit from '../../components/IntlogyCredit';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import HeaderAction from '../../components/ui/HeaderAction';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
+import Riyal from '../../components/Riyal';
+import HeroCard from '../../components/ui/HeroCard';
+import { ListGroup, ListRow } from '../../components/ui/ListGroup';
+import MiniStat from '../../components/ui/MiniStat';
+import { realEmail } from '../../utils/realEmail';
 
 interface MenuRow {
   id: string;
-  icon: any;
+  icon: keyof typeof MaterialCommunityIcons.glyphMap;
   iconColor?: string;
   labelAr: string;
   labelEn: string;
-  hintAr?: string;
-  hintEn?: string;
+  hintAr?: React.ReactNode;
+  hintEn?: React.ReactNode;
 }
 
 export default function ProfileScreen() {
@@ -113,19 +119,19 @@ export default function ProfileScreen() {
   // LoyaltyContext so the menu item only shows when an admin has enabled
   // the loyalty programme in platform settings.
   const accountRows: MenuRow[] = [
-    { id: 'orders', icon: 'receipt-outline', labelAr: 'طلباتي', labelEn: 'My orders', hintAr: 'كل الطلبات والحالة', hintEn: 'All orders and status' },
+    { id: 'orders', icon: 'clipboard-text-outline', labelAr: 'طلباتي', labelEn: 'My orders', hintAr: 'كل الطلبات والحالة', hintEn: 'All orders and status' },
     ...(loyaltyEnabled
       ? [{ id: 'loyalty', icon: 'star-outline', iconColor: '#f59e0b', labelAr: 'نقاط الولاء', labelEn: 'Loyalty points', hintAr: `${loyaltySummary.balance} نقطة متاحة`, hintEn: `${loyaltySummary.balance} points available` } as MenuRow]
       : []),
-    { id: 'wallet', icon: 'wallet-outline', labelAr: 'محفظتي', labelEn: 'Wallet', hintAr: `الرصيد: ${walletBalance.toFixed(2)} ر.س`, hintEn: `Balance: ${walletBalance.toFixed(2)} SAR` },
-    { id: 'addresses', icon: 'location-outline', labelAr: 'عناويني', labelEn: 'Addresses', hintAr: `${stats.addresses} ${isRTL ? 'عنوان محفوظ' : 'saved'}`, hintEn: `${stats.addresses} saved` },
-    { id: 'edit', icon: 'person-circle-outline', labelAr: 'تعديل البيانات', labelEn: 'Edit profile', hintAr: 'الاسم، الجوال، الصورة', hintEn: 'Name, phone, photo' },
+    { id: 'wallet', icon: 'wallet-outline', labelAr: 'محفظتي', labelEn: 'Wallet', hintAr: <>الرصيد: {'\u2066'}<Riyal /> {walletBalance.toFixed(2)}{'\u2069'}</>, hintEn: <>Balance: <Riyal /> {walletBalance.toFixed(2)}</> },
+    { id: 'addresses', icon: 'map-marker-outline', labelAr: 'عناويني', labelEn: 'Addresses', hintAr: `${stats.addresses} ${isRTL ? 'عنوان محفوظ' : 'saved'}`, hintEn: `${stats.addresses} saved` },
+    { id: 'edit', icon: 'account-edit-outline', labelAr: 'تعديل البيانات', labelEn: 'Edit profile', hintAr: 'الاسم، الجوال، الصورة', hintEn: 'Name, phone, photo' },
   ];
 
   const supportRows: MenuRow[] = [
-    { id: 'support', icon: 'chatbubbles-outline', iconColor: '#10b981', labelAr: 'محادثة الدعم', labelEn: 'Live support', hintAr: 'تواصل مباشر مع فريقنا', hintEn: 'Chat with our team' },
-    { id: 'notifs', icon: 'notifications-outline', labelAr: 'الإشعارات', labelEn: 'Notifications', hintAr: 'تخصيص التنبيهات', hintEn: 'Customise alerts' },
-    { id: 'settings', icon: 'settings-outline', labelAr: 'الإعدادات', labelEn: 'Settings', hintAr: 'اللغة، الوضع الداكن', hintEn: 'Language, dark mode' },
+    { id: 'support', icon: 'chat-processing-outline', iconColor: '#10b981', labelAr: 'محادثة الدعم', labelEn: 'Live support', hintAr: 'تواصل مباشر مع فريقنا', hintEn: 'Chat with our team' },
+    { id: 'notifs', icon: 'bell-outline', labelAr: 'الإشعارات', labelEn: 'Notifications', hintAr: 'تخصيص التنبيهات', hintEn: 'Customise alerts' },
+    { id: 'settings', icon: 'cog-outline', labelAr: 'الإعدادات', labelEn: 'Settings', hintAr: 'اللغة، الوضع الداكن', hintEn: 'Language, dark mode' },
     { id: 'help', icon: 'help-circle-outline', labelAr: 'تواصل معنا', labelEn: 'Contact us', hintAr: 'تواصل سريع مع الدعم', hintEn: 'Reach out to support' },
   ];
 
@@ -159,8 +165,7 @@ export default function ProfileScreen() {
   // fall back to the profile row if the auth user has no email — which
   // happens for phone-OTP-only accounts.
   const displayEmail =
-    (user?.email?.trim() || '') ||
-    (userProfile?.email?.trim() || '');
+    realEmail(user?.email) || realEmail(userProfile?.email);
   const displayPhone =
     ((userProfile as { phone?: string | null } | null)?.phone ?? '').trim() ||
     ((user as { phone?: string | null } | null)?.phone ?? '').trim();
@@ -179,12 +184,10 @@ export default function ProfileScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>{isRTL ? 'حسابي' : 'My account'}</Text>
-        <TouchableOpacity onPress={() => goto('/settings')} style={styles.gearBtn} accessibilityRole="button">
-          <Ionicons name="settings-outline" size={18} color={COLORS.text} />
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'حسابي' : 'My account'}
+        right={<HeaderAction icon="settings-outline" onPress={() => goto('/settings')} accessibilityLabel={isRTL ? 'الإعدادات' : 'Settings'} />}
+      />
 
       <ScrollView
         showsVerticalScrollIndicator={false}
@@ -197,9 +200,7 @@ export default function ProfileScreen() {
           {/* Profile hero — primary-tinted card with decorative orbs and
               contact details (email + phone) shown as icon-prefixed rows so
               they read as data, not labels. */}
-          <View style={[styles.hero, { backgroundColor: COLORS.primary }]}>
-            <View pointerEvents="none" style={[styles.heroOrb, styles.heroOrb1]} />
-            <View pointerEvents="none" style={[styles.heroOrb, styles.heroOrb2]} />
+          <HeroCard watermark="account-circle-outline" style={styles.hero}>
 
             <View style={styles.heroAvatarRow}>
               <TouchableOpacity
@@ -248,9 +249,7 @@ export default function ProfileScreen() {
             <View style={styles.heroContacts}>
               {!!displayEmail && (
                 <View style={styles.heroContactRow}>
-                  <View style={styles.heroContactIcon}>
-                    <Ionicons name="mail-outline" size={13} color="#fff" />
-                  </View>
+                  <Ionicons name="mail-outline" size={18} color="#ffffffcc" />
                   <Text style={styles.heroContactText} numberOfLines={1}>
                     {displayEmail}
                   </Text>
@@ -258,19 +257,15 @@ export default function ProfileScreen() {
               )}
               {!!displayPhone && (
                 <View style={styles.heroContactRow}>
-                  <View style={styles.heroContactIcon}>
-                    <Ionicons name="call-outline" size={13} color="#fff" />
-                  </View>
+                  <Ionicons name="call-outline" size={18} color="#ffffffcc" />
                   <Text style={styles.heroContactText} numberOfLines={1}>
-                    {displayPhone}
+                    {`\u2066${displayPhone}\u2069`}
                   </Text>
                 </View>
               )}
               {!!memberSince && (
                 <View style={styles.heroContactRow}>
-                  <View style={styles.heroContactIcon}>
-                    <Ionicons name="calendar-outline" size={13} color="#fff" />
-                  </View>
+                  <Ionicons name="calendar-outline" size={18} color="#ffffffcc" />
                   <Text style={styles.heroContactText} numberOfLines={1}>
                     {isRTL ? `عضو منذ ${memberSince}` : `Member since ${memberSince}`}
                   </Text>
@@ -279,55 +274,61 @@ export default function ProfileScreen() {
             </View>
 
             <TouchableOpacity onPress={() => goto('/edit-profile')} style={styles.editPill}>
-              <Ionicons name="pencil-outline" size={13} color="#fff" />
+              <Ionicons name="pencil-outline" size={13} color={COLORS.primary} />
               <Text style={styles.editPillText}>{isRTL ? 'تعديل البيانات' : 'Edit profile'}</Text>
             </TouchableOpacity>
-          </View>
+          </HeroCard>
 
           {/* Stat tiles — three independent cards instead of one fused row
               so each metric reads as its own glanceable card. */}
           <View style={styles.statsGrid}>
-            <StatCard
-              icon="receipt-outline"
+            <MiniStat
+              icon="clipboard-text-outline"
               color="#3b82f6"
               label={isRTL ? 'الطلبات' : 'Orders'}
               value={stats.total}
-              COLORS={COLORS}
-              SHADOWS={SHADOWS}
             />
-            <StatCard
-              icon="checkmark-done-circle-outline"
+            <MiniStat
+              icon="check-circle-outline"
               color="#10b981"
               label={isRTL ? 'مكتملة' : 'Completed'}
               value={stats.completed}
-              COLORS={COLORS}
-              SHADOWS={SHADOWS}
             />
-            <StatCard
-              icon="cash-outline"
+            <MiniStat
+              icon="cash"
               color="#f59e0b"
-              label={isRTL ? 'الإنفاق (ر.س)' : 'Spent (SAR)'}
-              value={spentLabel}
-              COLORS={COLORS}
-              SHADOWS={SHADOWS}
+              label={isRTL ? 'الإنفاق' : 'Spent'}
+              value={<>{'\u2066'}<Riyal /> {spentLabel}{'\u2069'}</>}
             />
           </View>
 
           {/* Account section */}
-          <Text style={styles.sectionLabel}>{isRTL ? 'حسابي' : 'ACCOUNT'}</Text>
-          <View style={styles.menuCard}>
-            {accountRows.map((row, i) => (
-              <Row key={row.id} row={row} isLast={i === accountRows.length - 1} onPress={() => handleRow(row.id)} COLORS={COLORS} isRTL={isRTL} />
+          <ListGroup title={isRTL ? 'حسابي' : 'Account'} style={styles.group}>
+            {accountRows.map((row) => (
+              <ListRow
+                key={row.id}
+                icon={row.icon}
+                color={row.iconColor}
+                label={isRTL ? row.labelAr : row.labelEn}
+                caption={isRTL ? row.hintAr : row.hintEn}
+                onPress={() => handleRow(row.id)}
+              />
             ))}
-          </View>
+          </ListGroup>
 
           {/* Support section */}
-          <Text style={styles.sectionLabel}>{isRTL ? 'الدعم والإعدادات' : 'SUPPORT & SETTINGS'}</Text>
-          <View style={styles.menuCard}>
-            {supportRows.map((row, i) => (
-              <Row key={row.id} row={row} isLast={i === supportRows.length - 1} onPress={() => handleRow(row.id)} COLORS={COLORS} isRTL={isRTL} />
+          <ListGroup title={isRTL ? 'الدعم والإعدادات' : 'Support & settings'} style={styles.group}>
+            {supportRows.map((row) => (
+              <ListRow
+                key={row.id}
+                icon={row.icon}
+                color={row.iconColor}
+                label={isRTL ? row.labelAr : row.labelEn}
+                caption={isRTL ? row.hintAr : row.hintEn}
+                onPress={() => handleRow(row.id)}
+              />
             ))}
-          </View>
+          </ListGroup>
 
           {/* Logout */}
           <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout} accessibilityRole="button">
@@ -345,138 +346,12 @@ export default function ProfileScreen() {
   );
 }
 
-interface StatCardProps {
-  icon: keyof typeof Ionicons.glyphMap;
-  color: string;
-  label: string;
-  value: number | string;
-  COLORS: ReturnType<typeof getColors>;
-  SHADOWS: ReturnType<typeof getShadows>;
-}
-
-function StatCard({ icon, color, label, value, COLORS, SHADOWS }: StatCardProps) {
-  return (
-    <View
-      style={{
-        flex: 1,
-        backgroundColor: COLORS.card,
-        borderRadius: BORDER_RADIUS.md,
-        padding: 12,
-        gap: 8,
-        borderWidth: 1,
-        borderColor: COLORS.border,
-        ...SHADOWS.small,
-      }}
-    >
-      <View
-        style={{
-          width: 32,
-          height: 32,
-          borderRadius: 10,
-          backgroundColor: color + '18',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <Ionicons name={icon} size={17} color={color} />
-      </View>
-      <Text style={{ color: COLORS.text, fontSize: 18, fontWeight: '900', letterSpacing: -0.3 }}>
-        {value}
-      </Text>
-      <Text style={{ color: COLORS.textSecondary, fontSize: 10.5, fontWeight: '700' }}>
-        {label}
-      </Text>
-    </View>
-  );
-}
-
-function Row({ row, isLast, onPress, COLORS, isRTL }: { row: MenuRow; isLast: boolean; onPress: () => void; COLORS: any; isRTL: boolean }) {
-  const accent = row.iconColor || COLORS.primary;
-  return (
-    <PressableScale
-      onPress={onPress}
-      to={0.985}
-      style={{
-        flexDirection: isRTL ? 'row-reverse' : 'row',
-        alignItems: 'center',
-        paddingVertical: 16,
-        paddingHorizontal: 16,
-        gap: 14,
-        borderBottomWidth: isLast ? 0 : StyleSheet.hairlineWidth,
-        borderBottomColor: COLORS.border,
-      }}
-      accessibilityRole="button"
-    >
-      <View style={{
-        width: 38, height: 38, borderRadius: 11,
-        backgroundColor: accent + '15',
-        alignItems: 'center', justifyContent: 'center',
-      }}>
-        <Ionicons name={row.icon} size={18} color={accent} />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: COLORS.text, fontSize: 14, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' }}>
-          {isRTL ? row.labelAr : row.labelEn}
-        </Text>
-        {(row.hintAr || row.hintEn) && (
-          <Text style={{ color: COLORS.textSecondary, fontSize: 11, marginTop: 2, textAlign: isRTL ? 'right' : 'left' }} numberOfLines={1}>
-            {isRTL ? row.hintAr : row.hintEn}
-          </Text>
-        )}
-      </View>
-      <RTLIonicon name="chevron-forward" size={16} color={COLORS.textSecondary} />
-    </PressableScale>
-  );
-}
-
 const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 14,
-      paddingVertical: 10,
-      backgroundColor: C.background,
-    },
-    headerTitle: { fontSize: 21, fontWeight: '900', color: C.text, letterSpacing: isRTL ? 0 : -0.3 },
-    gearBtn: {
-      width: 38, height: 38, borderRadius: 12,
-      backgroundColor: C.card, alignItems: 'center', justifyContent: 'center',
-      borderWidth: 1, borderColor: C.border,
-    },
 
-    hero: {
-      borderRadius: 24,
-      padding: 20,
-      marginBottom: 18,
-      overflow: 'hidden',
-      position: 'relative',
-      shadowColor: C.primary,
-      shadowOpacity: 0.30,
-      shadowOffset: { width: 0, height: 10 },
-      shadowRadius: 20,
-      elevation: 8,
-    },
-    heroOrb: {
-      position: 'absolute',
-      borderRadius: 999,
-      backgroundColor: 'rgba(255,255,255,0.10)',
-    },
-    heroOrb1: {
-      width: 160,
-      height: 160,
-      top: -60,
-      [isRTL ? 'left' : 'right']: -50,
-    },
-    heroOrb2: {
-      width: 90,
-      height: 90,
-      bottom: -30,
-      [isRTL ? 'right' : 'left']: -20,
-      backgroundColor: 'rgba(255,255,255,0.06)',
-    },
+    hero: { marginBottom: 18 },
+    group: { marginTop: SPACING.l },
     heroAvatarRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -502,8 +377,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
     heroName: {
       color: '#fff',
       fontSize: 20,
-      fontWeight: '900',
-      letterSpacing: isRTL ? 0 : -0.3,
+      fontWeight: '700',
       textAlign: isRTL ? 'right' : 'left',
     },
     heroVerifyChip: {
@@ -517,7 +391,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       alignSelf: isRTL ? 'flex-end' : 'flex-start',
       marginTop: 6,
     },
-    heroVerifyText: { color: '#fff', fontSize: 10.5, fontWeight: '800', letterSpacing: 0.3 },
+    heroVerifyText: { color: '#fff', fontSize: 11, fontWeight: '700', },
 
     heroContacts: {
       marginTop: 16,
@@ -526,25 +400,14 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
     heroContactRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
-      gap: 9,
-      backgroundColor: 'rgba(255,255,255,0.14)',
-      paddingHorizontal: 12,
-      paddingVertical: 9,
-      borderRadius: 12,
-    },
-    heroContactIcon: {
-      width: 22,
-      height: 22,
-      borderRadius: 7,
-      backgroundColor: 'rgba(255,255,255,0.22)',
-      alignItems: 'center',
-      justifyContent: 'center',
+      gap: 10,
     },
     heroContactText: {
       flex: 1,
-      color: '#fff',
-      fontSize: 13,
-      fontWeight: '700',
+      color: '#fffffff2',
+      fontSize: 14,
+      lineHeight: 22,
+      fontWeight: '500',
       textAlign: isRTL ? 'right' : 'left',
     },
 
@@ -557,36 +420,15 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       paddingHorizontal: 14,
       paddingVertical: 10,
       borderRadius: 999,
-      marginTop: 14,
-      alignSelf: 'center',
+      marginTop: 18,
+      minHeight: 44,
+      alignSelf: 'stretch',
     },
-    editPillText: { color: C.primary, fontSize: 12.5, fontWeight: '800' },
+    editPillText: { color: '#047857', fontSize: 14, fontWeight: '700' },
 
     statsGrid: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       gap: 10,
-      marginBottom: 22,
-    },
-
-    sectionLabel: {
-      fontSize: isRTL ? 12 : 10.5,
-      fontWeight: '800',
-      color: C.textSecondary,
-      // Arabic is cursive — positive tracking splits joined letters and makes
-      // headings like "حسابي" / "الدعم والإعدادات" look broken. Latin-only device.
-      letterSpacing: isRTL ? 0 : 1.3,
-      marginBottom: 8,
-      paddingHorizontal: 4,
-      textAlign: isRTL ? 'right' : 'left',
-    },
-    menuCard: {
-      backgroundColor: C.card,
-      borderRadius: BORDER_RADIUS.lg,
-      marginBottom: 22,
-      overflow: 'hidden',
-      borderWidth: 1,
-      borderColor: C.border,
-      ...SHADOWS.small,
     },
 
     logoutBtn: {
@@ -600,10 +442,10 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       borderWidth: 1,
       borderColor: '#ef444433',
     },
-    logoutText: { color: '#ef4444', fontWeight: '800', fontSize: 14 },
+    logoutText: { color: '#ef4444', fontWeight: '700', fontSize: 14 },
 
     versionText: {
-      textAlign: 'center', color: C.textSecondary, fontSize: 10.5,
-      fontWeight: '700', letterSpacing: 0.6, marginTop: 18, opacity: 0.6,
+      textAlign: 'center', color: C.textSecondary, fontSize: 11,
+      fontWeight: '700', marginTop: 18, opacity: 0.6,
     },
   });

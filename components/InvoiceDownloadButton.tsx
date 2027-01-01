@@ -87,8 +87,8 @@ export default function InvoiceDownloadButton({ orderId, isRTL, COLORS, variant 
 const styles = StyleSheet.create({
   card: { alignItems: 'center', gap: 12, padding: 14, borderRadius: 14, borderWidth: 1 },
   iconWrap: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 15, fontWeight: '800' },
+  title: { fontSize: 15, fontWeight: '700' },
   sub: { fontSize: 12, marginTop: 2 },
   inline: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: 999, borderWidth: 1.5 },
-  inlineText: { fontSize: 12, fontWeight: '800' },
+  inlineText: { fontSize: 12, fontWeight: '700' },
 });

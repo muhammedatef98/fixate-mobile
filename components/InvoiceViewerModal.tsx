@@ -176,7 +176,8 @@ export default function InvoiceViewerModal({ orderId, isRTL, COLORS, visible, on
           </View>
         ) : showFull && html && webViewAvailable ? (
           <WebView
-            originWhitelist={['*']}
+            originWhitelist={['about:blank']}
+            javaScriptEnabled={false}
             source={{ html }}
             style={{ flex: 1, backgroundColor: '#fff' }}
             showsVerticalScrollIndicator
@@ -186,7 +187,7 @@ export default function InvoiceViewerModal({ orderId, isRTL, COLORS, visible, on
             <View style={styles.summaryWrap}>
               <View style={styles.summaryCard}>
                 <SummaryRow label={isRTL ? 'رقم الفاتورة' : 'Invoice #'} value={invoice.invoice_number} styles={styles} ltr />
-                <SummaryRow label={isRTL ? 'التاريخ' : 'Date'} value={formatInvoiceDate(invoice.issued_at)} styles={styles} ltr />
+                <SummaryRow label={isRTL ? 'التاريخ' : 'Date'} value={formatInvoiceDate(invoice.issued_at, isRTL)} styles={styles} />
                 {!!invoice.customer_name && (
                   <SummaryRow label={isRTL ? 'العميل' : 'Customer'} value={invoice.customer_name} styles={styles} />
                 )}
@@ -220,7 +221,7 @@ export default function InvoiceViewerModal({ orderId, isRTL, COLORS, visible, on
                 onPress={() => setShowFull(false)}
                 accessibilityRole="button"
               >
-                <MaterialCommunityIcons name="arrow-left" size={18} color={COLORS.primary} />
+                <MaterialCommunityIcons name={isRTL ? 'arrow-right' : 'arrow-left'} size={18} color={COLORS.primary} />
                 <Text style={[styles.btnText, { color: COLORS.primary }]}>
                   {isRTL ? 'رجوع' : 'Back'}
                 </Text>
@@ -309,7 +310,7 @@ const makeStyles = (COLORS: any, isRTL: boolean) =>
       borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: COLORS.border,
     },
-    headerTitle: { fontSize: 17, fontWeight: '800', color: COLORS.text, flex: 1, textAlign: isRTL ? 'right' : 'left' },
+    headerTitle: { fontSize: 18, fontWeight: '700', color: COLORS.text, flex: 1, textAlign: isRTL ? 'right' : 'left' },
     closeBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.xl, gap: 12 },
     errorText: { color: COLORS.textSecondary, fontSize: 14, textAlign: 'center', lineHeight: 22 },
@@ -330,9 +331,9 @@ const makeStyles = (COLORS: any, isRTL: boolean) =>
     },
     rowLabel: { fontSize: 13, color: COLORS.textSecondary },
     rowValue: { fontSize: 14, fontWeight: '700', color: COLORS.text, flexShrink: 1, textAlign: isRTL ? 'left' : 'right' },
-    rowValueEmphasis: { fontSize: 18, fontWeight: '900', color: COLORS.primary },
+    rowValueEmphasis: { fontSize: 18, fontWeight: '700', color: COLORS.primary },
     divider: { height: StyleSheet.hairlineWidth, backgroundColor: COLORS.border, marginVertical: 2 },
-    hint: { fontSize: 12.5, color: COLORS.textSecondary, lineHeight: 20, textAlign: isRTL ? 'right' : 'left' },
+    hint: { fontSize: 13, color: COLORS.textSecondary, lineHeight: 20, textAlign: isRTL ? 'right' : 'left' },
     footer: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       gap: 12,
@@ -351,5 +352,5 @@ const makeStyles = (COLORS: any, isRTL: boolean) =>
     },
     btnSecondary: { borderWidth: 1.5, borderColor: COLORS.primary, backgroundColor: 'transparent' },
     btnPrimary: {},
-    btnText: { fontSize: 15, fontWeight: '800' },
+    btnText: { fontSize: 15, fontWeight: '700' },
   });

@@ -1,3 +1,4 @@
+import { searchTerm } from '../utils/searchTerm';
 import { supabase } from './supabaseClient';
 import { logger } from '../utils/logger';
 import { subscribeUnique } from '../utils/realtimeChannel';
@@ -272,7 +273,7 @@ export const getListing = async (id: string): Promise<MarketListing | null> => {
     .maybeSingle();
   if (error) {
     logger.warn('getListing failed', error);
-    return null;
+    throw error;
   }
   return data ? (normalizeRow(data) as MarketListing) : null;
 };
@@ -386,8 +387,8 @@ const applyBrowseFilters = <T>(q: T, filters: BrowseFilters): T => {
   if (filters.city)        b = b.eq('city', filters.city);
   if (typeof filters.minPrice === 'number') b = b.gte('price', filters.minPrice);
   if (typeof filters.maxPrice === 'number') b = b.lte('price', filters.maxPrice);
-  if (filters.search?.trim()) {
-    const s = filters.search.trim().replace(/[%_]/g, '');
+  const s = searchTerm(filters.search ?? '');
+  if (s) {
     b = b.or(`title.ilike.%${s}%,description.ilike.%${s}%`);
   }
   return b as T;
@@ -427,7 +428,7 @@ export const browseListings = async (
   const { data, error } = await applyBrowseFilters(q, filters);
   if (error) {
     logger.warn('browseListings failed', error);
-    return [];
+    throw error;
   }
   return normalizeRows((data ?? []) as MarketListing[]);
 };
@@ -455,7 +456,7 @@ export const myListings = async (sellerId: string): Promise<MarketListing[]> => 
     .order('created_at', { ascending: false });
   if (error) {
     logger.warn('myListings failed', error);
-    return [];
+    throw error;
   }
   return normalizeRows((data ?? []) as MarketListing[]);
 };
@@ -476,7 +477,7 @@ export const sellerListings = async (sellerId: string): Promise<MarketListing[]>
     .order('created_at', { ascending: false });
   if (error) {
     logger.warn('sellerListings failed', error);
-    return [];
+    throw error;
   }
   return normalizeRows((data ?? []) as MarketListing[]);
 };
@@ -602,7 +603,7 @@ export const adminListAll = async (): Promise<MarketListing[]> => {
     .order('created_at', { ascending: false });
   if (error) {
     logger.warn('adminListAll failed', error);
-    return [];
+    throw error;
   }
   return normalizeRows((data ?? []) as MarketListing[]);
 };
@@ -818,7 +819,7 @@ export const listMarketMessages = async (threadId: string): Promise<MarketMessag
     .limit(500);
   if (error) {
     logger.warn('listMarketMessages failed', error);
-    return [];
+    throw error;
   }
   return (data ?? []) as MarketMessage[];
 };
@@ -903,7 +904,7 @@ export const listMyMarketThreads = async (
   const { data: threads, error: tErr } = await q;
   if (tErr) {
     logger.warn('listMyMarketThreads fallback failed', tErr);
-    return [];
+    throw tErr;
   }
   const list = (threads ?? []) as any[];
   if (list.length === 0) return [];

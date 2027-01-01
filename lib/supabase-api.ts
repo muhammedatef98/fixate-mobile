@@ -1,5 +1,7 @@
 import { supabase } from './supabase';
+import { COMPLETION_TIMELINE_SELECT } from '../utils/completionDate';
 import { logger } from '../utils/logger';
+import { deviceName } from '../utils/deviceName';
 import { subscribeUnique } from '../utils/realtimeChannel';
 import { notifyUsers, notifyAudience } from '../services/notifyService';
 
@@ -208,7 +210,7 @@ export const requests = {
     if (order) {
       void notifyAudience('technicians', {
         title: 'طلب صيانة جديد 🛠️',
-        body: `${order.device_brand || 'جهاز'} ${order.device_model || ''} — ${order.issue_description || 'طلب صيانة جديد'}`.trim(),
+        body: `${deviceName(order.device_brand, order.device_model) || 'جهاز'}، ${order.issue_description || 'طلب صيانة جديد'}`,
         data: { screen: 'available-orders', orderId: order.id },
       });
     }
@@ -216,30 +218,19 @@ export const requests = {
   },
 
   // Get order by ID with retry logic
-  getById: async (id: string, retries = 2): Promise<Order | null> => {
-    for (let i = 0; i <= retries; i++) {
-      try {
-        const { data, error } = await supabase
-          .from('orders')
-          .select('*')
-          .eq('id', id)
-          .single();
-        
-        if (!error) return data;
-        
-        if (i === retries) {
-          logger.error(`Error fetching order by ID after ${retries} retries`, error);
-          return null;
-        }
-        await new Promise(resolve => setTimeout(resolve, 1000 * (i + 1)));
-      } catch (err) {
-        if (i === retries) {
-          logger.error('Unexpected error in getById', err);
-          return null;
-        }
-      }
+  // No row → null; a failed request → throw, so screens can tell "not found"
+  // from "could not load". The client already retries dropped connections.
+  getById: async (id: string): Promise<Order | null> => {
+    const { data, error } = await supabase
+      .from('orders')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (error) {
+      logger.error('Error fetching order by ID', error);
+      throw error;
     }
-    return null;
+    return data;
   },
 
   // Get available orders (for technicians)
@@ -267,7 +258,7 @@ export const requests = {
       .select('*')
       .eq('user_id', user.id)
       .order('created_at', { ascending: false });
-    if (error) return [];
+    if (error) throw error;
     return data || [];
   },
 
@@ -288,10 +279,10 @@ export const requests = {
 
     const { data, error } = await supabase
       .from('orders')
-      .select('*')
+      .select(`*, ${COMPLETION_TIMELINE_SELECT}`)
       .eq('technician_id', user.id)
       .order('created_at', { ascending: false });
-    if (error) return [];
+    if (error) throw error;
     return data || [];
   },
 
@@ -460,7 +451,7 @@ export const chat = {
       .select('*')
       .eq('order_id', orderId)
       .order('created_at', { ascending: true });
-    if (error) return [];
+    if (error) throw error;
     return data || [];
   },
 

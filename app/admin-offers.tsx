@@ -1,3 +1,4 @@
+import { AUDIENCES } from '../utils/audiences';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
@@ -21,7 +22,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../contexts/AppContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { AdminScreenHeader, AdminEmptyState } from '../components/admin/AdminUI';
+import { AdminScreenHeader, AdminEmptyState, ADMIN_GUTTER } from '../components/admin/AdminUI';
 import { formatAppDateOnly } from '../lib/formatDate';
 import { logger } from '../utils/logger';
 import { showToast } from '../utils/toast';
@@ -36,6 +37,8 @@ import {
   type Offer,
 } from '../services/offersService';
 import type { PushAudience } from '../services/notifyService';
+import { getFriendlyError } from '../utils/errorMessages';
+import ErrorState from '../components/ErrorState';
 
 interface FormState {
   id: string | null;
@@ -63,12 +66,6 @@ const emptyForm: FormState = {
   audience: 'all',
 };
 
-const AUDIENCES: { key: PushAudience; ar: string; en: string }[] = [
-  { key: 'all', ar: 'الجميع', en: 'All' },
-  { key: 'customers', ar: 'العملاء', en: 'Customers' },
-  { key: 'technicians', ar: 'الفنيون', en: 'Technicians' },
-];
-
 export default function AdminOffersScreen() {
   const { language, isDark } = useApp();
   const COLORS = getColors(isDark);
@@ -78,6 +75,7 @@ export default function AdminOffersScreen() {
 
   const [offers, setOffers] = useState<Offer[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const [formVisible, setFormVisible] = useState(false);
@@ -91,8 +89,10 @@ export default function AdminOffersScreen() {
     }
     try {
       setOffers(await adminListOffers());
+      setLoadFailed(false);
     } catch (e) {
       logger.warn('admin offers load failed', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -164,8 +164,8 @@ export default function AdminOffersScreen() {
                 isRTL ? 'تم الإرسال' : 'Sent',
                 isRTL ? `وصل إلى ${r.recipients ?? r.sent} مستخدم` : `Reached ${r.recipients ?? r.sent} users`
               );
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -178,9 +178,9 @@ export default function AdminOffersScreen() {
     setOffers((prev) => prev.map((x) => (x.id === o.id ? { ...x, is_active: next } : x)));
     try {
       await setOfferActive(o.id, next);
-    } catch (e: any) {
+    } catch (e) {
       setOffers((prev) => prev.map((x) => (x.id === o.id ? { ...x, is_active: o.is_active } : x)));
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     }
   };
 
@@ -197,8 +197,8 @@ export default function AdminOffersScreen() {
             try {
               await deleteOffer(o.id);
               setOffers((prev) => prev.filter((x) => x.id !== o.id));
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -257,8 +257,8 @@ export default function AdminOffersScreen() {
           logger.warn('offer auto-notify failed', e);
         }
       }
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setSaving(false);
     }
@@ -287,9 +287,11 @@ export default function AdminOffersScreen() {
 
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={COLORS.primary} /></View>
+      ) : loadFailed && offers.length === 0 ? (
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : (
         <ScrollView
-          contentContainerStyle={{ padding: SPACING.md, paddingBottom: 40 }}
+          contentContainerStyle={{ padding: ADMIN_GUTTER, paddingBottom: 40 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
         >
           {offers.length === 0 ? (
@@ -333,10 +335,10 @@ export default function AdminOffersScreen() {
                   <TouchableOpacity onPress={() => onSendNotification(o)} style={styles.iconBtn} accessibilityLabel={isRTL ? 'إرسال إشعار' : 'Send notification'}>
                     <MaterialCommunityIcons name="bell-ring-outline" size={18} color={COLORS.primary} />
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => openEdit(o)} style={styles.iconBtn}>
+                  <TouchableOpacity onPress={() => openEdit(o)} accessibilityRole="button" accessibilityLabel={isRTL ? 'تعديل العرض' : 'Edit offer'} style={styles.iconBtn}>
                     <MaterialCommunityIcons name="pencil-outline" size={18} color={COLORS.primary} />
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={() => onDelete(o)} style={styles.iconBtn}>
+                  <TouchableOpacity onPress={() => onDelete(o)} accessibilityRole="button" accessibilityLabel={isRTL ? 'حذف العرض' : 'Delete offer'} style={styles.iconBtn}>
                     <MaterialCommunityIcons name="trash-can-outline" size={18} color="#EF4444" />
                   </TouchableOpacity>
                 </View>
@@ -358,7 +360,7 @@ export default function AdminOffersScreen() {
               <Text style={styles.modalTitle}>
                 {form.id ? (isRTL ? 'تعديل العرض' : 'Edit offer') : (isRTL ? 'عرض جديد' : 'New offer')}
               </Text>
-              <TouchableOpacity onPress={() => setFormVisible(false)}>
+              <TouchableOpacity onPress={() => setFormVisible(false)} accessibilityRole="button" accessibilityLabel={isRTL ? 'إغلاق' : 'Close'}>
                 <Ionicons name="close" size={22} color={COLORS.text} />
               </TouchableOpacity>
             </View>
@@ -498,11 +500,11 @@ const makeStyles = (C: any, isRTL: boolean) =>
     audienceRow: { gap: 8, marginTop: 10 },
     audienceChip: { flex: 1, paddingVertical: 9, borderRadius: 999, borderWidth: 1, borderColor: C.border, backgroundColor: C.card, alignItems: 'center' },
     audienceChipText: { fontSize: 13, fontWeight: '700' },
-    title: { color: C.text, fontWeight: '800', fontSize: 15, textAlign: isRTL ? 'right' : 'left' },
-    desc: { color: C.textSecondary, fontSize: 12.5, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
+    title: { color: C.text, fontWeight: '700', fontSize: 15, textAlign: isRTL ? 'right' : 'left' },
+    desc: { color: C.textSecondary, fontSize: 13, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
     metaRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, marginTop: 12 },
     tag: { backgroundColor: C.primary + '18', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-    tagText: { color: C.primary, fontWeight: '800', fontSize: 11 },
+    tagText: { color: C.primary, fontWeight: '700', fontSize: 11 },
     metaText: { color: C.textSecondary, fontSize: 12 },
     iconBtn: { padding: 6 },
 
@@ -513,8 +515,8 @@ const makeStyles = (C: any, isRTL: boolean) =>
     },
     modalHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: C.border, alignSelf: 'center', marginBottom: 10 },
     modalHeader: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 },
-    modalTitle: { color: C.text, fontWeight: '800', fontSize: 17 },
-    label: { color: C.textSecondary, fontWeight: '700', fontSize: 12.5, marginTop: 12, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' },
+    modalTitle: { color: C.text, fontWeight: '700', fontSize: 18 },
+    label: { color: C.textSecondary, fontWeight: '700', fontSize: 13, marginTop: 12, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' },
     input: {
       backgroundColor: C.card, borderRadius: BORDER_RADIUS.md, borderWidth: 1, borderColor: C.border,
       paddingHorizontal: 14, paddingVertical: 11, fontSize: 14, color: C.text, textAlign: isRTL ? 'right' : 'left',
@@ -524,5 +526,5 @@ const makeStyles = (C: any, isRTL: boolean) =>
       backgroundColor: C.primary, borderRadius: BORDER_RADIUS.md, paddingVertical: 15,
       alignItems: 'center', marginTop: 22,
     },
-    saveBtnText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+    saveBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   });

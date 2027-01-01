@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   ScrollView,
-  TouchableOpacity,
   SafeAreaView,
   StatusBar,
   Switch,
@@ -15,10 +14,11 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../../constants/theme';
-import { RTLIonicon } from '../../components/RTLIcon';
 import { SERVICE_CATALOG } from '../../constants/serviceCatalog';
 import * as availabilityService from '../../services/serviceAvailabilityService';
 import type { AvailabilityMap } from '../../services/serviceAvailabilityService';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import { ListGroup, ListRow } from '../../components/ui/ListGroup';
 
 export default function ServiceAvailabilityScreen() {
   const router = useRouter();
@@ -59,20 +59,17 @@ export default function ServiceAvailabilityScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityRole="button">
-          <RTLIonicon name="chevron-back" size={24} color={C.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{isRTL ? 'الخدمات المتاحة' : 'Service Availability'}</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'الخدمات المتاحة' : 'Service Availability'}
+        onBack={() => router.back()}
+      />
 
       {loading ? (
         <View style={styles.center}>
           <ActivityIndicator color={C.primary} />
         </View>
       ) : (
-        <ScrollView contentContainerStyle={{ padding: SPACING.lg, paddingBottom: 60 }}>
+        <ScrollView contentContainerStyle={{ padding: SPACING.md, paddingBottom: 60 }}>
           <Text style={styles.intro}>
             {isRTL
               ? 'فعّل أو أوقف الخدمات حسب توفرك الحالي. الخدمات الموقوفة لن تظهر للعملاء الجدد.'
@@ -88,24 +85,29 @@ export default function ServiceAvailabilityScreen() {
             </Text>
           </View>
 
-          {SERVICE_CATALOG.map((s) => (
-            <View key={s.id} style={styles.row}>
-              <View style={styles.rowIcon}>
-                <MaterialCommunityIcons name={s.icon as any} size={22} color={C.primary} />
-              </View>
-              <Text style={styles.rowLabel}>{isRTL ? s.nameAr : s.nameEn}</Text>
-              {savingId === s.id ? (
-                <ActivityIndicator color={C.primary} size="small" />
-              ) : (
-                <Switch
-                  value={!!map[s.id]}
-                  onValueChange={(v) => toggle(s.id, v)}
-                  trackColor={{ false: C.border, true: C.primary }}
-                  thumbColor="#fff"
-                />
-              )}
-            </View>
-          ))}
+          <ListGroup>
+            {SERVICE_CATALOG.map((service) => (
+              <ListRow
+                key={service.id}
+                icon={service.icon as keyof typeof MaterialCommunityIcons.glyphMap}
+                label={isRTL ? service.nameAr : service.nameEn}
+                trailing={
+                  savingId === service.id ? (
+                    <ActivityIndicator color={C.primary} size="small" />
+                  ) : (
+                    <Switch
+                      value={!!map[service.id]}
+                      onValueChange={(v) => toggle(service.id, v)}
+                      style={{ alignSelf: 'center' }}
+                      trackColor={{ false: C.border, true: C.primary }}
+                      thumbColor="#fff"
+                      accessibilityLabel={isRTL ? service.nameAr : service.nameEn}
+                    />
+                  )
+                }
+              />
+            ))}
+          </ListGroup>
 
           {pendingBackend && (
             <View style={styles.noteBox}>
@@ -127,16 +129,6 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      backgroundColor: C.background,
-    },
-    backBtn: { padding: 8 },
-    headerTitle: { fontSize: 22, fontWeight: '800', color: C.text },
     intro: { color: C.textSecondary, fontSize: 13, lineHeight: 20, marginBottom: 16, textAlign: isRTL ? 'right' : 'left' },
     summaryPill: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -150,25 +142,6 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       marginBottom: 16,
     },
     summaryPillText: { color: C.primary, fontSize: 12, fontWeight: '700' },
-    row: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 14,
-      backgroundColor: C.card,
-      borderRadius: BORDER_RADIUS.md,
-      padding: 16,
-      marginBottom: 10,
-      ...SHADOWS.small,
-    },
-    rowIcon: {
-      width: 40,
-      height: 40,
-      borderRadius: 11,
-      backgroundColor: C.primary + '15',
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    rowLabel: { flex: 1, color: C.text, fontSize: 15, fontWeight: '600', textAlign: isRTL ? 'right' : 'left' },
     noteBox: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       gap: 8,

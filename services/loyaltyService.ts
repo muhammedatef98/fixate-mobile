@@ -158,37 +158,5 @@ export const redeemTier = async (
   }
 };
 
-/**
- * Best-effort earn hook. Safe to call after an order is created; if the
- * ledger table isn't there yet it no-ops (placeholder balance still covers
- * the UI). Kept here so the earn rule lives in one place.
- */
-export const recordEarn = async (
-  userId: string,
-  amountSAR: number,
-  reason: string
-): Promise<void> => {
-  // Check that loyalty is enabled before recording.
-  let enabled = true;
-  let points = pointsForSpend(amountSAR);
-  try {
-    const s = await getLoyaltySettings();
-    enabled = s.enabled;
-    points = Math.max(0, Math.floor((amountSAR || 0) * s.pointsPerSAR));
-  } catch {
-    // Fall through with defaults.
-  }
-  if (!enabled || !userId || points <= 0) return;
-  try {
-    await supabase.from('loyalty_transactions').insert({
-      user_id: userId,
-      type: 'earn',
-      points,
-      reason,
-    });
-  } catch {
-    // Ledger not ready — placeholder balance already reflects this spend.
-  }
-};
-
+// Points are earned server-side when an order completes (award_loyalty_on_completion).
 export { LOYALTY_CONFIG, pointsForSpend };

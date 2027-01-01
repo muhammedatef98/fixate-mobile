@@ -25,7 +25,7 @@ import {
   Easing,
   Pressable,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { usePathname, useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -103,6 +103,20 @@ export default function Sidebar({ visible, onClose }: SidebarProps) {
   const isVerified = !!(userProfile as { is_verified?: boolean } | null)?.is_verified;
 
   // Keep the modal mounted long enough to play the exit animation.
+  // A tapped notification or a deep link can change the screen underneath while
+  // the drawer is open; it must not stay on top of the new screen.
+  const pathname = usePathname();
+  const openedOn = useRef<string | null>(null);
+  useEffect(() => {
+    if (!visible) {
+      openedOn.current = null;
+    } else if (openedOn.current === null) {
+      openedOn.current = pathname;
+    } else if (openedOn.current !== pathname) {
+      onClose();
+    }
+  }, [visible, pathname, onClose]);
+
   const [mounted, setMounted] = useState(visible);
   const slide = useRef(new Animated.Value(visible ? 0 : 1)).current; // 0=open, 1=closed
   const fade = useRef(new Animated.Value(visible ? 1 : 0)).current;
@@ -477,7 +491,7 @@ function SidebarRow({ row, isLast, onPress, COLORS, isRTL }: SidebarRowProps) {
       style={{
         flex: 1,
         color: COLORS.text,
-        fontSize: 14.5,
+        fontSize: 15,
         fontWeight: '700',
         textAlign: isRTL ? 'right' : 'left',
       }}
@@ -614,23 +628,14 @@ const styles = (COLORS: ReturnType<typeof getColors>, isRTL: boolean) =>
     },
     heroName: {
       color: '#fff',
-      fontSize: 19,
-      fontWeight: '900',
+      fontSize: 20,
+      fontWeight: '700',
       flexShrink: 1,
-      // No negative tracking on Arabic — it pulls joined glyphs into each other.
-      letterSpacing: isRTL ? 0 : -0.3,
       textAlign: isRTL ? 'right' : 'left',
     },
     // Nudge the check onto the cap-height centre of a 19pt name — vertical
     // centring alone leaves it looking a hair high next to a bold line.
     heroVerified: { marginTop: 1 },
-    heroEmail: {
-      color: 'rgba(255,255,255,0.82)',
-      fontSize: 12.5,
-      marginTop: 2,
-      fontWeight: '600',
-      textAlign: isRTL ? 'right' : 'left',
-    },
     heroAdminPill: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -642,7 +647,7 @@ const styles = (COLORS: ReturnType<typeof getColors>, isRTL: boolean) =>
       alignSelf: isRTL ? 'flex-end' : 'flex-start',
       marginTop: 12,
     },
-    heroAdminText: { color: '#fff', fontSize: 11, fontWeight: '800', letterSpacing: isRTL ? 0 : 0.3 },
+    heroAdminText: { color: '#fff', fontSize: 11, fontWeight: '700', },
 
     adminBtn: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -667,13 +672,13 @@ const styles = (COLORS: ReturnType<typeof getColors>, isRTL: boolean) =>
     },
     adminTitle: {
       color: '#fff',
-      fontWeight: '800',
-      fontSize: 14.5,
+      fontWeight: '700',
+      fontSize: 15,
       textAlign: isRTL ? 'right' : 'left',
     },
     adminSubtitle: {
       color: 'rgba(255,255,255,0.78)',
-      fontSize: 11.5,
+      fontSize: 12,
       marginTop: 1,
       fontWeight: '600',
       textAlign: isRTL ? 'right' : 'left',
@@ -681,12 +686,8 @@ const styles = (COLORS: ReturnType<typeof getColors>, isRTL: boolean) =>
 
     sectionLabel: {
       color: COLORS.textSecondary,
-      fontSize: isRTL ? 12 : 10.5,
-      fontWeight: '800',
-      // Arabic is cursive — positive letter-spacing forces gaps between joined
-      // letters and makes headings like "القائمة الرئيسية" look broken. Tracking
-      // is a Latin-uppercase device only; drop it (and nudge the size up) for AR.
-      letterSpacing: isRTL ? 0 : 1.3,
+      fontSize: isRTL ? 12 : 11,
+      fontWeight: '700',
       marginBottom: 8,
       marginTop: 14,
       paddingHorizontal: 4,
@@ -735,7 +736,7 @@ const styles = (COLORS: ReturnType<typeof getColors>, isRTL: boolean) =>
       paddingVertical: 6,
       borderRadius: 999,
     },
-    langPillText: { fontSize: 12, fontWeight: '800', letterSpacing: 0.3 },
+    langPillText: { fontSize: 12, fontWeight: '700', },
 
     logoutBtn: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -748,13 +749,12 @@ const styles = (COLORS: ReturnType<typeof getColors>, isRTL: boolean) =>
       borderWidth: 1,
       borderColor: '#ef444433',
     },
-    logoutText: { color: '#ef4444', fontWeight: '800', fontSize: 14 },
+    logoutText: { color: '#ef4444', fontWeight: '700', fontSize: 14 },
 
     footer: {
       textAlign: 'center',
-      fontSize: 10.5,
+      fontSize: 11,
       fontWeight: '700',
-      letterSpacing: 0.6,
       marginTop: SPACING.lg,
       opacity: 0.6,
     },

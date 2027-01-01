@@ -18,10 +18,8 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getColors, SPACING } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
 import * as support from '../services/supportService';
-import { supabase } from '../services/supabaseClient';
 import { useScrollToEndOnKeyboard } from '../hooks/useScrollToEndOnKeyboard';
 import { formatAppTimeOnly } from '../lib/formatDate';
 import {
@@ -33,6 +31,7 @@ import {
   CHAT_TIME_FONT_SIZE,
 } from '../components/chat/chatGeometry';
 import { getInputDirection } from '../utils/rtl';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 export default function SupportChatScreen() {
   const router = useRouter();
@@ -111,20 +110,11 @@ export default function SupportChatScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => safeBack('/(customer)')} style={{ padding: 6 }}>
-          <RTLIonicon name="chevron-back" size={26} color={COLORS.text} />
-        </TouchableOpacity>
-        <View style={{ flex: 1, alignItems: 'center' }}>
-          <Text style={[styles.title, { color: COLORS.text }]}>
-            {isRTL ? 'الدعم الفني' : 'Customer Support'}
-          </Text>
-          <Text style={{ color: COLORS.textSecondary, fontSize: 11, marginTop: 2 }}>
-            {isRTL ? 'سيرد عليك فريقنا في أقرب وقت' : "We'll reply as soon as we can"}
-          </Text>
-        </View>
-        <View style={{ width: 32 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'الدعم الفني' : 'Customer Support'}
+        subtitle={isRTL ? 'سيرد عليك فريقنا في أقرب وقت' : "We'll reply as soon as we can"}
+        onBack={() => safeBack('/(customer)')}
+      />
 
       {loading ? (
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
@@ -189,7 +179,7 @@ export default function SupportChatScreen() {
             }}
           />
 
-          <View style={[styles.inputBar, { backgroundColor: COLORS.card, borderTopColor: COLORS.border, paddingBottom: 8 + insets.bottom }]}>
+          <View style={[styles.inputBar, { paddingBottom: 8 + insets.bottom }]}>
             <TextInput
               value={input}
               onChangeText={setInput}
@@ -226,25 +216,15 @@ export default function SupportChatScreen() {
 const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      backgroundColor: C.card,
-      borderBottomWidth: 1,
-      borderBottomColor: C.border,
-    },
-    title: { fontSize: 17, fontWeight: '700' },
     msgRow: { flexDirection: 'row', marginVertical: 4 },
     bubble: { maxWidth: CHAT_BUBBLE_MAX_WIDTH, ...CHAT_BUBBLE },
     inputBar: {
       // Send button always on the RIGHT (user preference), in both languages.
       flexDirection: 'row',
       alignItems: 'flex-end',
-      padding: 8,
       gap: 8,
-      borderTopWidth: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
     },
     input: {
       ...CHAT_INPUT,

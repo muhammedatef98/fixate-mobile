@@ -21,8 +21,6 @@ import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import { fmtAdminDate } from '../utils/dateFormat';
 import {
   adminListAll,
@@ -41,6 +39,11 @@ import {
   type MarketReportRow,
 } from '../services/marketReportsService';
 import { AdminFilterChips, AdminStatusPill, type AdminFilterChip } from '../components/admin/AdminUI';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import HeaderAction from '../components/ui/HeaderAction';
+import { getFriendlyError } from '../utils/errorMessages';
+import ErrorState from '../components/ErrorState';
+import HorizontalStrip from '../components/HorizontalStrip';
 
 type ReportStatusFilter = 'all' | 'pending' | 'reviewed' | 'dismissed';
 
@@ -96,6 +99,7 @@ export default function AdminMarketScreen() {
 
   const [listings, setListings] = useState<MarketListing[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<ListingStatus>('pending');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -119,6 +123,9 @@ export default function AdminMarketScreen() {
     setLoading(true);
     try {
       setListings(await adminListAll());
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -131,8 +138,8 @@ export default function AdminMarketScreen() {
     setReportsLoading(true);
     try {
       setReports(await adminListMarketReports());
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setReportsLoading(false);
       setRefreshing(false);
@@ -160,8 +167,8 @@ export default function AdminMarketScreen() {
               setReports((prev) =>
                 prev.map((x) => (x.id === r.id ? { ...x, status: 'reviewed' } : x))
               );
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -173,8 +180,8 @@ export default function AdminMarketScreen() {
               setReports((prev) =>
                 prev.map((x) => (x.id === r.id ? { ...x, status: 'dismissed' } : x))
               );
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -188,8 +195,8 @@ export default function AdminMarketScreen() {
               // drop every report pointing at it from the local list too.
               setReports((prev) => prev.filter((x) => x.listing_id !== r.listing_id));
               removeFromList(r.listing_id);
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -208,8 +215,8 @@ export default function AdminMarketScreen() {
     setBusyId(l.id);
     try {
       replaceInList(await adminApprove(l.id));
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setBusyId(null);
     }
@@ -219,8 +226,8 @@ export default function AdminMarketScreen() {
     setBusyId(l.id);
     try {
       replaceInList(await adminRestore(l.id));
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setBusyId(null);
     }
@@ -258,8 +265,8 @@ export default function AdminMarketScreen() {
         removeFromList(listing.id);
       }
       setPrompt(null);
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setBusyId(null);
     }
@@ -341,25 +348,11 @@ export default function AdminMarketScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <AnimatedBackButton
-          onPress={() => router.back()}
-          color={COLORS.text}
-          backgroundColor={COLORS.surface ?? COLORS.background}
-          size={42}
-          iconSize={22}
-          rtl
-        />
-        <Text style={styles.title}>{isRTL ? 'إدارة السوق' : 'Marketplace'}</Text>
-        <TouchableOpacity
-          onPress={() => {
-            setRefreshing(true);
-            if (view === 'reports') loadReports(); else load();
-          }}
-        >
-          <MaterialCommunityIcons name="refresh" size={22} color={COLORS.text} />
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'إدارة السوق' : 'Marketplace'}
+        onBack={() => router.back()}
+        right={<HeaderAction icon="refresh" onPress={() => { setRefreshing(true); if (view === 'reports') loadReports(); else load(); }} accessibilityLabel={isRTL ? 'تحديث' : 'Refresh'} />}
+      />
 
       {/* Top-level view switch: marketplace listings vs. listing reports. */}
       <View style={styles.segment}>
@@ -400,11 +393,10 @@ export default function AdminMarketScreen() {
       <>
       {/* Status filter strip — eight states, horizontally scrollable so the
           tiles stay legible on every device width. */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        style={{ maxHeight: 84 }}
-        contentContainerStyle={styles.statsRow}
+      <HorizontalStrip
+        isRTL={isRTL}
+        style={Platform.OS === 'web' ? undefined : { maxHeight: 84 }}
+        contentStyle={styles.statsRow}
       >
         {STATUS_FILTERS.map((s) => {
           const meta = STATUS_META[s];
@@ -427,7 +419,7 @@ export default function AdminMarketScreen() {
             </TouchableOpacity>
           );
         })}
-      </ScrollView>
+      </HorizontalStrip>
 
       <ScrollView
         contentContainerStyle={{ padding: SPACING.lg, gap: SPACING.md, paddingBottom: 40 }}
@@ -441,6 +433,8 @@ export default function AdminMarketScreen() {
       >
         {loading && filtered.length === 0 ? (
           <ActivityIndicator color={COLORS.primary} style={{ marginTop: 40 }} />
+        ) : loadFailed && listings.length === 0 ? (
+          <ErrorState onRetry={load} />
         ) : filtered.length === 0 ? (
           <View style={styles.empty}>
             <MaterialCommunityIcons
@@ -728,13 +722,7 @@ function ReportsView(props: {
 
 const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
-  header: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: SPACING.lg,
-  },
-  title: { fontSize: 20, fontWeight: '800', color: C.text },
+  title: { fontSize: 20, fontWeight: '700', color: C.text },
   empty: { alignItems: 'center', justifyContent: 'center', padding: 50, gap: 6 },
   segment: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -752,14 +740,14 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
     borderWidth: 1,
     borderColor: C.border,
   },
-  segmentText: { fontSize: 14, fontWeight: '800' },
+  segmentText: { fontSize: 14, fontWeight: '700' },
   reportTopRow: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
     alignItems: 'center',
     gap: 8,
   },
   reportListingTitle: {
-    flex: 1, color: C.text, fontWeight: '800', fontSize: 15,
+    flex: 1, color: C.text, fontWeight: '700', fontSize: 15,
     textAlign: isRTL ? 'right' : 'left',
   },
   reportReason: {
@@ -795,7 +783,7 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
     gap: 2,
     minWidth: 86,
   },
-  statValue: { fontSize: 18, fontWeight: '900' },
+  statValue: { fontSize: 18, fontWeight: '700' },
   statLabel: { fontSize: 10, color: C.textSecondary, fontWeight: '700' },
   card: {
     backgroundColor: C.card,
@@ -813,9 +801,9 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
     alignItems: 'center',
     gap: 8,
   },
-  cardTitle: { color: C.text, fontWeight: '800', fontSize: 15, flex: 1, textAlign: isRTL ? 'right' : 'left' },
+  cardTitle: { color: C.text, fontWeight: '700', fontSize: 15, flex: 1, textAlign: isRTL ? 'right' : 'left' },
   statusPill: { paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 },
-  statusPillText: { fontSize: 10, fontWeight: '800' },
+  statusPillText: { fontSize: 10, fontWeight: '700' },
   cardSub: { color: C.textSecondary, fontSize: 12, marginTop: 3, textAlign: isRTL ? 'right' : 'left' },
   metaRow: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -824,7 +812,7 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
     marginTop: 6,
     flexWrap: 'wrap',
   },
-  price: { color: C.primary, fontWeight: '800', fontSize: 14 },
+  price: { color: C.primary, fontWeight: '700', fontSize: 14 },
   metaDim: { color: C.textSecondary, fontSize: 11 },
   reasonBlock: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -854,7 +842,7 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
     borderRadius: BORDER_RADIUS.md,
   },
   actionGhost: { backgroundColor: 'transparent', borderWidth: 1 },
-  actionText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+  actionText: { color: '#fff', fontWeight: '700', fontSize: 12 },
 
   modalBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' },
   sheet: {
@@ -865,7 +853,7 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
     borderTopRightRadius: 22,
   },
   sheetHandle: { width: 40, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 12 },
-  sheetTitle: { color: C.text, fontWeight: '800', fontSize: 17, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' },
+  sheetTitle: { color: C.text, fontWeight: '700', fontSize: 18, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' },
   sheetHint: { color: C.textSecondary, fontSize: 12, lineHeight: 17, marginBottom: 12, textAlign: isRTL ? 'right' : 'left' },
   sheetInput: {
     borderWidth: 1,
@@ -890,5 +878,5 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
     alignItems: 'center',
     borderRadius: BORDER_RADIUS.md,
   },
-  sheetPrimaryText: { color: '#fff', fontWeight: '800' },
+  sheetPrimaryText: { color: '#fff', fontWeight: '700' },
 });

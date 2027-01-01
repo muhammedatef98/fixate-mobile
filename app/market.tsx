@@ -4,7 +4,6 @@ import {
   Text,
   StyleSheet,
   TouchableOpacity,
-  Pressable,
   SafeAreaView,
   StatusBar,
   ScrollView,
@@ -17,7 +16,6 @@ import {
   Platform,
   Alert,
   Animated,
-  type LayoutChangeEvent,
 } from 'react-native';
 import { Image } from 'expo-image';
 import { useRouter, useLocalSearchParams } from 'expo-router';
@@ -27,7 +25,6 @@ import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { listMyFavoriteIds, addFavorite, removeFavorite } from '../services/marketFavoritesService';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import {
   browseListings,
   countListings,
@@ -42,10 +39,14 @@ import SaudiCityPicker from '../components/SaudiCityPicker';
 import VerifiedBadge from '../components/VerifiedBadge';
 import { supabase } from '../services/supabaseClient';
 import SkeletonLoader from '../components/SkeletonLoader';
+import ErrorState from '../components/ErrorState';
+import { getFriendlyError } from '../utils/errorMessages';
+import { logger } from '../utils/logger';
 import MarketBottomTabs, { MARKET_TABS_HEIGHT } from '../components/MarketBottomTabs';
 import { AnimatedTouchable } from '../components/ui/PressableScale';
 import { AdminFilterChips, type AdminFilterChip } from '../components/admin/AdminUI';
 import { Riyal } from '../components/Riyal';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 // Tiny SVG blurhash-equivalent placeholder used while the network image
 // streams in. expo-image fades the real image in over this, so cards never
@@ -54,7 +55,7 @@ import { Riyal } from '../components/Riyal';
 const IMG_BLURHASH = 'L6PZfSi_.AyE_3t7t7R**0o#DgR4';
 
 const { width: SCREEN_W } = Dimensions.get('window');
-const GRID_GUTTER = 12;
+const GRID_GUTTER = 16;
 const CARD_W = (SCREEN_W - GRID_GUTTER * 3) / 2;
 
 // Items posted within this window get a "🔥 Hot" badge — buyers scan
@@ -198,6 +199,7 @@ export default function MarketScreen() {
   const [hasMore, setHasMore] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [total, setTotal] = useState(0);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   // The result grid fades in on every filter change (the active category is
   // now indicated by the AdminFilterChips pill style rather than a sliding
   // underline — see CHANGE 6).
@@ -334,12 +336,16 @@ export default function MarketScreen() {
       setPage(0);
       setHasMore(next.length === BROWSE_PAGE_SIZE);
       setVerifiedSellers({});
+      setErrorMessage(null);
       await mergeVerifiedSellers(next);
+    } catch (e) {
+      logger.warn('market load failed', e);
+      setErrorMessage(getFriendlyError(e, language));
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [activeFilters, mergeVerifiedSellers]);
+  }, [activeFilters, mergeVerifiedSellers, language]);
 
   /** Pages the next batch in as the buyer nears the end of the grid. Without
    *  this the feed silently stopped at the first 20 listings. */
@@ -358,6 +364,9 @@ export default function MarketScreen() {
       setPage(nextPage);
       setHasMore(batch.length === BROWSE_PAGE_SIZE);
       await mergeVerifiedSellers(batch);
+    } catch (e) {
+      // Keep what is on screen; scrolling again retries this page.
+      logger.warn('market next page failed', e);
     } finally {
       setLoadingMore(false);
     }
@@ -461,7 +470,7 @@ export default function MarketScreen() {
         </View>
 
         <View style={styles.cardBody}>
-          <Text style={styles.cardTitle} numberOfLines={2}>{item.title}</Text>
+          <Text style={styles.cardTitle} numberOfLines={1}>{item.title}</Text>
 
           <View style={styles.priceRow}>
             <Text style={styles.cardCurrency}><Riyal /></Text>
@@ -537,16 +546,10 @@ export default function MarketScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-        <View style={styles.header}>
-          <AnimatedTouchable onPress={() => router.back()} accessibilityRole="button">
-            <RTLIonicon name="chevron-back" size={26} color={COLORS.text} />
-          </AnimatedTouchable>
-          <Text style={styles.title}>{isRTL ? 'سوق Fixate' : 'Fixate Market'}</Text>
-          <View style={{ width: 28 }} />
-        </View>
+        <ScreenHeader title={isRTL ? 'سوق Fixate' : 'Fixate Market'} />
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 }}>
           <Ionicons name="storefront-outline" size={56} color={COLORS.textSecondary} />
-          <Text style={{ color: COLORS.text, fontSize: 18, fontWeight: '800', marginTop: 12, textAlign: 'center' }}>
+          <Text style={{ color: COLORS.text, fontSize: 18, fontWeight: '700', marginTop: 12, textAlign: 'center' }}>
             {isRTL ? 'السوق متوقّف مؤقتاً' : 'Marketplace is temporarily off'}
           </Text>
           <Text style={{ color: COLORS.textSecondary, fontSize: 13, marginTop: 6, textAlign: 'center', lineHeight: 19 }}>
@@ -562,19 +565,9 @@ export default function MarketScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <AnimatedTouchable
-          onPress={() => router.back()}
-          style={styles.headerIconBtn}
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        >
-          <RTLIonicon name="chevron-back" size={20} color={COLORS.text} />
-        </AnimatedTouchable>
-        <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 8 }}>
-          <Text style={styles.title}>{isRTL ? 'سوق Fixate' : 'Fixate Market'}</Text>
-        </View>
-        <View style={styles.headerActions}>
+      <ScreenHeader
+        title={isRTL ? 'سوق Fixate' : 'Fixate Market'}
+        right={<View style={styles.headerActions}>
           <AnimatedTouchable
             onPress={() => setSavedOnly((v) => !v)}
             style={[
@@ -595,8 +588,8 @@ export default function MarketScreen() {
               </View>
             )}
           </AnimatedTouchable>
-        </View>
-      </View>
+        </View>}
+      />
 
       {/* Search + filter button */}
       <View style={styles.searchRow}>
@@ -611,7 +604,7 @@ export default function MarketScreen() {
             returnKeyType="search"
           />
           {search.length > 0 && (
-            <AnimatedTouchable onPress={() => setSearch('')}>
+            <AnimatedTouchable accessibilityLabel={isRTL ? 'مسح البحث' : 'Clear search'} onPress={() => setSearch('')}>
               <Ionicons name="close-circle" size={18} color={COLORS.textSecondary} />
             </AnimatedTouchable>
           )}
@@ -656,6 +649,8 @@ export default function MarketScreen() {
       >
       {loading && listings.length === 0 ? (
         renderSkeletonGrid()
+      ) : errorMessage && listings.length === 0 ? (
+        <ErrorState message={errorMessage} onRetry={load} />
       ) : displayedListings.length === 0 ? (
         <View style={styles.center}>
           <View style={[styles.emptyIconBubble, { backgroundColor: COLORS.primary + '15' }]}>
@@ -807,7 +802,7 @@ export default function MarketScreen() {
                     style={{
                       color: active ? COLORS.primary : COLORS.text,
                       fontSize: 15,
-                      fontWeight: active ? '800' : '600',
+                      fontWeight: active ? '700' : '600',
                     }}
                   >
                     {isRTL ? s.ar : s.en}
@@ -864,7 +859,7 @@ export default function MarketScreen() {
               placeholder={isRTL ? 'كل المدن' : 'All cities'}
             />
 
-            <Text style={styles.sheetLabel}>{isRTL ? 'السعر (ر.س)' : 'Price (SAR)'}</Text>
+            <Text style={styles.sheetLabel}>{isRTL ? 'السعر (ريال)' : 'Price (SAR)'}</Text>
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8 }}>
               <TextInput
                 value={minPrice}
@@ -957,23 +952,15 @@ export default function MarketScreen() {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 12,
-      paddingTop: SPACING.md,
-      paddingBottom: SPACING.sm,
-    },
     headerActions: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
       gap: 8,
     },
     headerIconBtn: {
-      width: 38,
-      height: 38,
-      borderRadius: 12,
+      width: 44,
+      height: 44,
+      borderRadius: 22,
       backgroundColor: C.card,
       alignItems: 'center',
       justifyContent: 'center',
@@ -995,24 +982,13 @@ const createStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    headerBadgeText: { color: '#fff', fontSize: 9, fontWeight: '800' },
-    title: { fontSize: 17, fontWeight: '800', color: C.text, letterSpacing: -0.2 },
-    subtitle: { fontSize: 11, color: C.textSecondary, fontWeight: '700', marginTop: 1 },
-    headerActionBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: C.card,
-      borderWidth: 1,
-      borderColor: C.border,
-    },
+    headerBadgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
+    title: { fontSize: 18, fontWeight: '700', color: C.text, },
     searchRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
       gap: 10,
-      paddingHorizontal: SPACING.lg,
+      paddingHorizontal: GRID_GUTTER,
       marginBottom: 8,
     },
     searchBox: {
@@ -1032,7 +1008,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       shadowRadius: 6,
       elevation: 1,
     },
-    searchInput: { flex: 1, fontSize: 14.5, paddingVertical: Platform.OS === 'ios' ? 0 : 4, fontWeight: '600' },
+    searchInput: { flex: 1, fontSize: 15, paddingVertical: Platform.OS === 'ios' ? 0 : 4, fontWeight: '600' },
     filterBtn: {
       width: 48,
       height: 48,
@@ -1060,54 +1036,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    filterBadgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
-    deviceStrip: {
-      paddingHorizontal: SPACING.lg,
-      gap: 8,
-      paddingVertical: 10,
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-    },
-    // Chip geometry tuned for Arabic labels — taller pill (38) with
-    // generous horizontal padding so words like "لابتوب" / "تابلت" never
-    // clip and the icon+text never look squished. Single-line guarantee
-    // via numberOfLines={1} on the label.
-    // Chips are transparent so the sliding `deviceChipPill` below shows through
-    // as the active background. The chip itself only lays out icon + label.
-    deviceChip: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 7,
-      paddingHorizontal: 14,
-      height: 40,
-      borderRadius: 14,
-      backgroundColor: 'transparent',
-    },
-    // The single moving indicator. Positioned absolutely and animated (x/width)
-    // to sit under the active chip — primary-tinted surface, primary border,
-    // soft lift. `top` matches the strip's vertical padding so it frames the
-    // 40px chip exactly.
-    deviceChipPill: {
-      position: 'absolute',
-      top: 10,
-      height: 40,
-      borderRadius: 14,
-      backgroundColor: C.primarySoft,
-      borderWidth: 1.5,
-      borderColor: C.primary,
-      shadowColor: C.primary,
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.18,
-      shadowRadius: 10,
-      elevation: 3,
-    },
-    deviceChipText: {
-      color: C.textSecondary,
-      fontSize: 13.5,
-      fontWeight: '700',
-      letterSpacing: -0.1,
-    },
-    deviceChipTextActive: { color: C.primary, fontWeight: '800' },
+    filterBadgeText: { color: '#fff', fontSize: 10, fontWeight: '700' },
 
     // Result bar — small but high-value: tells the buyer "we found N
     // items, sorted by X" and gives them a one-tap shortcut to change
@@ -1122,7 +1051,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     },
     resultCount: { color: C.textSecondary, fontSize: 12, fontWeight: '700' },
     gridFooter: { paddingVertical: 20, alignItems: 'center' },
-    gridFooterText: { color: C.textLight, fontSize: 12, fontWeight: '600' },
+    gridFooterText: { color: C.textSecondary, fontSize: 12, fontWeight: '600' },
     sortChip: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -1168,17 +1097,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       shadowRadius: 6,
       elevation: 3,
     },
-    hotBadgeText: { color: '#fff', fontSize: 10, fontWeight: '900', letterSpacing: 0.3 },
-    verifiedBadge: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 3,
-      backgroundColor: C.primary,
-      paddingHorizontal: 7,
-      paddingVertical: 3,
-      borderRadius: 6,
-    },
-    verifiedBadgeText: { color: '#fff', fontSize: 9.5, fontWeight: '800' },
+    hotBadgeText: { color: '#fff', fontSize: 10, fontWeight: '700', },
     certifiedBadge: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -1188,14 +1107,14 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 3,
       borderRadius: 999,
     },
-    certifiedBadgeText: { color: '#fff', fontSize: 9.5, fontWeight: '800' },
+    certifiedBadgeText: { color: '#fff', fontSize: 11, fontWeight: '700' },
     heartBtn: {
       position: 'absolute',
       top: 8,
       [isRTL ? 'left' : 'right']: 8,
-      width: 30,
-      height: 30,
-      borderRadius: 15,
+      width: 34,
+      height: 34,
+      borderRadius: 17,
       backgroundColor: 'rgba(0,0,0,0.4)',
       alignItems: 'center',
       justifyContent: 'center',
@@ -1207,7 +1126,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderRadius: 6,
       marginStart: 4,
     },
-    condInlineText: { color: C.primary, fontSize: 10, fontWeight: '800' },
+    condInlineText: { color: C.primary, fontSize: 10, fontWeight: '700' },
     cardImagePlaceholder: { alignItems: 'center', justifyContent: 'center' },
     imageCountPill: {
       position: 'absolute',
@@ -1222,17 +1141,6 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderRadius: 999,
     },
     imageCountText: { color: '#fff', fontSize: 10, fontWeight: '700' },
-    conditionPill: {
-      position: 'absolute',
-      bottom: 8,
-      left: isRTL ? undefined : 8,
-      right: isRTL ? 8 : undefined,
-      backgroundColor: 'rgba(0,0,0,0.7)',
-      paddingHorizontal: 8,
-      paddingVertical: 3,
-      borderRadius: 999,
-    },
-    conditionText: { color: '#fff', fontSize: 10, fontWeight: '700' },
     soldOverlay: {
       ...StyleSheet.absoluteFillObject,
       backgroundColor: 'rgba(15,23,32,0.35)',
@@ -1251,18 +1159,16 @@ const createStyles = (C: any, isRTL: boolean) =>
     soldBadgeText: {
       color: '#fff',
       fontSize: 13,
-      fontWeight: '800',
-      letterSpacing: 0.3,
+      fontWeight: '700',
     },
-    cardBody: { padding: 10, gap: 6 },
+    cardBody: { padding: 12, gap: 6 },
     cardTitle: {
       color: C.text,
       fontWeight: '700',
-      fontSize: 13.5,
-      lineHeight: 18,
+      fontSize: 14,
+      lineHeight: 22,
       textAlign: isRTL ? 'right' : 'left',
       writingDirection: isRTL ? 'rtl' : 'ltr',
-      minHeight: 36,
     },
     // Riyal symbol always LEFT of the amount, in both languages; the row
     // still right-aligns as a block in Arabic.
@@ -1272,7 +1178,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       gap: 4,
       justifyContent: isRTL ? 'flex-end' : 'flex-start',
     },
-    cardPrice: { color: C.primary, fontWeight: '900', fontSize: 17, letterSpacing: -0.2 },
+    cardPrice: { color: C.primary, fontWeight: '700', fontSize: 18, },
     cardCurrency: { color: C.primary, fontSize: 13, opacity: 0.85 },
     cardMetaRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -1287,24 +1193,6 @@ const createStyles = (C: any, isRTL: boolean) =>
     },
     cardMetaText: { color: C.textSecondary, fontSize: 11 },
     metaDot: { color: C.textSecondary, fontSize: 11, opacity: 0.6 },
-    trustRow: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: 6,
-      marginTop: 2,
-      minHeight: 18,
-    },
-    verifyChip: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 3,
-      backgroundColor: C.primary + '15',
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      borderRadius: 999,
-    },
-    verifyChipText: { color: C.primary, fontWeight: '700', fontSize: 10 },
 
     center: {
       flex: 1,
@@ -1317,7 +1205,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     emptyIconBubble: {
       width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center',
     },
-    emptyTitle: { color: C.text, fontWeight: '800', fontSize: 16, marginTop: 10 },
+    emptyTitle: { color: C.text, fontWeight: '700', fontSize: 16, marginTop: 10 },
     emptySub: { color: C.textSecondary, textAlign: 'center', fontSize: 13, lineHeight: 19 },
     emptyCta: {
       marginTop: 18,
@@ -1333,7 +1221,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       shadowRadius: 10,
       elevation: 3,
     },
-    emptyCtaText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+    emptyCtaText: { color: '#fff', fontWeight: '700', fontSize: 13 },
 
     // Floating action button — a circular "+" only. Soft elevation, sits
     // above the grid, dropped into the tab bar's vertical zone so it reads
@@ -1365,7 +1253,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderTopRightRadius: 22,
     },
     sheetHandle: { width: 40, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: 12 },
-    sheetTitle: { color: C.text, fontWeight: '800', fontSize: 16, marginBottom: 14 },
+    sheetTitle: { color: C.text, fontWeight: '700', fontSize: 16, marginBottom: 14 },
     sheetLabel: { color: C.textSecondary, fontWeight: '700', fontSize: 12, marginTop: 12, marginBottom: 8 },
     sheetChips: { flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8 },
     sheetChip: {
@@ -1408,5 +1296,5 @@ const createStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center', justifyContent: 'center',
       borderRadius: BORDER_RADIUS.md,
     },
-    sheetPrimaryText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+    sheetPrimaryText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   });

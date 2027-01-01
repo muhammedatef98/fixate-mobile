@@ -3,21 +3,18 @@ import {
   View,
   Text,
   StyleSheet,
-  TextInput,
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
   ScrollView,
   RefreshControl,
 } from 'react-native';
-import { useRouter } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
-import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
-import { safeBack } from '../utils/navigation';
+import { getColors, SPACING } from '../constants/theme';
 import { supabase } from '../services/supabaseClient';
 import {
   AdminScreenHeader,
@@ -29,8 +26,11 @@ import {
   type AdminFilterChip,
 } from '../components/admin/AdminUI';
 import { fmtAdminDate } from '../utils/dateFormat';
+import { Button } from '../components/ui/Button';
 import { Riyal } from '../components/Riyal';
 import GearLoader from '../components/GearLoader';
+import { deviceName } from '../utils/deviceName';
+import ErrorState from '../components/ErrorState';
 
 interface AdminOrder {
   id: string;
@@ -71,10 +71,16 @@ const STATUS_META = (s: string, isRTL: boolean): { label: string; color: string 
   return m ? { label: isRTL ? m.ar : m.en, color: m.color } : { label: s, color: '#8A94A3' };
 };
 
-const TERMINAL = ['completed', 'cancelled'];
+const UUID = /^[0-9a-f-]{36}$/i;
+/** Closed without a repair: cancelled, declined, or no offer in time. */
+const CLOSED = ['cancelled', 'rejected', 'expired'];
+const PAGE = 150;
 
 export default function AdminOrdersScreen() {
   const router = useRouter();
+  // Opened from a person's file: only the orders they are part of.
+  const params = useLocalSearchParams<{ person?: string; name?: string }>();
+  const person = UUID.test(params.person ?? '') ? params.person : undefined;
   const { language, isDark } = useApp();
   const { userProfile } = useAuth();
   const COLORS = getColors(isDark);
@@ -82,9 +88,11 @@ export default function AdminOrdersScreen() {
 
   const [orders, setOrders] = useState<AdminOrder[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<FilterKey>('all');
   const [search, setSearch] = useState('');
+  const [limit, setLimit] = useState(PAGE);
 
   const { isAdmin, checking: adminChecking } = useIsAdmin();
   // Gate on the admin check (JWT claim + RBAC RPC), never on the users-row
@@ -94,23 +102,28 @@ export default function AdminOrdersScreen() {
 
   const load = useCallback(async () => {
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from('orders')
         .select(
-          'id, order_number, device_brand, device_model, status, estimated_price, accepted_offer_amount, final_price, customer_phone, created_at, user_id, customer:users!user_id(name)'
+          'id, order_number, device_brand, device_model, status, estimated_price, accepted_offer_amount, final_price, customer_phone, created_at, user_id, customer:users!user_id(name, phone)'
         )
         .is('deleted_at', null)
         .order('created_at', { ascending: false })
-        .limit(150);
+        .limit(limit);
+      if (person) query = query.or(`user_id.eq.${person},technician_id.eq.${person}`);
+      const { data, error } = await query;
       if (error) throw error;
-      setOrders((data ?? []) as AdminOrder[]);
+      // An open order carries no phone (technicians can read it).
+      const rows = (data ?? []) as unknown as (AdminOrder & { customer?: { phone?: string | null } | null })[];
+      setOrders(rows.map((o) => ({ ...o, customer_phone: o.customer_phone || o.customer?.phone || null })));
+      setLoadFailed(false);
     } catch {
-      // non-fatal
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [person, limit]);
 
   useEffect(() => {
     if (profileLoaded && isAdmin) load();
@@ -128,8 +141,8 @@ export default function AdminOrdersScreen() {
           : filter === 'completed'
             ? o.status === 'completed'
             : filter === 'cancelled'
-              ? o.status === 'cancelled'
-              : !TERMINAL.includes(o.status) && o.status !== 'pending';
+              ? CLOSED.includes(o.status)
+              : !CLOSED.includes(o.status) && o.status !== 'pending' && o.status !== 'completed';
     if (!statusOk) return false;
     if (!q) return true;
     const customerName = Array.isArray(o.customer)
@@ -137,7 +150,7 @@ export default function AdminOrdersScreen() {
       : (o.customer?.name ?? '');
     return (
       (o.order_number ?? '').toLowerCase().includes(q) ||
-      [o.device_brand, o.device_model].filter(Boolean).join(' ').toLowerCase().includes(q) ||
+      deviceName(o.device_brand, o.device_model).toLowerCase().includes(q) ||
       (o.customer_phone ?? '').toLowerCase().includes(q) ||
       customerName.toLowerCase().includes(q)
     );
@@ -173,7 +186,7 @@ export default function AdminOrdersScreen() {
       acc.all++;
       if (o.status === 'pending') acc.pending++;
       else if (o.status === 'completed') acc.completed++;
-      else if (o.status === 'cancelled') acc.cancelled++;
+      else if (CLOSED.includes(o.status)) acc.cancelled++;
       else acc.active++;
       return acc;
     },
@@ -185,14 +198,18 @@ export default function AdminOrdersScreen() {
     { key: 'pending', ar: 'بانتظار العروض', en: 'Awaiting offers', count: counts.pending },
     { key: 'active', ar: 'قيد التنفيذ', en: 'In progress', count: counts.active },
     { key: 'completed', ar: 'مكتملة', en: 'Completed', count: counts.completed },
-    { key: 'cancelled', ar: 'ملغاة', en: 'Cancelled', count: counts.cancelled },
+    { key: 'cancelled', ar: 'ملغاة أو منتهية', en: 'Cancelled or expired', count: counts.cancelled },
   ];
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <AdminScreenHeader
-        title={isRTL ? 'إدارة الطلبات' : 'Orders Management'}
+        title={
+          person
+            ? isRTL ? `طلبات ${params.name || 'المستخدم'}` : `Orders of ${params.name || 'this person'}`
+            : isRTL ? 'إدارة الطلبات' : 'Orders Management'
+        }
         subtitle={
           isRTL ? `${visible.length} من ${orders.length}` : `${visible.length} of ${orders.length}`
         }
@@ -230,6 +247,8 @@ export default function AdminOrdersScreen() {
       >
         {loading ? (
           <GearLoader size={48} style={{ marginTop: 40 }} />
+        ) : loadFailed && orders.length === 0 ? (
+          <ErrorState onRetry={() => { setLoading(true); void load(); }} />
         ) : visible.length === 0 ? (
           <AdminEmptyState
             icon="clipboard-text-outline"
@@ -291,7 +310,7 @@ export default function AdminOrdersScreen() {
                 </View>
                 <View style={styles.cardTop}>
                   <Text style={styles.device} numberOfLines={1}>
-                    {[o.device_brand, o.device_model].filter(Boolean).join(' ') ||
+                    {deviceName(o.device_brand, o.device_model) ||
                       (isRTL ? 'طلب' : 'Order')}
                   </Text>
                   <AdminStatusPill label={meta.label} tone={tone.tone} icon={tone.icon} />
@@ -316,6 +335,17 @@ export default function AdminOrdersScreen() {
             );
           })
         )}
+        {!loading && orders.length >= limit && (
+          <Button
+            title={isRTL ? 'عرض طلبات أقدم' : 'Show older orders'}
+            variant="outline"
+            loading={refreshing}
+            onPress={() => {
+              setRefreshing(true);
+              setLimit(limit + PAGE);
+            }}
+          />
+        )}
       </ScrollView>
     </SafeAreaView>
   );
@@ -324,33 +354,6 @@ export default function AdminOrdersScreen() {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.m,
-      paddingVertical: SPACING.m,
-    },
-    title: { fontSize: 20, fontWeight: '800', color: C.text },
-    searchWrap: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 8,
-      marginHorizontal: SPACING.lg,
-      marginBottom: SPACING.sm,
-      paddingHorizontal: 12,
-      height: 44,
-      borderRadius: BORDER_RADIUS.md,
-      borderWidth: 1,
-      borderColor: C.border,
-      backgroundColor: C.card,
-    },
-    searchInput: {
-      flex: 1,
-      color: C.text,
-      fontSize: 13,
-      textAlign: isRTL ? 'right' : 'left',
-    },
     cardNumRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -366,25 +369,12 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 3,
       borderRadius: 999,
     },
-    numBadgeText: { color: C.primary, fontWeight: '800', fontSize: 11 },
-    filterRow: { paddingHorizontal: SPACING.lg, gap: 8, alignItems: 'center' },
-    filterChip: {
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: C.border,
-      backgroundColor: C.card,
-    },
-    filterChipText: { color: C.text, fontWeight: '700', fontSize: 13 },
+    numBadgeText: { color: C.primary, fontWeight: '700', fontSize: 11 },
     card: {
       backgroundColor: C.card,
       borderRadius: 18,
       borderWidth: 1,
       borderColor: C.border,
-      ...(isRTL
-        ? { borderRightWidth: 4, borderRightColor: C.primary }
-        : { borderLeftWidth: 4, borderLeftColor: C.primary }),
       padding: 16,
       marginBottom: 14,
       shadowColor: '#000',
@@ -399,19 +389,16 @@ const createStyles = (C: any, isRTL: boolean) =>
       justifyContent: 'space-between',
       gap: 10,
     },
-    device: { color: C.text, fontWeight: '800', fontSize: 15, flex: 1 },
-    statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-    statusPillText: { fontSize: 11, fontWeight: '800' },
+    device: { color: C.text, fontWeight: '700', fontSize: 15, flex: 1 },
     cardBottom: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
       marginTop: 8,
     },
-    meta: { color: C.textSecondary, fontSize: 13 },
     metaPrimary: {
       color: C.text,
-      fontSize: 13.5,
+      fontSize: 14,
       fontWeight: '700',
       textAlign: isRTL ? 'right' : 'left',
     },
@@ -421,7 +408,6 @@ const createStyles = (C: any, isRTL: boolean) =>
       marginTop: 2,
       textAlign: isRTL ? 'right' : 'left',
     },
-    price: { color: C.primary, fontWeight: '800', fontSize: 14 },
+    price: { color: C.primary, fontWeight: '700', fontSize: 14 },
     date: { color: C.textLight, fontSize: 11, marginTop: 6, textAlign: isRTL ? 'right' : 'left' },
-    empty: { alignItems: 'center', paddingVertical: 60 },
   });

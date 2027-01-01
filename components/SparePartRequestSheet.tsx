@@ -145,10 +145,10 @@ const makeStyles = (C: any, isRTL: boolean) =>
       paddingBottom: Platform.OS === 'ios' ? 34 : SPACING.lg,
     },
     header: { alignItems: 'center', justifyContent: 'space-between' },
-    title: { fontSize: 18, fontWeight: '800', color: C.text, textAlign: isRTL ? 'right' : 'left' },
-    subtitle: { fontSize: 12.5, color: C.textSecondary, marginTop: 4, marginBottom: 14, textAlign: isRTL ? 'right' : 'left' },
+    title: { fontSize: 18, fontWeight: '700', color: C.text, textAlign: isRTL ? 'right' : 'left' },
+    subtitle: { fontSize: 13, color: C.textSecondary, marginTop: 4, marginBottom: 14, textAlign: isRTL ? 'right' : 'left' },
     empty: { alignItems: 'center', paddingVertical: 30, gap: 10 },
-    emptyText: { color: C.textSecondary, fontSize: 13.5, textAlign: 'center' },
+    emptyText: { color: C.textSecondary, fontSize: 14, textAlign: 'center' },
     row: {
       alignItems: 'center',
       gap: 12,
@@ -167,5 +167,5 @@ const makeStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 9,
       borderRadius: 999,
     },
-    waBtnText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+    waBtnText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   });

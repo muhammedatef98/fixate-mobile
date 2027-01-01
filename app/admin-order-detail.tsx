@@ -17,16 +17,21 @@ import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { PAYMENT_MODE_LABELS, type PaymentMode } from '../utils/paymentPlan';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import { supabase } from '../services/supabaseClient';
 import ImageViewer from '../components/ImageViewer';
-import { fmtAdminDate, fmtAdminDateTime, fmtAdminNumber } from '../utils/dateFormat';
+import { fmtAdminDateTime, fmtAdminNumber } from '../utils/dateFormat';
 import { logger } from '../utils/logger';
 import { resolveStorageUrls } from '../utils/resolveStorageUrls';
 import { getOrderTimeline, actorTypeLabel, timelineEventLabel, type OrderTimelineEvent } from '../services/orderTimelineService';
 import GearLoader from '../components/GearLoader';
+import { deviceName } from '../utils/deviceName';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import ErrorState from '../components/ErrorState';
+import OrderControls from '../components/admin/order/OrderControls';
+import OrderRecords from '../components/admin/order/OrderRecords';
+import { getOrderTotals } from '../utils/orderMoney';
+import { estimatedRepairLabel } from '../utils/estimatedRepair';
 
 const STATUS_META = (s: string, isRTL: boolean): { label: string; color: string } => {
   const map: Record<string, { ar: string; en: string; color: string }> = {
@@ -73,6 +78,12 @@ const paymentStatusLabel = (s: string | null | undefined, isRTL: boolean): { lab
       return { label: isRTL ? 'مدفوع' : 'Paid', color: '#16A34A' };
     case 'pending':
       return { label: isRTL ? 'بإنتظار الدفع' : 'Pending', color: '#F59E0B' };
+    case 'pending_payment':
+      return { label: isRTL ? 'بإنتظار الدفع' : 'Pending', color: '#F59E0B' };
+    case 'partially_paid':
+      return { label: isRTL ? 'مدفوع جزئياً' : 'Partly paid', color: '#F59E0B' };
+    case 'unpaid':
+      return { label: isRTL ? 'غير مدفوع' : 'Unpaid', color: '#8A94A3' };
     case 'refunded':
       return { label: isRTL ? 'مسترد' : 'Refunded', color: '#DC2626' };
     case 'failed':
@@ -92,8 +103,11 @@ export default function AdminOrderDetailScreen() {
 
   const [order, setOrder] = useState<any | null>(null);
   const [customerName, setCustomerName] = useState<string>('');
+  // An open order carries no phone (technicians can read it).
+  const [profilePhone, setProfilePhone] = useState<string | null>(null);
   const [technicianName, setTechnicianName] = useState<string>('');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [viewer, setViewer] = useState<{ images: string[]; index: number } | null>(null);
   const [resolvedMedia, setResolvedMedia] = useState<string[]>([]);
   const [resolvedBefore, setResolvedBefore] = useState<string[]>([]);
@@ -112,19 +126,22 @@ export default function AdminOrderDetailScreen() {
   const load = useCallback(async () => {
     if (!id) { setLoading(false); return; }
     try {
-      const { data: o } = await supabase
+      const { data: o, error } = await supabase
         .from('orders')
         .select('*')
         .eq('id', id)
         .maybeSingle();
+      if (error) throw error;
       setOrder(o);
+      setLoadFailed(false);
       if (o?.user_id) {
         const { data: u } = await supabase
           .from('users')
-          .select('name')
+          .select('name, phone')
           .eq('id', o.user_id)
           .maybeSingle();
         setCustomerName((u as any)?.name ?? '');
+        setProfilePhone((u as any)?.phone ?? null);
       }
       if (o?.technician_id) {
         const { data: tech } = await supabase
@@ -164,7 +181,7 @@ export default function AdminOrderDetailScreen() {
         setOfferNames(names);
       }
     } catch {
-      // non-fatal
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -178,7 +195,7 @@ export default function AdminOrderDetailScreen() {
   useEffect(() => {
     if (!order?.id) return;
     getOrderTimeline(String(order.id)).then(setTimeline).catch(() => {});
-  }, [order?.id, order?.status]);
+  }, [order?.id, order?.status, order?.updated_at]);
 
   if (!profileLoaded) {
     return (
@@ -191,7 +208,7 @@ export default function AdminOrderDetailScreen() {
   if (!isAdmin) {
     return (
       <SafeAreaView style={styles.container}>
-        <Header isRTL={isRTL} COLORS={COLORS} title={isRTL ? 'تفاصيل الطلب' : 'Order detail'} />
+        <ScreenHeader title={isRTL ? 'تفاصيل الطلب' : 'Order detail'} onBack={() => safeBack('/admin-orders')} />
         <View style={styles.empty}>
           <MaterialCommunityIcons name="shield-alert-outline" size={64} color={COLORS.error} />
           <Text style={styles.emptyText}>{isRTL ? 'هذه الصفحة للأدمن فقط' : 'Admins only'}</Text>
@@ -201,19 +218,24 @@ export default function AdminOrderDetailScreen() {
   }
 
   const fmt = (n: any) => fmtAdminNumber(n, isRTL);
-  const sar = isRTL ? 'ر.س' : 'SAR';
+  const sar = isRTL ? 'ريال' : 'SAR';
   const dt = (v: string | null | undefined) => fmtAdminDateTime(v, isRTL);
 
   const status = order ? STATUS_META(order.status, isRTL) : null;
   const payStatus = order ? paymentStatusLabel(order.payment_status, isRTL) : null;
 
+  const openOffers = offers.filter((o: any) => o.status === 'pending').map((o: any) => Number(o.amount));
+  const lowestOffer = openOffers.length > 0 ? Math.min(...openOffers) : null;
+
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <Header isRTL={isRTL} COLORS={COLORS} title={isRTL ? 'تفاصيل الطلب' : 'Order detail'} />
+      <ScreenHeader title={isRTL ? 'تفاصيل الطلب' : 'Order detail'} onBack={() => safeBack('/admin-orders')} />
 
       {loading ? (
         <GearLoader size={48} style={{ marginTop: 50 }} />
+      ) : loadFailed && !order ? (
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : !order ? (
         <View style={styles.empty}>
           <MaterialCommunityIcons name="file-search-outline" size={56} color={COLORS.textSecondary} />
@@ -224,7 +246,7 @@ export default function AdminOrderDetailScreen() {
           {/* Title + status */}
           <View style={styles.titleRow}>
             <Text style={styles.device} numberOfLines={2}>
-              {[order.device_brand, order.device_model].filter(Boolean).join(' ') || (isRTL ? 'طلب إصلاح' : 'Repair order')}
+              {deviceName(order.device_brand, order.device_model) || (isRTL ? 'طلب إصلاح' : 'Repair order')}
             </Text>
             {status && (
               <View style={[styles.statusPill, { backgroundColor: status.color + '20' }]}>
@@ -236,10 +258,16 @@ export default function AdminOrderDetailScreen() {
             {order.order_number ?? `#${String(order.id).slice(0, 8).toUpperCase()}`}
           </Text>
 
+          <OrderControls
+            order={order}
+            suggestedPrice={lowestOffer}
+            onChanged={() => void load()}
+          />
+
           {/* Customer */}
           <Section title={isRTL ? 'العميل' : 'Customer'} icon="account-outline" COLORS={COLORS} isRTL={isRTL}>
             <Row k={isRTL ? 'الاسم' : 'Name'} v={customerName || '—'} {...{ styles }} />
-            <PhoneRow k={isRTL ? 'الهاتف' : 'Phone'} phone={order.customer_phone} isRTL={isRTL} styles={styles} COLORS={COLORS} />
+            <PhoneRow k={isRTL ? 'الهاتف' : 'Phone'} phone={order.customer_phone || profilePhone} isRTL={isRTL} styles={styles} COLORS={COLORS} />
           </Section>
 
           {/* Technician */}
@@ -295,11 +323,11 @@ export default function AdminOrderDetailScreen() {
                         {dt(o.created_at)}
                       </Text>
                     </View>
-                    <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 14 }}>
+                    <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 14 }}>
                       {fmt(o.amount)} {sar}
                     </Text>
                     <View style={{ backgroundColor: m.color + '20', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}>
-                      <Text style={{ color: m.color, fontSize: 10.5, fontWeight: '700' }}>
+                      <Text style={{ color: m.color, fontSize: 11, fontWeight: '700' }}>
                         {isRTL ? m.ar : m.en}
                       </Text>
                     </View>
@@ -319,6 +347,12 @@ export default function AdminOrderDetailScreen() {
             <Row k={isRTL ? 'الموقع' : 'Location'} v={order.location || order.address || '—'} styles={styles} />
             {!!order.scheduled_date && (
               <Row k={isRTL ? 'الموعد' : 'Scheduled'} v={dt(order.scheduled_date)} styles={styles} />
+            )}
+            {!!order.estimated_repair && (
+              <Row k={isRTL ? 'مدة الإصلاح المتوقعة' : 'Expected repair time'} v={estimatedRepairLabel(order.estimated_repair, isRTL)} styles={styles} />
+            )}
+            {!!order.rejection_reason && (
+              <Row k={isRTL ? 'سبب الإلغاء أو الرفض' : 'Cancel or decline reason'} v={order.rejection_reason} styles={styles} />
             )}
             <Row k={isRTL ? 'تاريخ الإنشاء' : 'Created'} v={dt(order.created_at)} styles={styles} />
             {!!order.notes && (
@@ -380,10 +414,7 @@ export default function AdminOrderDetailScreen() {
             )}
             <Row k={isRTL ? 'المدفوع فعلياً' : 'Amount paid'} v={`${fmt(order.amount_paid ?? 0)} ${sar}`} styles={styles} strong />
             {(() => {
-              const totalDue = Number(order.accepted_offer_amount ?? order.final_price ?? order.estimated_price ?? 0)
-                + Number(order.delivery_fee ?? 0)
-                - Number(order.discount_amount ?? 0);
-              const remaining = Math.max(0, totalDue - Number(order.amount_paid ?? 0));
+              const { remaining } = getOrderTotals(order);
               return remaining > 0 ? (
                 <Row k={isRTL ? 'المتبقي' : 'Remaining balance'} v={`${fmt(remaining)} ${sar}`} styles={styles} />
               ) : null;
@@ -439,6 +470,8 @@ export default function AdminOrderDetailScreen() {
             />
           )}
 
+          <OrderRecords order={order} onChanged={() => void load()} />
+
           {/* §13 — status-change timeline (who + when) */}
           {timeline.length > 0 && (
             <View style={{
@@ -451,7 +484,7 @@ export default function AdminOrderDetailScreen() {
             }}>
               <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, marginBottom: 14 }}>
                 <MaterialCommunityIcons name="history" size={18} color={COLORS.primary} />
-                <Text style={{ fontSize: 15, fontWeight: '800', color: COLORS.text }}>
+                <Text style={{ fontSize: 15, fontWeight: '700', color: COLORS.text }}>
                   {isRTL ? 'سجل حالة الطلب' : 'Order status history'}
                 </Text>
               </View>
@@ -464,12 +497,12 @@ export default function AdminOrderDetailScreen() {
                       {!isLast && <View style={{ width: 2, flex: 1, marginTop: 2, backgroundColor: COLORS.border }} />}
                     </View>
                     <View style={{ flex: 1, paddingBottom: isLast ? 0 : 14 }}>
-                      <Text style={{ fontSize: 14, fontWeight: '800', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }}>
+                      <Text style={{ fontSize: 14, fontWeight: '700', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }}>
                         {/* Courier / handoff rows carry event codes, not order
                             statuses — the shared map localizes them too. */}
                         {timelineEventLabel(ev.status, isRTL)?.label ?? STATUS_META(ev.status, isRTL).label}
                       </Text>
-                      <Text style={{ fontSize: 11.5, fontWeight: '600', color: COLORS.textSecondary, marginTop: 3, textAlign: isRTL ? 'right' : 'left' }}>
+                      <Text style={{ fontSize: 12, fontWeight: '600', color: COLORS.textSecondary, marginTop: 3, textAlign: isRTL ? 'right' : 'left' }}>
                         {fmtAdminDateTime(ev.created_at, isRTL)} · {actorTypeLabel(ev.actor_type, isRTL)}
                       </Text>
                       {!!ev.note && (
@@ -498,29 +531,6 @@ export default function AdminOrderDetailScreen() {
   );
 }
 
-function Header({ isRTL, COLORS, title }: any) {
-  return (
-    <View style={{
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.m,
-      paddingVertical: SPACING.m,
-    }}>
-      <AnimatedBackButton
-        onPress={() => safeBack('/admin-orders')}
-        color={COLORS.text}
-        backgroundColor={COLORS.surface ?? COLORS.background}
-        size={42}
-        iconSize={22}
-        rtl
-      />
-      <Text style={{ fontSize: 20, fontWeight: '800', color: COLORS.text }}>{title}</Text>
-      <View style={{ width: 26 }} />
-    </View>
-  );
-}
-
 function Section({ title, icon, children, COLORS, isRTL }: any) {
   return (
     <View style={{ marginTop: 18 }}>
@@ -534,9 +544,7 @@ function Section({ title, icon, children, COLORS, isRTL }: any) {
         <Text style={{
           color: COLORS.textSecondary,
           fontSize: 12,
-          fontWeight: '800',
-          letterSpacing: 0.8,
-          textTransform: 'uppercase',
+          fontWeight: '700',
         }}>
           {title}
         </Text>
@@ -643,9 +651,9 @@ const createStyles = (C: any, isRTL: boolean) => {
       justifyContent: 'space-between',
       gap: 12,
     },
-    device: { color: C.text, fontSize: 19, fontWeight: '900', flex: 1, textAlign: isRTL ? 'right' : 'left' },
+    device: { color: C.text, fontSize: 20, fontWeight: '700', flex: 1, textAlign: isRTL ? 'right' : 'left' },
     statusPill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
-    statusPillText: { fontSize: 12, fontWeight: '800' },
+    statusPillText: { fontSize: 12, fontWeight: '700' },
     orderId: { color: C.textSecondary, fontSize: 12, fontWeight: '700', marginTop: 4, textAlign: isRTL ? 'right' : 'left' },
     muted: { color: C.textSecondary, fontSize: 13 },
     kvRow: {
@@ -658,7 +666,7 @@ const createStyles = (C: any, isRTL: boolean) => {
     kvKey: { color: C.textSecondary, fontSize: 13, flexShrink: 0, maxWidth: '42%', textAlign: isRTL ? 'right' : 'left' },
     kvVal: { color: C.text, fontSize: 13, fontWeight: '700', flex: 1, textAlign: isRTL ? 'left' : 'right' },
     miniPill: { paddingHorizontal: 9, paddingVertical: 3, borderRadius: 999 },
-    miniPillText: { fontSize: 11, fontWeight: '800' },
+    miniPillText: { fontSize: 11, fontWeight: '700' },
     photoWrap: {
       position: 'relative',
       width: 96,

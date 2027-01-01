@@ -132,7 +132,7 @@ describe('customerEstimateDisplay (technician-facing estimate)', () => {
   });
 
   test('arabic variant is provided', () => {
-    expect(customerEstimateDisplay(120, true).value).toContain('ر.س');
+    expect(customerEstimateDisplay(120, true).value).toContain('ريال');
     expect(customerEstimateDisplay(0, true).value).toBe('يُحدد بعد الفحص');
   });
 });

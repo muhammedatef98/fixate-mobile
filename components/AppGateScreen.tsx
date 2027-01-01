@@ -70,7 +70,7 @@ export default function AppGateScreen({ mode }: { mode: GateMode }) {
 const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32, gap: 14 },
   iconWrap: { width: 104, height: 104, borderRadius: 52, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 20, fontWeight: '800', textAlign: 'center', marginTop: 6 },
+  title: { fontSize: 20, fontWeight: '700', textAlign: 'center', marginTop: 6 },
   body: { fontSize: 14, lineHeight: 22, textAlign: 'center' },
   btn: { marginTop: 12, paddingHorizontal: 28, paddingVertical: 13, borderRadius: 14 },
   btnText: { fontSize: 15, fontWeight: '700' },

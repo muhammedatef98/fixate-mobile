@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import HorizontalStrip from '../../components/HorizontalStrip';
 import {
   View,
   Text,
@@ -47,6 +48,12 @@ import { SkeletonOrderCard } from '../../components/SkeletonLoader';
 import { getFriendlyError } from '../../utils/errorMessages';
 import { logger } from '../../utils/logger';
 import { Riyal } from '../../components/Riyal';
+import { getPlatformSettings } from '../../services/platformSettingsService';
+import { amountAfterCommission } from '../../utils/technicianEarnings';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import HeaderAction from '../../components/ui/HeaderAction';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { deviceName } from '../../utils/deviceName';
 
 // Human-readable label for how the customer wants the device serviced.
 function fulfillmentLabel(type: string | null | undefined, language: string): string {
@@ -106,6 +113,17 @@ export default function AvailableOrdersScreen() {
   const [incomingOrders, setIncomingOrders] = useState<orderService.Order[]>([]);
   const [offerTarget, setOfferTarget] = useState<orderService.Order | null>(null);
   const [offerAmount, setOfferAmount] = useState('');
+  const [commissionRate, setCommissionRate] = useState<number | null>(null);
+
+  useEffect(() => {
+    getPlatformSettings()
+      .then((settings) => setCommissionRate(settings.commissionRate))
+      .catch((e) => logger.warn('commission rate load failed', e));
+  }, []);
+
+  const offerValue = Number(offerAmount);
+  const offerNet =
+    commissionRate !== null && offerValue > 0 ? amountAfterCommission(offerValue, commissionRate) : null;
   const [offerNote, setOfferNote] = useState('');
   const [submittingOffer, setSubmittingOffer] = useState(false);
 
@@ -361,27 +379,24 @@ export default function AvailableOrdersScreen() {
   });
 
   const renderCategoryFilters = () => (
-    <ScrollView
-      horizontal
-      showsHorizontalScrollIndicator={false}
+    <HorizontalStrip
+      isRTL={isRTL}
       style={styles.categoryScroll}
-      contentContainerStyle={styles.categoryContent}
+      contentStyle={styles.categoryContent}
     >
       {ISSUE_CATEGORIES.map((category) => (
         <TouchableOpacity
           key={category.id}
           style={[
             styles.categoryChip,
-            categoryFilter === category.id && {
-              backgroundColor: category.color,
-            },
+            categoryFilter === category.id && styles.categoryChipActive,
           ]}
           onPress={() => setCategoryFilter(category.id)}
         >
           <MaterialCommunityIcons
             name={category.icon as any}
             size={18}
-            color={categoryFilter === category.id ? '#FFF' : COLORS.textSecondary}
+            color={categoryFilter === category.id ? COLORS.background : COLORS.textSecondary}
           />
           <Text
             style={[
@@ -393,7 +408,7 @@ export default function AvailableOrdersScreen() {
           </Text>
         </TouchableOpacity>
       ))}
-    </ScrollView>
+    </HorizontalStrip>
   );
 
   const renderOrderCard = (order: any) => {
@@ -416,7 +431,7 @@ export default function AvailableOrdersScreen() {
               </Text>
             </View>
             <Text style={styles.orderDevice}>
-              {order.device_brand} {order.device_model}
+              {deviceName(order.device_brand, order.device_model)}
             </Text>
           </View>
           <View style={styles.distanceBadge}>
@@ -454,7 +469,7 @@ export default function AvailableOrdersScreen() {
         )}
 
         {order.media_urls && order.media_urls.length > 0 && (
-          <ScrollView horizontal style={styles.mediaPreview} showsHorizontalScrollIndicator={false}>
+          <HorizontalStrip isRTL={isRTL} style={styles.mediaPreview}>
             {order.media_urls.map((url: string, index: number) => (
               <Image
                 key={index}
@@ -462,7 +477,7 @@ export default function AvailableOrdersScreen() {
                 style={styles.mediaThumb}
               />
             ))}
-          </ScrollView>
+          </HorizontalStrip>
         )}
 
         {/* Customer declined my previous offer — say so explicitly (this is
@@ -488,7 +503,7 @@ export default function AvailableOrdersScreen() {
               style={{
                 flex: 1,
                 color: myOffer.status === 'rejected' ? '#B91C1C' : COLORS.textSecondary,
-                fontSize: 12.5,
+                fontSize: 13,
                 fontWeight: '700',
                 lineHeight: 18,
                 textAlign: language === 'ar' ? 'right' : 'left',
@@ -496,7 +511,7 @@ export default function AvailableOrdersScreen() {
             >
               {myOffer.status === 'rejected'
                 ? (language === 'ar'
-                    ? `رفض العميل عرضك السابق (${Math.round(myOffer.amount)} ر.س)`
+                    ? `رفض العميل عرضك السابق (${Math.round(myOffer.amount)} ريال)`
                     : `The customer declined your previous offer (${Math.round(myOffer.amount)} SAR)`)
                 : technicianOfferStateMeta(myOffer.status as OfferStatus)[language === 'ar' ? 'ar' : 'en']}
             </Text>
@@ -545,7 +560,7 @@ export default function AvailableOrdersScreen() {
             />
             <Text style={styles.acceptButtonText}>
               {myOffer?.status === 'pending'
-                ? language === 'ar' ? `عرضك: ${Math.round(myOffer.amount)} ر.س` : `Your offer: ${Math.round(myOffer.amount)}`
+                ? language === 'ar' ? `عرضك: ${Math.round(myOffer.amount)} ريال` : `Your offer: ${Math.round(myOffer.amount)}`
                 : myOffer?.status === 'rejected' || myOffer?.status === 'withdrawn'
                   ? language === 'ar' ? 'قدّم عرضاً جديداً' : 'Send a new offer'
                   : language === 'ar' ? 'قدّم عرض سعر' : 'Submit offer'}
@@ -563,17 +578,11 @@ export default function AvailableOrdersScreen() {
         backgroundColor={COLORS.background}
       />
 
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => safeBack('/(technician)')}>
-          <MaterialIcons name="arrow-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: COLORS.text }]}>
-          {language === 'ar' ? 'الطلبات المتاحة' : 'Available Requests'}
-        </Text>
-        <TouchableOpacity onPress={handleRefresh}>
-          <MaterialIcons name="refresh" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title={language === 'ar' ? 'الطلبات المتاحة' : 'Available Requests'}
+        onBack={() => safeBack('/(technician)')}
+        right={<HeaderAction icon="refresh" onPress={handleRefresh} accessibilityLabel={isRTL ? 'تحديث' : 'Refresh'} />}
+      />
 
       {eligible === false && (
         <View
@@ -583,7 +592,7 @@ export default function AvailableOrdersScreen() {
             gap: 10,
             margin: 16,
             padding: 14,
-            borderRadius: 12,
+            borderRadius: 14,
             backgroundColor: COLORS.error + '15',
             borderWidth: 1,
             borderColor: COLORS.error + '40',
@@ -624,7 +633,7 @@ export default function AvailableOrdersScreen() {
           }
         >
           <MaterialCommunityIcons name="arrow-up-circle-outline" size={18} color="#fff" />
-          <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13.5 }}>
+          <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>
             {language === 'ar'
               ? `${incomingOrders.length} ${incomingOrders.length === 1 ? 'طلب جديد وصل' : 'طلبات جديدة وصلت'} — اضغط للعرض`
               : `${incomingOrders.length} new ${incomingOrders.length === 1 ? 'request' : 'requests'} arrived — tap to show`}
@@ -654,16 +663,11 @@ export default function AvailableOrdersScreen() {
           }
         >
           {sortedOrders.length === 0 ? (
-            <View style={styles.emptyContainer}>
-              <MaterialCommunityIcons
-                name="clipboard-text-off"
-                size={64}
-                color={COLORS.textSecondary}
-              />
-              <Text style={[styles.emptyText, { color: COLORS.textSecondary }]}>
-                {language === 'ar' ? 'لا توجد طلبات متاحة حالياً' : 'No available orders at the moment'}
-              </Text>
-            </View>
+            <EmptyState
+              icon="clipboard-search-outline"
+              title={isRTL ? 'لا توجد طلبات متاحة' : 'No available requests'}
+              description={isRTL ? 'ستظهر هنا الطلبات الجديدة من العملاء' : 'New customer requests will appear here'}
+            />
           ) : (
             sortedOrders.map(renderOrderCard)
           )}
@@ -687,8 +691,8 @@ export default function AvailableOrdersScreen() {
             </Text>
             <Text style={{ color: COLORS.textSecondary, fontSize: 13, textAlign: isRTL ? 'right' : 'left', lineHeight: 20 }}>
               {language === 'ar'
-                ? `${offerTarget?.device_brand ?? ''} ${offerTarget?.device_model ?? ''} — يرى العميل عرضك مع عروض الفنيين الآخرين ويختار واحداً.`
-                : `${offerTarget?.device_brand ?? ''} ${offerTarget?.device_model ?? ''} — the customer sees your offer alongside others and picks one.`}
+                ? `${deviceName(offerTarget?.device_brand, offerTarget?.device_model)} — يرى العميل عرضك مع عروض الفنيين الآخرين ويختار واحداً.`
+                : `${deviceName(offerTarget?.device_brand, offerTarget?.device_model)} — the customer sees your offer alongside others and picks one.`}
             </Text>
 
             <View style={[styles.offerInputWrap, { borderColor: COLORS.border, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
@@ -705,6 +709,13 @@ export default function AvailableOrdersScreen() {
                 <Riyal />
               </Text>
             </View>
+
+            {offerNet !== null && (
+              <Text style={{ color: COLORS.primary, fontSize: 13, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' }}>
+                {isRTL ? 'صافي ربحك بعد العمولة: ' : 'You keep after commission: '}
+                {'\u2066'}<Riyal /> {offerNet}{'\u2069'}
+              </Text>
+            )}
 
             <View style={[styles.offerInputWrap, { borderColor: COLORS.border, minHeight: 70, alignItems: 'flex-start', paddingVertical: 10 }]}>
               <TextInput
@@ -738,7 +749,7 @@ export default function AvailableOrdersScreen() {
                 {submittingOffer ? (
                   <ActivityIndicator color="#fff" />
                 ) : (
-                  <Text style={{ color: '#fff', fontWeight: '800' }}>
+                  <Text style={{ color: '#fff', fontWeight: '700' }}>
                     {language === 'ar' ? 'إرسال العرض' : 'Send offer'}
                   </Text>
                 )}
@@ -756,23 +767,12 @@ const makeStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.cre
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  header: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.m,
-    paddingVertical: SPACING.m,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-    color: COLORS.text,
-  },
   categoryScroll: {
-    maxHeight: 50,
+    flexGrow: 0,
+    maxHeight: 60,
   },
   categoryContent: {
-    paddingHorizontal: SPACING.lg,
+    paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
   },
   categoryChip: {
@@ -780,41 +780,27 @@ const makeStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.cre
     alignItems: 'center',
     paddingHorizontal: SPACING.md,
     paddingVertical: SPACING.sm,
-    borderRadius: 20,
-    marginEnd: SPACING.sm,
-    backgroundColor: COLORS.cardAlt,
+    borderRadius: 22,
+    gap: SPACING.xs,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.card,
   },
+  categoryChipActive: { borderColor: COLORS.text, backgroundColor: COLORS.text },
   categoryText: {
     fontSize: 14,
-    marginStart: SPACING.xs,
     color: COLORS.textSecondary,
   },
   categoryTextActive: {
-    color: '#FFF',
+    color: COLORS.background,
     fontWeight: '600',
   },
   content: {
     flex: 1,
-    padding: SPACING.lg,
-  },
-  loadingContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  emptyContainer: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    paddingVertical: SPACING.xl * 2,
-  },
-  emptyText: {
-    fontSize: 16,
-    marginTop: SPACING.lg,
-    textAlign: 'center',
+    padding: SPACING.md,
   },
   orderCard: {
-    padding: SPACING.lg,
+    padding: SPACING.md,
     marginBottom: SPACING.md,
   },
   orderHeader: {
@@ -832,7 +818,7 @@ const makeStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.cre
     alignSelf: isRTL ? 'flex-end' : 'flex-start',
     paddingHorizontal: SPACING.sm,
     paddingVertical: SPACING.xs,
-    borderRadius: 12,
+    borderRadius: 14,
     marginBottom: SPACING.sm,
   },
   categoryBadgeText: {
@@ -851,7 +837,7 @@ const makeStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.cre
     backgroundColor: COLORS.primary + '20',
     paddingHorizontal: SPACING.sm,
     paddingVertical: SPACING.xs,
-    borderRadius: 12,
+    borderRadius: 14,
   },
   distanceText: {
     fontSize: 12,
@@ -932,7 +918,7 @@ const makeStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.cre
   },
   offerTitle: {
     fontSize: 18,
-    fontWeight: '800',
+    fontWeight: '700',
     textAlign: isRTL ? 'right' : 'left',
   },
   offerInputWrap: {
@@ -975,6 +961,5 @@ const makeStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.cre
     width: 80,
     height: 80,
     borderRadius: BORDER_RADIUS.md,
-    marginRight: SPACING.xs,
   },
 });

@@ -116,6 +116,22 @@ export function computeEstimate(input: EstimateInput): EstimateResult {
 }
 
 /**
+ * One estimate for several faults: the sum of those that have a price. Faults
+ * priced on inspection add nothing.
+ */
+export function sumEstimates(results: EstimateResult[]): EstimateResult {
+  const priced = results.filter((r) => r.hasEstimate);
+  const total = (key: 'typical' | 'min' | 'max') => priced.reduce((sum, r) => sum + r[key], 0);
+  return {
+    typical: total('typical'),
+    min: total('min'),
+    max: total('max'),
+    source: priced.some((r) => r.source === 'remote') ? 'remote' : 'baseline',
+    hasEstimate: priced.length > 0,
+  };
+}
+
+/**
  * Display copy for the estimate. Always frames it as a starting estimate —
  * never as a final or guaranteed price.
  */
@@ -128,11 +144,11 @@ export function formatEstimate(
   }
   if (result.max > result.min) {
     return lang === 'ar'
-      ? `تقديرياً من ${result.min} إلى ${result.max} ر.س`
+      ? `تقديرياً من ${result.min} إلى ${result.max} ريال`
       : `Est. ${result.min} – ${result.max} SAR`;
   }
   return lang === 'ar'
-    ? `يبدأ تقديرياً من ${result.typical} ر.س`
+    ? `يبدأ تقديرياً من ${result.typical} ريال`
     : `Est. from ${result.typical} SAR`;
 }
 

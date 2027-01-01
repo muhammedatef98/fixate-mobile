@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -29,12 +29,14 @@ import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import { AdminFilterChips, type AdminFilterChip } from '../components/admin/AdminUI';
 import { supabase } from '../services/supabaseClient';
 import GearLoader from '../components/GearLoader';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import { deviceName } from '../utils/deviceName';
+import { getFriendlyError } from '../utils/errorMessages';
+import ErrorState from '../components/ErrorState';
 
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true);
@@ -210,6 +212,10 @@ export default function AdminReportsScreen() {
           .order('used_count', { ascending: false }),
       ]);
 
+      // A failed query must not read as zero revenue or zero users.
+      const failed = [ordersRes, techRes, usersRes, listingsRes, codesRes].find((r) => r.error);
+      if (failed?.error) throw failed.error;
+
       const orders = (ordersRes.data ?? []) as any[];
       const ordersByStatus: Record<string, number> = {};
       let revenueCompleted = 0;
@@ -342,7 +348,8 @@ export default function AdminReportsScreen() {
         rangeToIso: until ?? new Date().toISOString(),
       });
     } catch {
-      // non-fatal
+      // Figures from another range must not stay under the new one.
+      setData(null);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -359,7 +366,7 @@ export default function AdminReportsScreen() {
       const orderRows: ExportOrderRow[] = data.rawOrders.map((o: any) => ({
         id: String(o.id ?? ''),
         customer: String(o.customer_name ?? o.customer_id ?? ''),
-        device: [o.device_brand, o.device_model].filter(Boolean).join(' '),
+        device: deviceName(o.device_brand, o.device_model),
         issue: String(o.issue_description ?? o.issue ?? ''),
         status: String(o.status ?? ''),
         city: String(o.delivery_area ?? o.city ?? o.delivery_city ?? ''),
@@ -397,8 +404,8 @@ export default function AdminReportsScreen() {
         technicians: technicianRows,
         market: marketRows,
       });
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setExporting(false);
     }
@@ -419,19 +426,7 @@ export default function AdminReportsScreen() {
   if (!isAdmin) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <AnimatedBackButton
-            onPress={() => safeBack('/admin')}
-            color={COLORS.text}
-            backgroundColor={COLORS.surface ?? COLORS.background}
-            size={42}
-            iconSize={22}
-            rtl
-            accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-          />
-          <Text style={styles.title}>{isRTL ? 'التقارير' : 'Reports'}</Text>
-          <View style={{ width: 26 }} />
-        </View>
+        <ScreenHeader title={isRTL ? 'التقارير' : 'Reports'} onBack={() => safeBack('/admin')} />
         <View style={styles.empty}>
           <MaterialCommunityIcons name="shield-alert-outline" size={64} color={COLORS.error} />
           <Text style={styles.emptyText}>{isRTL ? 'هذه الصفحة للأدمن فقط' : 'Admins only'}</Text>
@@ -441,26 +436,18 @@ export default function AdminReportsScreen() {
   }
 
   const fmt = (n: number) => Number(n).toLocaleString('en-US');
-  const sar = isRTL ? 'ر.س' : 'SAR';
+  const sar = isRTL ? 'ريال' : 'SAR';
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <AnimatedBackButton
-          onPress={() => safeBack('/admin')}
-          color={COLORS.text}
-          backgroundColor={COLORS.surface ?? COLORS.background}
-          size={42}
-          iconSize={22}
-          rtl
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        />
-        <Text style={styles.title}>{isRTL ? 'التقارير' : 'Reports'}</Text>
-        <TouchableOpacity
+      <ScreenHeader
+        title={isRTL ? 'التقارير' : 'Reports'}
+        onBack={() => safeBack('/admin')}
+        right={<TouchableOpacity
           onPress={exportExcel}
           disabled={!data || exporting}
-          style={{ opacity: !data || exporting ? 0.4 : 1, padding: 4 }}
+          style={{ opacity: !data || exporting ? 0.4 : 1, width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.card }}
           accessibilityRole="button"
           accessibilityLabel={isRTL ? 'تصدير Excel' : 'Export Excel'}
         >
@@ -469,8 +456,8 @@ export default function AdminReportsScreen() {
           ) : (
             <MaterialCommunityIcons name="file-export-outline" size={24} color={COLORS.primary} />
           )}
-        </TouchableOpacity>
-      </View>
+        </TouchableOpacity>}
+      />
 
       {/* FEAT-04 — identical pill/chip bar to the order-management screen.
           Tapping "Custom" still opens the date-range modal. */}
@@ -486,10 +473,7 @@ export default function AdminReportsScreen() {
       {loading ? (
         <GearLoader size={48} style={{ marginTop: 50 }} />
       ) : !data ? (
-        <View style={styles.empty}>
-          <MaterialCommunityIcons name="chart-box-outline" size={56} color={COLORS.textSecondary} />
-          <Text style={styles.emptyText}>{isRTL ? 'تعذّر تحميل التقارير' : 'Could not load reports'}</Text>
-        </View>
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : (
         <ScrollView
           contentContainerStyle={{ padding: SPACING.lg, paddingBottom: 48 }}
@@ -508,26 +492,26 @@ export default function AdminReportsScreen() {
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            style={isRTL && styles.flip}
+            style={[styles.kpiScroll, isRTL && styles.flip]}
             contentContainerStyle={{ gap: 12, paddingVertical: 2 }}
           >
-            <View style={[styles.kpiCard, isRTL && styles.flip, { backgroundColor: isDark ? '#0B7D5F' : COLORS.primary, minWidth: 200 }]}>
-              <View style={styles.kpiIconWrap}>
-                <MaterialCommunityIcons name="cash-multiple" size={22} color="#fff" />
+            <View style={[styles.kpiCard, isRTL && styles.flip, { minWidth: 200 }]}>
+              <View style={[styles.kpiIconWrap, { backgroundColor: COLORS.primary + '1F' }]}>
+                <MaterialCommunityIcons name="cash-multiple" size={22} color={COLORS.primary} />
               </View>
               <Text style={styles.kpiLabel}>{isRTL ? 'إجمالي الإيرادات' : 'Total Revenue'}</Text>
               <Text style={styles.kpiValue}>{fmt(data.revenueCompleted)} {sar}</Text>
             </View>
-            <View style={[styles.kpiCard, isRTL && styles.flip, { backgroundColor: isDark ? '#0B7C7B' : '#0EA5A4', minWidth: 180 }]}>
-              <View style={styles.kpiIconWrap}>
-                <MaterialCommunityIcons name="clipboard-text-multiple-outline" size={22} color="#fff" />
+            <View style={[styles.kpiCard, isRTL && styles.flip, { minWidth: 180 }]}>
+              <View style={[styles.kpiIconWrap, { backgroundColor: '#0EA5A4' + '1F' }]}>
+                <MaterialCommunityIcons name="clipboard-text-multiple-outline" size={22} color={'#0EA5A4'} />
               </View>
               <Text style={styles.kpiLabel}>{isRTL ? 'إجمالي الطلبات' : 'Total Orders'}</Text>
               <Text style={styles.kpiValue}>{fmt(data.ordersTotal)}</Text>
             </View>
-            <View style={[styles.kpiCard, isRTL && styles.flip, { backgroundColor: isDark ? '#15803D' : '#16A34A', minWidth: 190 }]}>
-              <View style={styles.kpiIconWrap}>
-                <MaterialCommunityIcons name="check-decagram-outline" size={22} color="#fff" />
+            <View style={[styles.kpiCard, isRTL && styles.flip, { minWidth: 190 }]}>
+              <View style={[styles.kpiIconWrap, { backgroundColor: '#16A34A' + '1F' }]}>
+                <MaterialCommunityIcons name="check-decagram-outline" size={22} color={'#16A34A'} />
               </View>
               <Text style={styles.kpiLabel}>{isRTL ? 'نسبة الإكمال' : 'Completion Rate'}</Text>
               <Text style={styles.kpiValue}>
@@ -539,16 +523,16 @@ export default function AdminReportsScreen() {
                 {`${fmt(data.ordersByStatus['completed'] ?? 0)} ${isRTL ? 'طلب مكتمل' : 'completed'}`}
               </Text>
             </View>
-            <View style={[styles.kpiCard, isRTL && styles.flip, { backgroundColor: isDark ? '#4B4FC0' : '#6366F1', minWidth: 200 }]}>
-              <View style={styles.kpiIconWrap}>
-                <MaterialCommunityIcons name="chart-line-variant" size={22} color="#fff" />
+            <View style={[styles.kpiCard, isRTL && styles.flip, { minWidth: 200 }]}>
+              <View style={[styles.kpiIconWrap, { backgroundColor: '#6366F1' + '1F' }]}>
+                <MaterialCommunityIcons name="chart-line-variant" size={22} color={'#6366F1'} />
               </View>
               <Text style={styles.kpiLabel}>{isRTL ? 'متوسط قيمة الطلب' : 'Avg Order Value'}</Text>
               <Text style={styles.kpiValue}>{fmt(Math.round(data.avgOrderValue))} {sar}</Text>
             </View>
-            <View style={[styles.kpiCard, isRTL && styles.flip, { backgroundColor: isDark ? '#9F3D3D' : '#DC2626', minWidth: 180 }]}>
-              <View style={styles.kpiIconWrap}>
-                <MaterialCommunityIcons name="close-octagon-outline" size={22} color="#fff" />
+            <View style={[styles.kpiCard, isRTL && styles.flip, { minWidth: 180 }]}>
+              <View style={[styles.kpiIconWrap, { backgroundColor: '#DC2626' + '1F' }]}>
+                <MaterialCommunityIcons name="close-octagon-outline" size={22} color={'#DC2626'} />
               </View>
               <Text style={styles.kpiLabel}>{isRTL ? 'طلبات ملغاة' : 'Cancelled Orders'}</Text>
               <Text style={styles.kpiValue}>{fmt(data.ordersByStatus['cancelled'] ?? 0)}</Text>
@@ -558,9 +542,9 @@ export default function AdminReportsScreen() {
                   : ''}
               </Text>
             </View>
-            <View style={[styles.kpiCard, isRTL && styles.flip, { backgroundColor: isDark ? '#B07A15' : '#F59E0B', minWidth: 220 }]}>
-              <View style={styles.kpiIconWrap}>
-                <MaterialCommunityIcons name="trophy-outline" size={22} color="#fff" />
+            <View style={[styles.kpiCard, isRTL && styles.flip, { minWidth: 220 }]}>
+              <View style={[styles.kpiIconWrap, { backgroundColor: '#F59E0B' + '1F' }]}>
+                <MaterialCommunityIcons name="trophy-outline" size={22} color={'#F59E0B'} />
               </View>
               <Text style={styles.kpiLabel}>{isRTL ? 'أفضل فني' : 'Top Technician'}</Text>
               <Text style={[styles.kpiValue, { fontSize: 18 }]} numberOfLines={1}>
@@ -734,7 +718,7 @@ export default function AdminReportsScreen() {
               style={{
                 color: COLORS.text,
                 fontSize: 15,
-                fontWeight: '800',
+                fontWeight: '700',
                 textAlign: isRTL ? 'right' : 'left',
               }}
             >
@@ -850,7 +834,7 @@ function BreakdownAccordion({
         borderWidth: 1,
         borderColor: COLORS.border,
         backgroundColor: COLORS.card,
-        borderRadius: 16,
+        borderRadius: 18,
         marginTop: 10,
         overflow: 'hidden',
         shadowColor: '#000',
@@ -875,7 +859,7 @@ function BreakdownAccordion({
       >
         <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
           <MaterialCommunityIcons name={icon as any} size={18} color={COLORS.primary} />
-          <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 14 }}>{label}</Text>
+          <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 14 }}>{label}</Text>
           <Text style={{ color: COLORS.textSecondary, fontSize: 12 }}>· {rows.length}</Text>
         </View>
         <MaterialCommunityIcons
@@ -910,7 +894,7 @@ function BreakdownAccordion({
                 >
                   {r.label}
                 </Text>
-                <Text style={{ color: COLORS.text, fontSize: 13, fontWeight: '800', minWidth: 36, textAlign: 'center' }}>
+                <Text style={{ color: COLORS.text, fontSize: 13, fontWeight: '700', minWidth: 36, textAlign: 'center' }}>
                   {fmt(r.count)}
                 </Text>
                 {showTotal && (
@@ -955,9 +939,7 @@ function SectionTitle({ icon, text, COLORS, isRTL }: any) {
       <Text style={{
         color: COLORS.text,
         fontSize: 13,
-        fontWeight: '800',
-        letterSpacing: 0.8,
-        textTransform: 'uppercase',
+        fontWeight: '700',
         flex: 1,
         textAlign: isRTL ? 'right' : 'left',
       }}>
@@ -978,7 +960,7 @@ function MiniStat({ label, value, color, COLORS }: any) {
       padding: 12,
       alignItems: 'center',
     }}>
-      <Text style={{ color, fontSize: 22, fontWeight: '900' }}>{value}</Text>
+      <Text style={{ color, fontSize: 22, fontWeight: '700' }}>{value}</Text>
       <Text style={{ color: COLORS.textSecondary, fontSize: 11, marginTop: 4, textAlign: 'center' }}>{label}</Text>
     </View>
   );
@@ -987,59 +969,38 @@ function MiniStat({ label, value, color, COLORS }: any) {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.m,
-      paddingVertical: SPACING.m,
-    },
-    title: { fontSize: 20, fontWeight: '800', color: C.text },
-    rangeRow: { paddingHorizontal: SPACING.lg, gap: 8, alignItems: 'center', paddingBottom: 4 },
-    rangeChip: {
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      borderRadius: 999,
+    empty: { alignItems: 'center', paddingVertical: 60 },
+    emptyText: { color: C.text, fontWeight: '700', marginTop: 12 },
+    kpiCard: {
+      flex: 1,
+      // On a computer the strip wraps into two rows of three.
+      ...(Platform.OS === 'web' && { flexBasis: '30%' }),
+      borderRadius: BORDER_RADIUS.lg,
       borderWidth: 1,
       borderColor: C.border,
       backgroundColor: C.card,
-    },
-    rangeChipText: { color: C.text, fontWeight: '700', fontSize: 13 },
-    empty: { alignItems: 'center', paddingVertical: 60 },
-    emptyText: { color: C.text, fontWeight: '700', marginTop: 12 },
-    kpiRow: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 12 },
-    kpiCard: {
-      flex: 1,
-      borderRadius: 20,
       padding: 18,
-      shadowColor: '#000',
-      shadowOpacity: 0.12,
-      shadowRadius: 12,
-      shadowOffset: { width: 0, height: 6 },
-      elevation: 3,
     },
     kpiIconWrap: {
       width: 38,
       height: 38,
       borderRadius: 12,
-      backgroundColor: 'rgba(255,255,255,0.22)',
       alignItems: 'center',
       justifyContent: 'center',
       marginBottom: 10,
       alignSelf: isRTL ? 'flex-end' : 'flex-start',
     },
     kpiLabel: {
-      color: 'rgba(255,255,255,0.9)',
-      fontSize: 12,
-      fontWeight: '700',
+      color: C.textSecondary,
+      fontSize: 13,
+      fontWeight: '600',
       textAlign: isRTL ? 'right' : 'left',
     },
     kpiValue: {
-      color: '#fff',
+      color: C.text,
       fontSize: 26,
-      fontWeight: '900',
+      fontWeight: '700',
       marginTop: 6,
-      letterSpacing: -0.4,
       textAlign: isRTL ? 'right' : 'left',
     },
     card: {
@@ -1049,7 +1010,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderColor: C.border,
       padding: 14,
     },
-    muted: { color: C.textSecondary, fontSize: 13 },
+    muted: { color: C.textSecondary, fontSize: 13, textAlign: isRTL ? 'right' : 'left' },
     barRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -1072,11 +1033,12 @@ const createStyles = (C: any, isRTL: boolean) =>
       overflow: 'hidden',
     },
     barFill: { height: 8, borderRadius: 4 },
-    barCount: { color: C.text, fontSize: 13, fontWeight: '800', width: 34, textAlign: isRTL ? 'left' : 'right' },
+    barCount: { color: C.text, fontSize: 13, fontWeight: '700', width: 34, textAlign: isRTL ? 'left' : 'right' },
     barPct: { color: C.textSecondary, fontSize: 11, fontWeight: '700', width: 34, textAlign: isRTL ? 'left' : 'right' },
     // scaleX(-1) — applied to the horizontal KPI scroller AND each card in
     // RTL so the list is mirrored (starts at the right) while card content
     // renders un-mirrored.
+    kpiScroll: { overflow: 'visible' },
     flip: { transform: [{ scaleX: -1 }] },
     statRow: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 10 },
     kvRow: {
@@ -1087,5 +1049,5 @@ const createStyles = (C: any, isRTL: boolean) =>
       gap: 12,
     },
     kvKey: { color: C.textSecondary, fontSize: 13, flex: 1, textAlign: isRTL ? 'right' : 'left' },
-    kvVal: { color: C.text, fontSize: 14, fontWeight: '800' },
+    kvVal: { color: C.text, fontSize: 14, fontWeight: '700' },
   });

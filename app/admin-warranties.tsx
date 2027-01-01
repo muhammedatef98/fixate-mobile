@@ -25,9 +25,11 @@ import {
   AdminEmptyState,
   type AdminFilterChip,
 } from '../components/admin/AdminUI';
-import { deriveWarranty, deviceLabel, warrantyMonthsLabel, type WarrantyInfo } from '../utils/warranty';
+import { deriveWarranty,
+  WARRANTY_TIMELINE_SELECT, deviceLabel, warrantyMonthsLabel, type WarrantyInfo } from '../utils/warranty';
 import WarrantyViewerModal from '../components/WarrantyViewerModal';
 import GearLoader from '../components/GearLoader';
+import ErrorState from '../components/ErrorState';
 
 interface WarrantyOrder {
   id: string;
@@ -66,6 +68,7 @@ export default function AdminWarrantiesScreen() {
 
   const [rows, setRows] = useState<WarrantyRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterKey>('all');
@@ -75,14 +78,15 @@ export default function AdminWarrantiesScreen() {
 
   const load = useCallback(async () => {
     try {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('orders')
         .select(
-          'id, order_number, device_brand, device_model, status, service_id, spare_part_quality, created_at, updated_at, user_id, customer:users!user_id(name)'
+          `id, order_number, device_brand, device_model, status, service_id, spare_part_quality, created_at, updated_at, user_id, customer:users!user_id(name), ${WARRANTY_TIMELINE_SELECT}`
         )
         .eq('status', 'completed')
         .order('updated_at', { ascending: false })
         .limit(500);
+      if (error) throw error;
 
       const mapped: WarrantyRow[] = (data ?? [])
         .map((o: any) => {
@@ -91,8 +95,10 @@ export default function AdminWarrantiesScreen() {
         })
         .filter(Boolean) as WarrantyRow[];
       setRows(mapped);
+      setLoadFailed(false);
     } catch (e) {
       logger.warn('admin warranties load failed', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -178,7 +184,9 @@ export default function AdminWarrantiesScreen() {
           showsVerticalScrollIndicator={false}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
         >
-          {filtered.length === 0 ? (
+          {loadFailed && rows.length === 0 ? (
+            <ErrorState onRetry={() => { setLoading(true); void load(); }} />
+          ) : filtered.length === 0 ? (
             <View style={{ marginTop: 40 }}>
               <AdminEmptyState
                 icon="shield-outline"
@@ -310,7 +318,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       justifyContent: 'space-between',
       gap: 8,
     },
-    device: { flex: 1, fontSize: 15, fontWeight: '800', color: C.text, textAlign: isRTL ? 'right' : 'left' },
+    device: { flex: 1, fontSize: 15, fontWeight: '700', color: C.text, textAlign: isRTL ? 'right' : 'left' },
     metaRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -319,7 +327,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
     },
     meta: { fontSize: 12, color: C.textSecondary },
     dot: { fontSize: 12, color: C.textLight },
-    remaining: { fontSize: 11.5, fontWeight: '700', color: C.primary, textAlign: isRTL ? 'right' : 'left' },
+    remaining: { fontSize: 12, fontWeight: '700', color: C.primary, textAlign: isRTL ? 'right' : 'left' },
     viewBtn: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -332,5 +340,5 @@ const makeStyles = (C: any, isRTL: boolean) =>
       borderWidth: 1.5,
       borderColor: C.primary,
     },
-    viewBtnText: { fontSize: 12, fontWeight: '800', color: C.primary },
+    viewBtnText: { fontSize: 12, fontWeight: '700', color: C.primary },
   });

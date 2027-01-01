@@ -73,7 +73,7 @@ const fetchAuthors = async (ids: string[]): Promise<Map<string, { name: string; 
   // which is the name they signed up with; fall back to the technicians-table
   // name. The technicians row still supplies the specialty line.
   const [techRes, cardRes] = await Promise.all([
-    supabase.from('technicians').select('user_id, full_name, specialization').in('user_id', unique),
+    supabase.rpc('get_technician_cards', { p_user_ids: unique }),
     supabase.from('public_user_cards').select('id, name').in('id', unique),
   ]);
   if (techRes.error) logger.warn('community fetchAuthors (technicians) failed', techRes.error);

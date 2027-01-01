@@ -1,3 +1,4 @@
+import { confirmAction } from '../utils/confirmStatusChange';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
@@ -18,9 +19,7 @@ import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import { supabase } from '../services/supabaseClient';
 import Avatar from '../components/Avatar';
 import {
@@ -32,7 +31,13 @@ import {
 } from '../services/moderationService';
 import { getFriendlyError } from '../utils/errorMessages';
 import { fmtAdminDate } from '../utils/dateFormat';
+import PersonControls from '../components/admin/PersonControls';
 import GearLoader from '../components/GearLoader';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import HeaderAction from '../components/ui/HeaderAction';
+import { AdminFilterChips } from '../components/admin/AdminUI';
+import ErrorState from '../components/ErrorState';
+import { realEmail } from '../utils/realEmail';
 
 interface AdminUser {
   id: string;
@@ -47,7 +52,7 @@ interface AdminUser {
   created_at: string | null;
 }
 
-type FilterKey = 'all' | 'customer' | 'technician' | 'admin' | 'suspended';
+type FilterKey = 'all' | 'customer' | 'technician' | 'courier' | 'admin' | 'suspended';
 type SortKey = 'newest' | 'name';
 
 const STATUS_META = (s: string | null, isRTL: boolean) => {
@@ -69,6 +74,7 @@ export default function AdminUsersScreen() {
 
   const [users, setUsers] = useState<AdminUser[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<FilterKey>('all');
@@ -91,8 +97,9 @@ export default function AdminUsersScreen() {
         .limit(400);
       if (error) throw error;
       setUsers((data ?? []) as AdminUser[]);
+      setLoadFailed(false);
     } catch {
-      // non-fatal
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -111,6 +118,7 @@ export default function AdminUsersScreen() {
       if (filter === 'admin' && !u.is_admin) return false;
       if (filter === 'customer' && (u.role !== 'customer' || u.is_admin)) return false;
       if (filter === 'technician' && u.role !== 'technician') return false;
+      if (filter === 'courier' && u.role !== 'courier') return false;
       if (filter === 'suspended' && u.account_status === 'active') return false;
       if (filter === 'suspended' && !u.account_status) return false;
       if (!q) return true;
@@ -138,18 +146,7 @@ export default function AdminUsersScreen() {
   if (!isAdmin) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <AnimatedBackButton
-            onPress={() => safeBack('/admin')}
-            color={COLORS.text}
-            backgroundColor={COLORS.surface ?? COLORS.background}
-            size={42}
-            iconSize={22}
-            rtl
-          />
-          <Text style={styles.title}>{isRTL ? 'المستخدمون' : 'Users'}</Text>
-          <View style={{ width: 26 }} />
-        </View>
+        <ScreenHeader title={isRTL ? 'المستخدمون' : 'Users'} onBack={() => safeBack('/admin')} />
         <View style={styles.empty}>
           <MaterialCommunityIcons name="shield-alert-outline" size={64} color={COLORS.error} />
           <Text style={{ color: COLORS.text, fontWeight: '700', marginTop: 12 }}>
@@ -164,6 +161,7 @@ export default function AdminUsersScreen() {
     { key: 'all', ar: 'الكل', en: 'All' },
     { key: 'customer', ar: 'عملاء', en: 'Customers' },
     { key: 'technician', ar: 'فنيون', en: 'Technicians' },
+    { key: 'courier', ar: 'مناديب', en: 'Couriers' },
     { key: 'admin', ar: 'مدراء', en: 'Admins' },
     { key: 'suspended', ar: 'موقوفون', en: 'Restricted' },
   ];
@@ -171,28 +169,20 @@ export default function AdminUsersScreen() {
   const roleLabel = (u: AdminUser) => {
     if (u.is_admin) return isRTL ? 'مدير' : 'Admin';
     if (u.role === 'technician') return isRTL ? 'فني' : 'Technician';
+    if (u.role === 'courier') return isRTL ? 'مندوب' : 'Courier';
     return isRTL ? 'عميل' : 'Customer';
   };
   const roleColor = (u: AdminUser) =>
-    u.is_admin ? '#8B5CF6' : u.role === 'technician' ? '#3B82F6' : '#16A34A';
+    u.is_admin ? '#8B5CF6' : u.role === 'technician' ? '#3B82F6' : u.role === 'courier' ? '#D97706' : '#16A34A';
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <AnimatedBackButton
-          onPress={() => safeBack('/admin')}
-          color={COLORS.text}
-          backgroundColor={COLORS.surface ?? COLORS.background}
-          size={42}
-          iconSize={22}
-          rtl
-        />
-        <Text style={styles.title}>{isRTL ? 'إدارة المستخدمين' : 'User Management'}</Text>
-        <TouchableOpacity onPress={() => setSort(sort === 'newest' ? 'name' : 'newest')}>
-          <Ionicons name="swap-vertical" size={20} color={COLORS.primary} />
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'إدارة المستخدمين' : 'User Management'}
+        onBack={() => safeBack('/admin')}
+        right={<HeaderAction icon="swap-vertical" onPress={() => setSort(sort === 'newest' ? 'name' : 'newest')} accessibilityLabel={isRTL ? 'تغيير الترتيب' : 'Change sort order'} />}
+      />
 
       <View style={styles.searchBox}>
         <Ionicons name="search" size={18} color={COLORS.textSecondary} />
@@ -205,22 +195,7 @@ export default function AdminUsersScreen() {
         />
       </View>
 
-      <View style={styles.filterRow}>
-        {FILTERS.map((f) => {
-          const active = filter === f.key;
-          return (
-            <TouchableOpacity
-              key={f.key}
-              onPress={() => setFilter(f.key)}
-              style={[styles.filterChip, active && { backgroundColor: COLORS.primary, borderColor: COLORS.primary }]}
-            >
-              <Text style={[styles.filterChipText, active && { color: '#fff' }]}>
-                {isRTL ? f.ar : f.en}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <AdminFilterChips filters={FILTERS} value={filter} onChange={setFilter} />
 
       <ScrollView
         contentContainerStyle={{ padding: SPACING.lg, paddingBottom: 40 }}
@@ -230,6 +205,8 @@ export default function AdminUsersScreen() {
       >
         {loading ? (
           <GearLoader size={48} style={{ marginTop: 40 }} />
+        ) : loadFailed && users.length === 0 ? (
+          <ErrorState onRetry={() => { setLoading(true); void load(); }} />
         ) : visible.length === 0 ? (
           <View style={styles.empty}>
             <MaterialCommunityIcons name="account-search-outline" size={56} color={COLORS.textSecondary} />
@@ -252,7 +229,7 @@ export default function AdminUsersScreen() {
                   <Text style={styles.name} numberOfLines={1}>
                     {u.name || (isRTL ? 'بدون اسم' : 'No name')}
                   </Text>
-                  <Text style={styles.sub} numberOfLines={1}>{u.email || u.phone || '—'}</Text>
+                  <Text style={styles.sub} numberOfLines={1}>{realEmail(u.email) || u.phone || '—'}</Text>
                 </View>
                 {u.account_status && u.account_status !== 'active' && (
                   <View style={[styles.statusDot, { backgroundColor: st.color }]} />
@@ -310,7 +287,19 @@ function UserDetailModal({
   if (!user) return null;
 
   const applyStatus = async (status: UserAccountStatus) => {
-    if (status === user.account_status) return;
+    if (status === (user.account_status ?? 'active')) return;
+    const label = STATUSES.find((x) => x.id === status);
+    const isOk = await confirmAction(
+      isRTL ? 'تغيير حالة الحساب' : 'Change account status',
+      status === 'active'
+        ? isRTL ? 'سيعود الحساب للعمل بشكل طبيعي.' : 'The account will work normally again.'
+        : isRTL
+          ? `الحالة الجديدة «${label?.ar}». لن يتمكن المستخدم من استخدام التطبيق.`
+          : `New status: "${label?.en}". The user will be locked out of the app.`,
+      isRTL,
+      status !== 'active'
+    );
+    if (!isOk) return;
     setBusy(true);
     try {
       await setUserStatus(user.id, status);
@@ -355,9 +344,22 @@ function UserDetailModal({
                 <Text style={styles.sheetName} numberOfLines={1}>
                   {user.name || (isRTL ? 'بدون اسم' : 'No name')}
                 </Text>
-                <Text style={styles.sheetSub} numberOfLines={1}>{user.email || user.phone || '—'}</Text>
+                <Text style={styles.sheetSub} numberOfLines={1}>{realEmail(user.email) || user.phone || '—'}</Text>
               </View>
             </View>
+
+            <PersonControls
+              userId={user.id}
+              name={user.name}
+              profile={{
+                table: 'users',
+                rowId: user.id,
+                fields: [{ key: 'name', label: isRTL ? 'الاسم' : 'Name', kind: 'text', isRequired: true, initial: user.name ?? '' }],
+              }}
+              hasPoints
+              onProfileSaved={(changes) => onChanged({ ...user, ...changes } as AdminUser)}
+              onLeave={onClose}
+            />
 
             <Text style={styles.sheetLabel}>{isRTL ? 'حالة الحساب' : 'Account status'}</Text>
             <Text style={styles.sheetHint}>
@@ -434,14 +436,6 @@ function UserDetailModal({
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.m,
-      paddingVertical: SPACING.m,
-    },
-    title: { fontSize: 20, fontWeight: '800', color: C.text },
     searchBox: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -456,22 +450,6 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderColor: C.border,
     },
     searchInput: { flex: 1, fontSize: 14 },
-    filterRow: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      gap: 8,
-      paddingHorizontal: SPACING.lg,
-      paddingBottom: 8,
-      flexWrap: 'wrap',
-    },
-    filterChip: {
-      paddingHorizontal: 13,
-      paddingVertical: 7,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: C.border,
-      backgroundColor: C.card,
-    },
-    filterChipText: { color: C.text, fontWeight: '700', fontSize: 12 },
     card: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -483,11 +461,11 @@ const createStyles = (C: any, isRTL: boolean) =>
       padding: 12,
       marginBottom: 10,
     },
-    name: { color: C.text, fontWeight: '800', fontSize: 14, textAlign: isRTL ? 'right' : 'left' },
+    name: { color: C.text, fontWeight: '700', fontSize: 14, textAlign: isRTL ? 'right' : 'left' },
     sub: { color: C.textSecondary, fontSize: 12, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
     statusDot: { width: 9, height: 9, borderRadius: 5 },
     rolePill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-    rolePillText: { fontSize: 11, fontWeight: '800' },
+    rolePillText: { fontSize: 11, fontWeight: '700' },
     empty: { alignItems: 'center', paddingVertical: 60 },
 
     backdrop: { flex: 1, backgroundColor: C.overlay, justifyContent: 'flex-end' },
@@ -510,10 +488,10 @@ const createStyles = (C: any, isRTL: boolean) =>
       gap: 12,
       marginBottom: 10,
     },
-    sheetName: { color: C.text, fontSize: 16, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' },
+    sheetName: { color: C.text, fontSize: 16, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     sheetSub: { color: C.textSecondary, fontSize: 12, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
     sheetLabel: {
-      color: C.text, fontWeight: '800', fontSize: 13,
+      color: C.text, fontWeight: '700', fontSize: 13,
       marginTop: 16, marginBottom: 4, textAlign: isRTL ? 'right' : 'left',
     },
     sheetHint: { color: C.textSecondary, fontSize: 11, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' },
@@ -525,7 +503,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderWidth: 1.5,
       alignItems: 'center',
     },
-    statusBtnText: { fontWeight: '800', fontSize: 13 },
+    statusBtnText: { fontWeight: '700', fontSize: 13 },
     notesInput: {
       borderWidth: 1,
       borderColor: C.border,
@@ -544,7 +522,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 11,
       alignItems: 'center',
     },
-    saveNotesText: { color: '#fff', fontWeight: '800' },
+    saveNotesText: { color: '#fff', fontWeight: '700' },
     logRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',

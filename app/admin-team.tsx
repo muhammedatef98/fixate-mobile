@@ -1,3 +1,5 @@
+import { confirmAction } from '../utils/confirmStatusChange';
+import { auditChanges, auditTarget } from '../utils/auditEntry';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
@@ -14,7 +16,7 @@ import {
   Alert,
   Switch,
 } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
 import {
@@ -46,6 +48,9 @@ import {
 import { PERMISSION_GROUPS, type PermissionKey } from '../constants/permissions';
 import { getFriendlyError } from '../utils/errorMessages';
 import GearLoader from '../components/GearLoader';
+import SegmentedTabs from '../components/ui/SegmentedTabs';
+import ErrorState from '../components/ErrorState';
+import { realEmail } from '../utils/realEmail';
 
 type Tab = 'staff' | 'audit';
 
@@ -59,6 +64,7 @@ export default function AdminTeamScreen() {
 
   const [tab, setTab] = useState<Tab>('staff');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const [staff, setStaff] = useState<StaffMember[]>([]);
@@ -70,17 +76,23 @@ export default function AdminTeamScreen() {
   const [editing, setEditing] = useState<StaffMember | null>(null);
 
   const load = useCallback(async () => {
-    const [s, r, c, a] = await Promise.all([
-      listStaff(),
-      listRoles(),
-      listPermissionCatalog(),
-      listAudit(60),
-    ]);
-    setStaff(s);
-    setRoles(r);
-    setCatalog(c);
-    setAudit(a);
-    setLoading(false);
+    try {
+      const [s, r, c, a] = await Promise.all([
+        listStaff(),
+        listRoles(),
+        listPermissionCatalog(),
+        listAudit(60),
+      ]);
+      setStaff(s);
+      setRoles(r);
+      setCatalog(c);
+      setAudit(a);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -115,25 +127,23 @@ export default function AdminTeamScreen() {
       />
 
       {/* Tabs */}
-      <View style={[styles.tabsRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-        {(['staff', 'audit'] as Tab[]).map((t) => (
-          <TouchableOpacity
-            key={t}
-            onPress={() => setTab(t)}
-            style={[styles.tab, tab === t && { borderBottomColor: COLORS.primary }]}
-          >
-            <Text style={[styles.tabText, { color: tab === t ? COLORS.primary : COLORS.textSecondary }]}>
-              {t === 'staff' ? (isRTL ? 'الأعضاء' : 'Members') : (isRTL ? 'السجل' : 'Audit log')}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <SegmentedTabs
+        tabs={[
+          { key: 'staff', label: isRTL ? 'الأعضاء' : 'Members' },
+          { key: 'audit', label: isRTL ? 'السجل' : 'Audit log' },
+        ]}
+        value={tab}
+        onChange={setTab}
+        style={styles.segments}
+      />
 
       <ScrollView
         contentContainerStyle={{ padding: SPACING.lg, paddingBottom: 60 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
       >
-        {tab === 'staff' ? (
+        {loadFailed && staff.length === 0 ? (
+          <ErrorState onRetry={() => { setLoading(true); void load(); }} />
+        ) : tab === 'staff' ? (
           staff.length === 0 ? (
             <AdminEmptyState
               icon="account-group-outline"
@@ -185,6 +195,15 @@ export default function AdminTeamScreen() {
                   <Switch
                     value={s.is_active}
                     onValueChange={async (v) => {
+                      const isOk = await confirmAction(
+                        isRTL ? 'صلاحيات العضو' : 'Member access',
+                        v
+                          ? isRTL ? 'سيعود له دخول الإدارة بنفس صلاحياته.' : 'Their admin access will be restored.'
+                          : isRTL ? 'لن يستطيع دخول الإدارة حتى تفعّله مرة أخرى.' : 'They lose admin access until you enable them again.',
+                        isRTL,
+                        !v
+                      );
+                      if (!isOk) return;
                       try {
                         await setStaffActive(s.user_id, v);
                         await refreshPermissions();
@@ -256,10 +275,14 @@ function AuditList({ audit, isRTL, styles, COLORS }: any) {
   const actionLabel = (a: string) => {
     const map: Record<string, [string, string]> = {
       'staff.assign': ['تعيين دور', 'Assigned role'],
+      'user.notify': ['إرسال رسالة لشخص', 'Sent a personal message'],
       'staff.enable': ['تفعيل عضو', 'Enabled member'],
       'staff.disable': ['تعطيل عضو', 'Disabled member'],
       'staff.remove': ['إزالة عضو', 'Removed member'],
       'staff.override': ['تعديل صلاحية', 'Permission override'],
+      'data.insert': ['إضافة', 'Added'],
+      'data.update': ['تعديل', 'Changed'],
+      'data.delete': ['حذف', 'Deleted'],
     };
     const m = map[a];
     return m ? (isRTL ? m[0] : m[1]) : a;
@@ -270,7 +293,13 @@ function AuditList({ audit, isRTL, styles, COLORS }: any) {
         <View key={e.id} style={[styles.auditRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
           <View style={[styles.auditDot, { backgroundColor: COLORS.primary }]} />
           <View style={{ flex: 1 }}>
-            <Text style={styles.auditTitle}>{actionLabel(e.action)}</Text>
+            <Text style={styles.auditTitle}>
+              {actionLabel(e.action)}
+              {auditTarget(e, isRTL) ? ` · ${auditTarget(e, isRTL)}` : ''}
+            </Text>
+            {auditChanges(e.details, isRTL).map((line) => (
+              <Text key={line} style={styles.auditMeta}>{line}</Text>
+            ))}
             <Text style={styles.auditMeta}>
               {(e.actor_name || (isRTL ? 'النظام' : 'System'))}
               {e.details?.role ? ` · ${e.details.role}` : ''}
@@ -334,8 +363,8 @@ function AddStaffModal({ roles, isRTL, COLORS, styles, onClose, onDone }: any) {
               {results.map((u) => (
                 <TouchableOpacity key={u.id} style={styles.userRow} onPress={() => setPicked(u)}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.name}>{u.name || u.email || u.id.slice(0, 8)}</Text>
-                    {!!u.email && <Text style={styles.sub}>{u.email}</Text>}
+                    <Text style={styles.name}>{u.name || realEmail(u.email) || u.id.slice(0, 8)}</Text>
+                    {!!realEmail(u.email) && <Text style={styles.sub}>{u.email}</Text>}
                   </View>
                   <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={COLORS.textSecondary} />
                 </TouchableOpacity>
@@ -363,7 +392,7 @@ function AddStaffModal({ roles, isRTL, COLORS, styles, onClose, onDone }: any) {
                   onPress={() => setRoleKey(r.key)}
                   style={[styles.roleChip, roleKey === r.key && { borderColor: COLORS.primary, backgroundColor: COLORS.primary + '14' }]}
                 >
-                  <Text style={[styles.roleChipText, roleKey === r.key && { color: COLORS.primary, fontWeight: '800' }]}>
+                  <Text style={[styles.roleChipText, roleKey === r.key && { color: COLORS.primary, fontWeight: '700' }]}>
                     {isRTL ? r.name_ar : r.name_en}
                   </Text>
                 </TouchableOpacity>
@@ -402,6 +431,17 @@ function EditStaffModal({ member, roles, catalog, isRTL, COLORS, styles, onClose
   );
 
   const changeRole = async (newKey: string) => {
+    if (newKey === roleKey) return;
+    const role = roles.find((r: AdminRole) => r.key === newKey);
+    const isOk = await confirmAction(
+      isRTL ? 'تغيير الدور' : 'Change role',
+      newKey === 'super_admin'
+        ? isRTL ? 'المدير العام يتحكم في كل شيء، بما فيه الأموال والفريق. هل تريد المتابعة؟' : 'A super admin controls everything, including money and the team. Continue?'
+        : isRTL ? `الدور الجديد «${role?.name_ar}».` : `New role: "${role?.name_en}".`,
+      isRTL,
+      newKey === 'super_admin'
+    );
+    if (!isOk) return;
     setBusy(true);
     try {
       await assignStaff(member.user_id, newKey);
@@ -472,7 +512,7 @@ function EditStaffModal({ member, roles, catalog, isRTL, COLORS, styles, onClose
                 onPress={() => changeRole(r.key)}
                 style={[styles.roleChip, roleKey === r.key && { borderColor: COLORS.primary, backgroundColor: COLORS.primary + '14' }]}
               >
-                <Text style={[styles.roleChipText, roleKey === r.key && { color: COLORS.primary, fontWeight: '800' }]}>
+                <Text style={[styles.roleChipText, roleKey === r.key && { color: COLORS.primary, fontWeight: '700' }]}>
                   {isRTL ? r.name_ar : r.name_en}
                 </Text>
               </TouchableOpacity>
@@ -541,15 +581,13 @@ function EditStaffModal({ member, roles, catalog, isRTL, COLORS, styles, onClose
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: C.background },
-    tabsRow: { borderBottomWidth: 1, borderBottomColor: C.border, backgroundColor: C.card },
-    tab: { flex: 1, paddingVertical: 12, alignItems: 'center', borderBottomWidth: 2, borderBottomColor: 'transparent' },
-    tabText: { fontSize: 14, fontWeight: '700' },
+    segments: { marginHorizontal: SPACING.lg, marginTop: 6 },
     card: { backgroundColor: C.card, borderRadius: BORDER_RADIUS.lg ?? 14, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: C.border },
     cardTop: { alignItems: 'center', gap: 10 },
-    name: { color: C.text, fontSize: 15, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' },
+    name: { color: C.text, fontSize: 15, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     sub: { color: C.textSecondary, fontSize: 12, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
     rolePill: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 999 },
-    rolePillText: { fontSize: 12, fontWeight: '800' },
+    rolePillText: { fontSize: 12, fontWeight: '700' },
     metaRow: { alignItems: 'center', gap: 6, marginTop: 10 },
     statusDot: { width: 8, height: 8, borderRadius: 4 },
     metaText: { color: C.textSecondary, fontSize: 12 },
@@ -559,24 +597,24 @@ const createStyles = (C: any, isRTL: boolean) =>
     // modals
     backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.45)' },
     sheet: { backgroundColor: C.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: SPACING.lg, paddingBottom: 36 },
-    sheetTitle: { color: C.text, fontSize: 18, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' },
+    sheetTitle: { color: C.text, fontSize: 18, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     sheetHint: { color: C.textSecondary, fontSize: 13, marginTop: 4, textAlign: isRTL ? 'right' : 'left' },
-    userRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', padding: 12, borderRadius: 12, borderWidth: 1, borderColor: C.border, marginTop: 8 },
+    userRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', padding: 12, borderRadius: 14, borderWidth: 1, borderColor: C.border, marginTop: 8 },
     roleGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
-    roleChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1.5, borderColor: C.border, backgroundColor: C.card },
+    roleChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: 1.5, borderColor: C.border, backgroundColor: C.card },
     roleChipText: { fontSize: 13, fontWeight: '600', color: C.text },
     primaryBtn: { backgroundColor: C.primary, borderRadius: 14, paddingVertical: 15, alignItems: 'center', marginTop: 20 },
-    primaryBtnText: { color: '#fff', fontSize: 16, fontWeight: '800' },
-    groupLabel: { color: C.textSecondary, fontSize: 12, fontWeight: '800', marginTop: 6, marginBottom: 4, textAlign: isRTL ? 'right' : 'left' },
-    permRow: { alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.border },
+    primaryBtnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+    groupLabel: { color: C.textSecondary, fontSize: 12, fontWeight: '700', marginTop: 6, marginBottom: 4, textAlign: isRTL ? 'right' : 'left' },
+    permRow: { alignItems: 'center', gap: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
     permCheck: { width: 22, height: 22, borderRadius: 6, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
     permLabel: { color: C.text, fontSize: 14, fontWeight: '600', textAlign: isRTL ? 'right' : 'left' },
     permBadge: { fontSize: 11, fontWeight: '700' },
-    superNote: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 12, marginTop: 14 },
+    superNote: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, padding: 12, borderRadius: 14, marginTop: 14 },
     superNoteText: { fontSize: 13, fontWeight: '700', flex: 1, textAlign: isRTL ? 'right' : 'left' },
-    removeBtn: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 22, paddingVertical: 12, borderRadius: 12, borderWidth: 1, borderColor: '#DC2626' },
-    removeText: { color: '#DC2626', fontSize: 14, fontWeight: '800' },
-    auditRow: { alignItems: 'flex-start', gap: 10, paddingVertical: 10, borderBottomWidth: 1, borderBottomColor: C.border },
+    removeBtn: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: 6, marginTop: 22, paddingVertical: 12, borderRadius: 14, borderWidth: 1, borderColor: '#DC2626' },
+    removeText: { color: '#DC2626', fontSize: 14, fontWeight: '700' },
+    auditRow: { alignItems: 'flex-start', gap: 10, paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
     auditDot: { width: 8, height: 8, borderRadius: 4, marginTop: 6 },
     auditTitle: { color: C.text, fontSize: 14, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     auditMeta: { color: C.textSecondary, fontSize: 12, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },

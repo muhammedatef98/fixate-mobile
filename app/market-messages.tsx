@@ -1,9 +1,8 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
   Text,
   StyleSheet,
-  TouchableOpacity,
   SafeAreaView,
   StatusBar,
   FlatList,
@@ -13,12 +12,10 @@ import {
   Alert,
 } from 'react-native';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
-import { safeBack } from '../utils/navigation';
 import {
   listMyMarketThreads,
   subscribeMyMarketThreads,
@@ -30,6 +27,10 @@ import MarketBottomTabs, { MARKET_TABS_HEIGHT } from '../components/MarketBottom
 import { AnimatedTouchable } from '../components/ui/PressableScale';
 import { formatAppDateOnly, formatAppTimeOnly } from '../lib/formatDate';
 import { Riyal } from '../components/Riyal';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import { EmptyState } from '../components/ui/EmptyState';
+import { getFriendlyError } from '../utils/errorMessages';
+import ErrorState from '../components/ErrorState';
 
 /**
  * Marketplace inbox — every conversation the current user participates in
@@ -50,6 +51,7 @@ export default function MarketMessagesScreen() {
 
   const [threads, setThreads] = useState<MarketThreadSummary[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   // Single source of truth — refetch handles both initial load and the
@@ -60,8 +62,10 @@ export default function MarketMessagesScreen() {
     try {
       const rows = await listMyMarketThreads({ limit: 50 });
       setThreads(rows);
+      setLoadFailed(false);
     } catch (e) {
       logger.warn('inbox refetch failed', e);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -124,7 +128,7 @@ export default function MarketMessagesScreen() {
       } catch (e: any) {
         Alert.alert(
           isRTL ? 'تعذّر الأرشفة' : 'Could not archive',
-          e?.message ?? String(e)
+          getFriendlyError(e, isRTL ? 'ar' : 'en')
         );
       }
     },
@@ -169,7 +173,7 @@ export default function MarketMessagesScreen() {
           styles.row,
           {
             backgroundColor: rowBg,
-            borderBottomWidth: 1,
+            borderBottomWidth: StyleSheet.hairlineWidth,
             borderBottomColor: COLORS.border,
           },
         ]}
@@ -198,7 +202,7 @@ export default function MarketMessagesScreen() {
               numberOfLines={1}
               style={[
                 styles.name,
-                item.unread && { fontWeight: '800', color: COLORS.text },
+                item.unread && { fontWeight: '700', color: COLORS.text },
               ]}
             >
               {counterparty}
@@ -257,25 +261,14 @@ export default function MarketMessagesScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
-      <View style={styles.header}>
-        <AnimatedTouchable
-          onPress={() => safeBack('/market')}
-          style={styles.headerBtn}
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        >
-          <RTLIonicon name="chevron-back" size={24} color={COLORS.text} />
-        </AnimatedTouchable>
-        <Text style={styles.title}>
-          {isRTL ? 'الرسائل' : 'Messages'}
-        </Text>
-        <View style={{ width: 36 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'الرسائل' : 'Messages'} />
 
       {loading ? (
         <View style={styles.center}>
           <ActivityIndicator color={COLORS.primary} />
         </View>
+      ) : loadFailed && threads.length === 0 ? (
+        <ErrorState onRetry={() => { setLoading(true); void refetch(); }} />
       ) : (
         <FlatList
           data={threads}
@@ -300,33 +293,17 @@ export default function MarketMessagesScreen() {
             />
           }
           ListEmptyComponent={
-            <View style={styles.empty}>
-              <View style={styles.emptyIconWrap}>
-                <MaterialCommunityIcons
-                  name="message-text-outline"
-                  size={36}
-                  color={COLORS.primary}
-                />
-              </View>
-              <Text style={styles.emptyTitle}>
-                {isRTL ? 'لا توجد محادثات بعد' : 'No conversations yet'}
-              </Text>
-              <Text style={styles.emptyBody}>
-                {isRTL
+            <EmptyState
+              icon="message-text-outline"
+              title={isRTL ? 'لا توجد محادثات بعد' : 'No conversations yet'}
+              description={
+                isRTL
                   ? 'افتح إعلاناً في السوق وابدأ مراسلة البائع — وستظهر هنا.'
-                  : 'Open a listing in the marketplace and message the seller — your chats will appear here.'}
-              </Text>
-              <AnimatedTouchable
-                onPress={() => router.push('/market')}
-                style={styles.emptyCta}
-                accessibilityRole="button"
-              >
-                <Ionicons name="storefront-outline" size={16} color="#fff" />
-                <Text style={styles.emptyCtaText}>
-                  {isRTL ? 'تصفح السوق' : 'Browse the marketplace'}
-                </Text>
-              </AnimatedTouchable>
-            </View>
+                  : 'Open a listing in the marketplace and message the seller — your chats will appear here.'
+              }
+              actionLabel={isRTL ? 'تصفّح السوق' : 'Browse the market'}
+              onAction={() => router.push('/market')}
+            />
           }
         />
       )}
@@ -339,31 +316,6 @@ export default function MarketMessagesScreen() {
 const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      backgroundColor: C.card,
-      borderBottomWidth: 1,
-      borderBottomColor: C.border,
-    },
-    headerBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: C.background,
-    },
-    title: {
-      color: C.text,
-      fontWeight: '800',
-      fontSize: 17,
-      textAlign: isRTL ? 'right' : 'left',
-      writingDirection: isRTL ? 'rtl' : 'ltr',
-    },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
 
     row: {
@@ -387,7 +339,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       borderWidth: 1,
       borderColor: C.border,
     },
-    avatarInitial: { color: C.text, fontWeight: '800', fontSize: 18 },
+    avatarInitial: { color: C.text, fontWeight: '700', fontSize: 18 },
     unreadDot: {
       position: 'absolute',
       top: 0,
@@ -418,7 +370,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
     time: {
       fontSize: 11,
       color: C.textSecondary,
-      writingDirection: 'ltr',
+      writingDirection: isRTL ? 'rtl' : 'ltr',
     },
 
     listingChip: {
@@ -466,44 +418,4 @@ const makeStyles = (C: any, isRTL: boolean) =>
       marginHorizontal: SPACING.lg,
       opacity: 0.5,
     },
-
-    empty: {
-      flex: 1,
-      alignItems: 'center',
-      justifyContent: 'center',
-      paddingHorizontal: SPACING.xl,
-    },
-    emptyIconWrap: {
-      width: 72,
-      height: 72,
-      borderRadius: 36,
-      alignItems: 'center',
-      justifyContent: 'center',
-      backgroundColor: C.primary + '15',
-      marginBottom: 12,
-    },
-    emptyTitle: {
-      color: C.text,
-      fontWeight: '800',
-      fontSize: 16,
-      textAlign: 'center',
-    },
-    emptyBody: {
-      color: C.textSecondary,
-      fontSize: 13,
-      textAlign: 'center',
-      lineHeight: 19,
-      marginTop: 6,
-    },
-    emptyCta: {
-      marginTop: 16,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: 6,
-      paddingHorizontal: 16,
-      paddingVertical: 10,
-      backgroundColor: C.primary,
-      borderRadius: BORDER_RADIUS.md,
-    },
-    emptyCtaText: { color: '#fff', fontWeight: '700', fontSize: 13 },
   });

@@ -26,7 +26,7 @@ export interface PushStats {
   withToken: number;
 }
 
-export type PushAudience = 'all' | 'customers' | 'technicians';
+export type PushAudience = 'all' | 'customers' | 'technicians' | 'couriers';
 
 export interface PushPayload {
   title: string;

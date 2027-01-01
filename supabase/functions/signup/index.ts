@@ -25,6 +25,47 @@ const corsHeaders = {
 
 const isEmail = (s: string) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s);
 
+// Reserved for accounts created by phone OTP (verify-phone-otp). Letting
+// someone register one with a password would pre-hijack that phone's account.
+const PHONE_EMAIL_DOMAIN = '@phone.fixate.local';
+
+// Same rules as utils/validation.ts in the app.
+const isStrongPassword = (p: unknown): p is string =>
+  typeof p === 'string' &&
+  p.length >= 8 &&
+  p.length <= 72 &&
+  /[A-Z]/.test(p) &&
+  /[a-z]/.test(p) &&
+  /[0-9]/.test(p) &&
+  /[!@#$%^&*(),.?":{}|<>]/.test(p);
+
+// Generous because mobile carriers put many customers behind one IP.
+const MAX_SIGNUPS_PER_IP = 20;
+const SIGNUP_WINDOW_MS = 60 * 60 * 1000;
+
+async function isIpRateLimited(admin: any, req: Request): Promise<boolean> {
+  const ip = (req.headers.get('x-forwarded-for') ?? '').split(',')[0].trim();
+  if (!ip) return false;
+  const key = `ip:${ip}`;
+  const now = new Date();
+  const { data: row } = await admin
+    .from('signup_rate_limits')
+    .select('window_start, attempts')
+    .eq('key', key)
+    .maybeSingle();
+  const inWindow =
+    !!row && now.getTime() - new Date(row.window_start).getTime() < SIGNUP_WINDOW_MS;
+  const attempts = inWindow ? row.attempts + 1 : 1;
+  await admin.from('signup_rate_limits').upsert({
+    key,
+    kind: 'ip',
+    window_start: inWindow ? row.window_start : now.toISOString(),
+    attempts,
+    last_attempt_at: now.toISOString(),
+  });
+  return attempts > MAX_SIGNUPS_PER_IP;
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
@@ -34,11 +75,17 @@ Deno.serve(async (req: Request) => {
     if (!url || !serviceRoleKey) return json({ error: 'Server not configured' }, 500);
 
     const body = await req.json().catch(() => ({}));
-    const { email, password, name, role, phone } = body || {};
+    const { password, name, role, phone } = body || {};
+    const email = String(body?.email ?? '').trim().toLowerCase();
 
-    if (!email || !isEmail(email)) return json({ error: 'Invalid email' }, 400);
-    if (!password || typeof password !== 'string' || password.length < 6) {
-      return json({ error: 'Password must be at least 6 characters' }, 400);
+    if (!isEmail(email) || email.endsWith(PHONE_EMAIL_DOMAIN)) {
+      return json({ error: 'Invalid email' }, 400);
+    }
+    if (!isStrongPassword(password)) {
+      return json(
+        { error: 'Password must be 8+ characters with upper, lower, number and symbol' },
+        400,
+      );
     }
     if (!name || typeof name !== 'string' || !name.trim()) {
       return json({ error: 'Name is required' }, 400);
@@ -49,6 +96,10 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(url, serviceRoleKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
+
+    if (await isIpRateLimited(admin, req)) {
+      return json({ error: 'Too many attempts. Try again later.' }, 429);
+    }
 
     const { data, error } = await admin.auth.admin.createUser({
       email,
@@ -83,7 +134,8 @@ Deno.serve(async (req: Request) => {
 
     return json({ ok: true, userId });
   } catch (err) {
-    return json({ error: (err as Error).message ?? 'Unknown error' }, 500);
+    console.error('signup failed', err);
+    return json({ error: 'Server error' }, 500);
   }
 });
 

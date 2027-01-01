@@ -93,11 +93,12 @@ export const submitTechnicianApplication = async (
     );
     if (error) throw error;
 
-    // Also upgrade users.role to technician
-    await supabase
+    // users.role is server-guarded: the DB switches it when an admin approves.
+    const { error: nameError } = await supabase
       .from('users')
-      .update({ role: 'technician', name: payload.fullName.trim() })
+      .update({ name: payload.fullName.trim() })
       .eq('id', payload.userId);
+    if (nameError) logger.warn('technician name update failed', nameError);
   } catch (error: any) {
     logger.error('submitTechnicianApplication error', error);
     throw error;

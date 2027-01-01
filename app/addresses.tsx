@@ -20,7 +20,6 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import * as addressService from '../services/addressService';
 import { getFriendlyError } from '../utils/errorMessages';
 import ErrorState from '../components/ErrorState';
@@ -32,6 +31,9 @@ import OsmMap, { type OsmMapHandle } from '../components/OsmMap';
 import { searchPlaces, isGooglePlacesEnabled, type PlaceResult } from '../services/placesService';
 import { getCityCentroid, haversineKm } from '../utils/deliveryPricing';
 import GearLoader from '../components/GearLoader';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import HeaderAction from '../components/ui/HeaderAction';
+import { EmptyState } from '../components/ui/EmptyState';
 
 // Default map centre when an address has no saved pin yet (Riyadh).
 const DEFAULT_CENTER = { lat: 24.7136, lng: 46.6753 };
@@ -369,39 +371,24 @@ export default function AddressesScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() => safeBack()}
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        >
-          <RTLIonicon name="chevron-back" size={26} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.title}>{isRTL ? 'عناويني' : 'My Addresses'}</Text>
-        <TouchableOpacity
-          onPress={openNew}
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'إضافة عنوان' : 'Add address'}
-        >
-          <Ionicons name="add" size={28} color={COLORS.primary} />
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'عناويني' : 'My Addresses'}
+        onBack={() => safeBack()}
+        right={<HeaderAction icon="add" onPress={openNew} accessibilityLabel={isRTL ? 'إضافة عنوان' : 'Add address'} isPrimary />}
+      />
 
       {loading ? (
         <GearLoader size={48} style={{ marginTop: 40 }} />
       ) : errorMsg ? (
         <ErrorState message={errorMsg} onRetry={load} />
       ) : addresses.length === 0 ? (
-        <View style={styles.empty}>
-          <MaterialCommunityIcons name="map-marker-off-outline" size={72} color={COLORS.border} />
-          <Text style={styles.emptyTitle}>{isRTL ? 'لا توجد عناوين بعد' : 'No addresses yet'}</Text>
-          <Text style={styles.emptySub}>
-            {isRTL ? 'أضف عناوينك لتسريع طلبات الصيانة' : 'Add addresses to speed up your repair requests'}
-          </Text>
-          <TouchableOpacity style={styles.primaryBtn} onPress={openNew} accessibilityRole="button">
-            <Text style={styles.primaryBtnText}>{isRTL ? 'إضافة عنوان' : 'Add address'}</Text>
-          </TouchableOpacity>
-        </View>
+        <EmptyState
+          icon="map-marker-outline"
+          title={isRTL ? 'لا توجد عناوين بعد' : 'No addresses yet'}
+          description={isRTL ? 'أضف عناوينك لتسريع طلبات الصيانة' : 'Add addresses to speed up your repair requests'}
+          actionLabel={isRTL ? 'إضافة عنوان' : 'Add address'}
+          onAction={openNew}
+        />
       ) : (
         <ScrollView
           contentContainerStyle={{ padding: SPACING.lg }}
@@ -691,21 +678,6 @@ export default function AddressesScreen() {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: SPACING.lg,
-      backgroundColor: C.card,
-      borderBottomWidth: 1,
-      borderBottomColor: C.border,
-    },
-    title: { fontSize: 18, fontWeight: 'bold', color: C.text },
-    empty: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.xl },
-    emptyTitle: { fontSize: 18, fontWeight: 'bold', color: C.text, marginTop: SPACING.lg },
-    emptySub: { fontSize: 14, color: C.textSecondary, textAlign: 'center', marginTop: SPACING.sm, marginBottom: SPACING.lg },
-    primaryBtn: { backgroundColor: C.primary, paddingVertical: 12, paddingHorizontal: 24, borderRadius: BORDER_RADIUS.md },
-    primaryBtnText: { color: '#fff', fontWeight: '600', fontSize: 16 },
     card: {
       backgroundColor: C.card,
       borderRadius: BORDER_RADIUS.lg,
@@ -716,7 +688,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     },
     cardHeader: { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', marginBottom: SPACING.sm },
     cardLabel: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, flex: 1 },
-    cardLabelText: { fontWeight: 'bold', color: C.text, fontSize: 16 },
+    cardLabelText: { fontWeight: '700', color: C.text, fontSize: 16 },
     defaultBadge: { backgroundColor: C.primary + '20', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 6 },
     defaultText: { color: C.primary, fontSize: 11, fontWeight: '600' },
     cardAddress: { color: C.text, lineHeight: 22, textAlign: isRTL ? 'right' : 'left' },
@@ -747,7 +719,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       gap: SPACING.lg,
       marginTop: SPACING.md,
       paddingTop: SPACING.sm,
-      borderTopWidth: 1,
+      borderTopWidth: StyleSheet.hairlineWidth,
       borderTopColor: C.border,
     },
     actionLink: { color: C.primary, fontWeight: '600' },
@@ -758,7 +730,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       padding: SPACING.lg,
       gap: SPACING.md,
     },
-    modalTitle: { fontSize: 18, fontWeight: 'bold', color: C.text, textAlign: isRTL ? 'right' : 'left' },
+    modalTitle: { fontSize: 18, fontWeight: '700', color: C.text, textAlign: isRTL ? 'right' : 'left' },
     searchRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
     searchBtn: { width: 48, height: 48, borderRadius: BORDER_RADIUS.md, alignItems: 'center', justifyContent: 'center' },
     resultsBox: { borderWidth: 1, borderRadius: BORDER_RADIUS.md, marginBottom: 8, overflow: 'hidden' },

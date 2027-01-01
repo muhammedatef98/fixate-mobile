@@ -102,7 +102,6 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ brandId, name, size = 56 }
               color: chip.fg,
               fontWeight: chip.weight ?? '700',
               fontSize: size * (chip.text && chip.text.length > 4 ? 0.2 : 0.34),
-              letterSpacing: 0.3,
             }}
           >
             {chip.text}
@@ -117,7 +116,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ brandId, name, size = 56 }
   const tint = colorFor(name || brandId);
   return (
     <View style={[styles.center, box, { backgroundColor: tint + '1F' }]}>
-      <Text style={{ color: tint, fontWeight: '800', fontSize: size * 0.34 }}>{label}</Text>
+      <Text style={{ color: tint, fontWeight: '700', fontSize: size * 0.34 }}>{label}</Text>
     </View>
   );
 };

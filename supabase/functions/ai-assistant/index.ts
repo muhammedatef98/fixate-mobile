@@ -8,6 +8,7 @@
 //   1. Verify the caller's JWT (signed-in users only).
 //   2. Validate the payload (roles, sizes, image types) — the model never
 //      sees anything that fails validation.
+//      Phone numbers, emails, IDs and card/IBAN numbers are masked here.
 //   3. Charge one unit of the caller's daily quota (refunded on failure).
 //   4. Call Google Gemini with a fixed system prompt and return the reply.
 //      If Gemini fails (rate limit, outage, timeout, bad key) and a backup
@@ -35,6 +36,7 @@
 
 // @ts-nocheck — Deno runtime, not Node
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { redactPii } from './redactPii.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -119,6 +121,14 @@ Deno.serve(async (req: Request) => {
 
   // 3. Daily quota.
   const admin = createClient(url, serviceRoleKey);
+  const { data: profile } = await admin
+    .from('users')
+    .select('account_status')
+    .eq('id', user.id)
+    .maybeSingle();
+  if (profile?.account_status === 'suspended' || profile?.account_status === 'blocked') {
+    return json({ error: 'account_blocked' }, 403);
+  }
   const dailyLimit = clampInt(Deno.env.get('AI_ASSISTANT_DAILY_LIMIT'), 20, 1, 500);
   const { data: used, error: quotaErr } = await admin.rpc('consume_ai_assistant_quota', {
     p_user_id: user.id,
@@ -169,7 +179,7 @@ function parseTurns(raw: unknown): Turn[] | null {
       }
     }
     if (!text && images.length === 0) return null;
-    out.push({ role: t.role, text, images });
+    out.push({ role: t.role, text: redactPii(text), images });
   }
   // The model expects the conversation to start with and end on the user.
   while (out.length && out[0].role !== 'user') out.shift();

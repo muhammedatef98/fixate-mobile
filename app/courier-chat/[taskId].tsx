@@ -18,7 +18,6 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { getColors, SPACING } from '../../constants/theme';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
-import { RTLIonicon } from '../../components/RTLIcon';
 import { safeBack } from '../../utils/navigation';
 import { getInputDirection } from '../../utils/rtl';
 import { formatAppTimeOnly } from '../../lib/formatDate';
@@ -53,6 +52,8 @@ import {
   CHAT_SEND_BTN,
   CHAT_TIME_FONT_SIZE,
 } from '../../components/chat/chatGeometry';
+import ChatHeader from '../../components/ui/ChatHeader';
+import { deviceName } from '../../utils/deviceName';
 
 /**
  * Courier chat, scoped to one delivery task. Two isolated threads live on a
@@ -81,6 +82,7 @@ export default function CourierChatScreen() {
   const [messages, setMessages] = useState<CourierChatMessage[]>([]);
   const [draft, setDraft] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [sending, setSending] = useState(false);
 
   const flatListRef = useRef<FlatList>(null);
@@ -112,6 +114,7 @@ export default function CourierChatScreen() {
         if (user?.id) void markCourierChatRead(String(taskId), user.id, thread);
       } catch (e) {
         logger.warn('courier chat load failed', e);
+        setLoadFailed(true);
       } finally {
         setLoading(false);
         setTimeout(() => flatListRef.current?.scrollToEnd({ animated: false }), 80);
@@ -184,7 +187,7 @@ export default function CourierChatScreen() {
   const rawPartyName = (isCourier && task ? partyName(task, thread) : null)?.trim() || null;
   const counterpartName = rawPartyName || threadCounterpartLabel(thread, isCourier, isRTL);
   const deviceLabel = orderInfo
-    ? [orderInfo.device_brand, orderInfo.device_model].filter(Boolean).join(' ')
+    ? deviceName(orderInfo.device_brand, orderInfo.device_model)
     : '';
   const orderRef = orderInfo?.order_number ? `#${orderInfo.order_number}` : '';
   const contextLine = [deviceLabel, orderRef].filter(Boolean).join(' · ');
@@ -244,7 +247,9 @@ export default function CourierChatScreen() {
         <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10 }}>
           <MaterialCommunityIcons name="alert-circle-outline" size={56} color={COLORS.textSecondary} />
           <Text style={{ color: COLORS.textSecondary }}>
-            {isRTL ? 'لم يتم العثور على المهمة' : 'Task not found'}
+            {loadFailed
+              ? isRTL ? 'تعذّر التحميل. تحقق من اتصالك وحاول مرة أخرى.' : "Couldn't load. Check your connection and try again."
+              : isRTL ? 'لم يتم العثور على المهمة' : 'Task not found'}
           </Text>
           <TouchableOpacity onPress={() => safeBack()} accessibilityRole="button">
             <Text style={{ color: COLORS.primary, fontWeight: '700' }}>{isRTL ? 'رجوع' : 'Back'}</Text>
@@ -256,40 +261,33 @@ export default function CourierChatScreen() {
 
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => safeBack()} style={styles.backBtn} accessibilityRole="button">
-          <RTLIonicon name="chevron-back" size={22} color={COLORS.text} />
-        </TouchableOpacity>
-        <View style={styles.headerCenter}>
+      <ChatHeader
+        onBack={() => safeBack()}
+        avatar={
           <View style={[styles.headerAvatar, { backgroundColor: COLORS.primary }]}>
             <MaterialCommunityIcons
               name={!isCourier ? 'moped' : thread === 'technician' ? 'account-wrench' : 'account-outline'}
-              size={18}
+              size={20}
               color="#fff"
             />
           </View>
-          <View style={{ flex: 1 }}>
-            {/* Courier side: "party name — #order" (order number alone when
-                the name is missing); other sides keep the counterpart label. */}
-            <Text style={[styles.headerTitle, { color: COLORS.text }]} numberOfLines={1}>
-              {isCourier && orderRef
-                ? rawPartyName
-                  ? `${rawPartyName} — ${orderRef}`
-                  : orderRef
-                : counterpartName}
-            </Text>
-            <Text style={[styles.headerSubtitle, { color: COLORS.textSecondary }]} numberOfLines={1}>
-              {(isCourier ? deviceLabel : contextLine)
-                ? (isCourier ? deviceLabel : contextLine)
-                : task.task_type === 'pickup'
-                  ? isRTL ? 'مهمة استلام' : 'Pickup task'
-                  : isRTL ? 'مهمة إعادة' : 'Return task'}
-              {' · '}
-              {deliveryLegLabel(task.task_type, task.status)[isRTL ? 'ar' : 'en']}
-            </Text>
-          </View>
-        </View>
-        {counterpartPhone && chatOpen ? (
+        }
+        // Courier side: "party name — #order" (order number alone when the
+        // name is missing); other sides keep the counterpart label.
+        title={
+          isCourier && orderRef
+            ? rawPartyName
+              ? `${rawPartyName} — ${orderRef}`
+              : orderRef
+            : counterpartName
+        }
+        subtitle={`${
+          (isCourier ? deviceLabel : contextLine) ||
+          (task.task_type === 'pickup'
+            ? isRTL ? 'مهمة استلام' : 'Pickup task'
+            : isRTL ? 'مهمة إعادة' : 'Return task')
+        } · ${deliveryLegLabel(task.task_type, task.status)[isRTL ? 'ar' : 'en']}`}
+        right={counterpartPhone && chatOpen ? (
           <TouchableOpacity
             onPress={() => handleCall(counterpartPhone)}
             style={[styles.callBtn, { backgroundColor: COLORS.primary }]}
@@ -301,10 +299,8 @@ export default function CourierChatScreen() {
           >
             <Ionicons name="call" size={17} color="#fff" />
           </TouchableOpacity>
-        ) : (
-          <View style={{ width: 40 }} />
-        )}
-      </View>
+        ) : null}
+      />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -341,7 +337,7 @@ export default function CourierChatScreen() {
         />
 
         {chatOpen ? (
-          <View style={[styles.inputBar, { backgroundColor: COLORS.card, borderTopColor: COLORS.border, paddingBottom: 8 + insets.bottom }]}>
+          <View style={[styles.inputBar, { paddingBottom: 8 + insets.bottom }]}>
             <TextInput
               style={[
                 styles.input,
@@ -366,9 +362,9 @@ export default function CourierChatScreen() {
             </TouchableOpacity>
           </View>
         ) : (
-          <View style={[styles.lockedBanner, { backgroundColor: COLORS.card, borderTopColor: COLORS.border, paddingBottom: 16 + insets.bottom }]}>
+          <View style={[styles.lockedBanner, { paddingBottom: 16 + insets.bottom }]}>
             <Ionicons name="lock-closed" size={16} color={COLORS.textSecondary} />
-            <Text style={{ color: COLORS.textSecondary, fontSize: 13.5, fontWeight: '700' }}>
+            <Text style={{ color: COLORS.textSecondary, fontSize: 14, fontWeight: '700' }}>
               {task.status === 'cancelled'
                 ? isRTL ? 'أُغلقت المحادثة — المهمة ملغاة' : 'Chat closed — task cancelled'
                 : task.status === 'available'
@@ -385,30 +381,6 @@ export default function CourierChatScreen() {
 const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      backgroundColor: C.card,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: C.border,
-    },
-    backBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      backgroundColor: C.background,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    headerCenter: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      flex: 1,
-      gap: 10,
-      marginHorizontal: 10,
-    },
     headerAvatar: {
       width: 38,
       height: 38,
@@ -416,8 +388,6 @@ const makeStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    headerTitle: { fontSize: 16, fontWeight: '800' },
-    headerSubtitle: { fontSize: 12, marginTop: 2 },
     callBtn: {
       width: 40,
       height: 40,
@@ -439,9 +409,9 @@ const makeStyles = (C: any, isRTL: boolean) =>
       // Send button always on the RIGHT (user preference), in both languages.
       flexDirection: 'row',
       alignItems: 'flex-end',
-      padding: 8,
       gap: 8,
-      borderTopWidth: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
     },
     lockedBanner: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -450,7 +420,6 @@ const makeStyles = (C: any, isRTL: boolean) =>
       gap: 8,
       paddingVertical: 16,
       paddingHorizontal: 16,
-      borderTopWidth: 1,
     },
     input: {
       ...CHAT_INPUT,

@@ -1,3 +1,5 @@
+import { confirmAction } from '../utils/confirmStatusChange';
+import { realEmail } from '../utils/realEmail';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
@@ -10,7 +12,6 @@ import {
   Alert,
   Platform,
   Modal,
-  Image,
   TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -18,11 +19,10 @@ import { useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { useAdminGuard } from '../hooks/useAdminGuard';
 import { supabase } from '../services/supabaseClient';
 import { notifyUsers } from '../services/notifyService';
-import { DELIVERY_STATUS_LABELS, getCourierDocUrl, type DeliveryTask } from '../services/courierService';
+import { getCourierDocUrl, type DeliveryTask } from '../services/courierService';
 import {
   setCourierStatus,
   setCourierNotes,
@@ -33,56 +33,15 @@ import {
 import { fmtAdminDate } from '../utils/dateFormat';
 import { getFriendlyError } from '../utils/errorMessages';
 import { logger } from '../utils/logger';
-
-interface AdminCourierRow {
-  id: string;
-  user_id: string;
-  city: string | null;
-  vehicle_type: string | null;
-  id_number: string | null;
-  driver_license_number?: string | null;
-  vehicle_registration_number?: string | null;
-  license_image_url?: string | null;
-  registration_image_url?: string | null;
-  id_image_url?: string | null;
-  selfie_url?: string | null;
-  challenge_text?: string | null;
-  verification_status: string;
-  verification_notes: string | null;
-  courier_status: string;
-  admin_notes?: string | null;
-  available?: boolean;
-  total_deliveries: number;
-  verified_at?: string | null;
-  created_at: string;
-  name?: string | null;
-  phone?: string | null;
-  email?: string | null;
-}
+import AdminFormDialog, { type AdminForm } from '../components/admin/AdminFormDialog';
+import { LIFECYCLE, VEHICLE_LABELS, VERIFICATION_LABELS, type AdminCourierRow } from '../components/admin/courierFile';
+import CourierDocumentsSheet from '../components/admin/CourierDocumentsSheet';
+import DeliveryTaskCard from '../components/admin/DeliveryTaskCard';
+import PersonControls from '../components/admin/PersonControls';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import SegmentedTabs from '../components/ui/SegmentedTabs';
 
 type TabKey = 'applications' | 'couriers' | 'tasks';
-
-const VERIFICATION_LABELS: Record<string, { ar: string; en: string; color: string }> = {
-  submitted: { ar: 'بانتظار المراجعة', en: 'Awaiting review', color: '#F59E0B' },
-  pending: { ar: 'بانتظار المراجعة', en: 'Awaiting review', color: '#F59E0B' },
-  approved: { ar: 'معتمد', en: 'Approved', color: '#10B981' },
-  rejected: { ar: 'مرفوض', en: 'Rejected', color: '#EF4444' },
-  changes_requested: { ar: 'مطلوب تعديل', en: 'Changes requested', color: '#3B82F6' },
-};
-
-// Lifecycle mirrors the technician screen minus 'under_review' — the couriers
-// table doesn't allow it.
-const LIFECYCLE: { id: CourierStatus; ar: string; en: string; color: string }[] = [
-  { id: 'active', ar: 'نشط', en: 'Active', color: '#16A34A' },
-  { id: 'suspended', ar: 'موقوف', en: 'Suspended', color: '#F59E0B' },
-  { id: 'excluded', ar: 'مستبعد', en: 'Excluded', color: '#DC2626' },
-];
-
-const VEHICLE_LABELS: Record<string, { ar: string; en: string }> = {
-  car: { ar: 'سيارة', en: 'Car' },
-  motorcycle: { ar: 'دراجة نارية', en: 'Motorcycle' },
-  van: { ar: 'فان', en: 'Van' },
-};
 
 /**
  * Admin: courier onboarding review + live delivery-task monitor. Mirrors the
@@ -135,6 +94,8 @@ export default function AdminCouriersScreen() {
   const [savingNotes, setSavingNotes] = useState(false);
   const [logs, setLogs] = useState<ModerationLog[]>([]);
 
+  const [form, setForm] = useState<AdminForm | null>(null);
+
   const load = useCallback(async () => {
     try {
       const [{ data: courierRows, error: cErr }, { data: taskRows, error: tErr }] =
@@ -164,7 +125,7 @@ export default function AdminCouriersScreen() {
           const u = byId.get(r.user_id);
           r.name = u?.name ?? null;
           r.phone = u?.phone ?? null;
-          r.email = u?.email ?? null;
+          r.email = realEmail(u?.email) || null;
         }
       }
       setCouriers(rows);
@@ -185,6 +146,15 @@ export default function AdminCouriersScreen() {
   /** Lifecycle change — optimistic, rolled back on failure. */
   const changeLifecycle = async (c: AdminCourierRow, status: CourierStatus) => {
     if ((c.courier_status ?? 'active') === status) return;
+    const isOk = await confirmAction(
+      isRTL ? 'تغيير حالة المندوب' : 'Change courier status',
+      status === 'active'
+        ? isRTL ? 'سيعود المندوب لاستقبال المهمات.' : 'The courier will receive tasks again.'
+        : isRTL ? 'لن تصله مهمات جديدة، وسيصله إشعار بذلك.' : 'They will get no new tasks and will be notified.',
+      isRTL,
+      status !== 'active'
+    );
+    if (!isOk) return;
     const prev = c.courier_status;
     const apply = (s: string) => {
       setCouriers((p) => p.map((x) => (x.id === c.id ? { ...x, courier_status: s } : x)));
@@ -271,23 +241,24 @@ export default function AdminCouriersScreen() {
     }
   };
 
-  const promptNoteAnd = (
-    courier: AdminCourierRow,
-    decision: 'rejected' | 'changes_requested'
-  ) => {
-    const title =
-      decision === 'rejected'
-        ? isRTL ? 'سبب الرفض' : 'Rejection reason'
-        : isRTL ? 'المطلوب تعديله' : 'What needs changing?';
-    if (Platform.OS === 'ios' && typeof Alert.prompt === 'function') {
-      Alert.prompt(title, undefined, (text) =>
-        void decide(courier, decision, text?.trim() || undefined)
-      );
-    } else {
-      // Android has no Alert.prompt — decide without a note.
-      void decide(courier, decision);
-    }
+  const approve = async (courier: AdminCourierRow) => {
+    const isOk = await confirmAction(
+      isRTL ? 'اعتماد المندوب' : 'Approve courier',
+      isRTL ? 'سيتمكن من استلام مهمات التوصيل، وسيصله إشعار بالموافقة.' : 'They will be able to take delivery tasks and will be notified.',
+      isRTL
+    );
+    if (isOk) await decide(courier, 'approved');
   };
+
+  const promptNoteAnd = (courier: AdminCourierRow, decision: 'rejected' | 'changes_requested') =>
+    setForm({
+      title: decision === 'rejected' ? (isRTL ? 'رفض الطلب' : 'Reject application') : isRTL ? 'طلب تعديل' : 'Request changes',
+      hint: isRTL ? 'يرى المندوب ما تكتبه هنا.' : 'The courier sees what you write here.',
+      fields: [{ key: 'note', label: isRTL ? 'السبب أو المطلوب تعديله' : 'Reason or what to fix', kind: 'multiline', isRequired: true }],
+      submitLabel: isRTL ? 'إرسال' : 'Send',
+      isDanger: decision === 'rejected',
+      onSubmit: (v) => decide(courier, decision, v.note.trim()),
+    });
 
   /** Live task counts per courier, derived from the tasks already loaded. */
   const taskStats = useMemo(() => {
@@ -329,7 +300,7 @@ export default function AdminCouriersScreen() {
     return (
       <View key={c.id} style={[styles.card, { backgroundColor: COLORS.card, borderColor: COLORS.border }, SHADOWS.small]}>
         <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 15, flex: 1, textAlign: isRTL ? 'right' : 'left' }} numberOfLines={1}>
+          <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 15, flex: 1, textAlign: isRTL ? 'right' : 'left' }} numberOfLines={1}>
             {c.name || (isRTL ? 'مندوب' : 'Courier')}
           </Text>
           <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 6 }}>
@@ -371,7 +342,7 @@ export default function AdminCouriersScreen() {
           <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, marginTop: 12 }}>
             <TouchableOpacity
               style={[styles.decisionBtn, { backgroundColor: '#10B981', opacity: busy ? 0.5 : 1 }]}
-              onPress={() => void decide(c, 'approved')}
+              onPress={() => void approve(c)}
               disabled={busy}
             >
               <Text style={styles.decisionText}>{isRTL ? 'اعتماد' : 'Approve'}</Text>
@@ -396,70 +367,34 @@ export default function AdminCouriersScreen() {
     );
   };
 
+  const nameOf = new Map(couriers.map((c) => [c.user_id, c.name]));
   const renderTask = (t: DeliveryTask) => (
-    <View key={t.id} style={[styles.card, { backgroundColor: COLORS.card, borderColor: COLORS.border }, SHADOWS.small]}>
-      <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 14 }}>
-          {t.task_type === 'pickup'
-            ? isRTL ? 'استلام من العميل' : 'Pickup leg'
-            : isRTL ? 'إعادة للعميل' : 'Return leg'}
-        </Text>
-        <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 12 }}>
-          {DELIVERY_STATUS_LABELS[t.status]?.[isRTL ? 'ar' : 'en'] ?? t.status}
-        </Text>
-      </View>
-      <Text style={{ color: COLORS.textSecondary, fontSize: 12, marginTop: 6, textAlign: isRTL ? 'right' : 'left' }} numberOfLines={2}>
-        {(t.pickup_address || '—') + ' → ' + (t.dropoff_address || '—')}
-      </Text>
-      <TouchableOpacity
-        onPress={() => router.push({ pathname: '/admin-order-detail', params: { id: t.order_id } } as any)}
-        accessibilityRole="button"
-        style={{ marginTop: 8, alignSelf: isRTL ? 'flex-end' : 'flex-start' }}
-      >
-        <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 12 }}>
-          {isRTL ? 'فتح الطلب المرتبط ←' : 'Open linked order →'}
-        </Text>
-      </TouchableOpacity>
-    </View>
+    <DeliveryTaskCard
+      key={t.id}
+      task={t}
+      courierName={nameOf.get(t.courier_id ?? '')}
+      onChanged={() => void load()}
+      onOpenOrder={() => router.push({ pathname: '/admin-order-detail', params: { id: t.order_id } } as any)}
+    />
   );
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }}>
-      <View style={[styles.header, { flexDirection: isRTL ? 'row-reverse' : 'row', borderBottomColor: COLORS.border }]}>
-        <TouchableOpacity
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/admin' as any))}
-          accessibilityRole="button"
-        >
-          <RTLIonicon name="chevron-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={{ fontSize: 17, fontWeight: '800', color: COLORS.text }}>
-          {isRTL ? 'المناديب والتوصيل' : 'Couriers & Dispatch'}
-        </Text>
-        <View style={{ width: 24 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'المناديب والتوصيل' : 'Couriers & Dispatch'}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/admin' as any))}
+      />
 
-      <View style={[styles.tabs, { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.card, borderColor: COLORS.border }]}>
-        {(
-          [
-            { id: 'applications', ar: 'الطلبات', en: 'Applications' },
-            { id: 'couriers', ar: 'الأسطول', en: 'Fleet' },
-            { id: 'tasks', ar: 'المهمات', en: 'Tasks' },
-          ] as { id: TabKey; ar: string; en: string }[]
-        ).map((t) => (
-          <TouchableOpacity
-            key={t.id}
-            style={[styles.tab, tab === t.id && { backgroundColor: COLORS.primary }]}
-            onPress={() => setTab(t.id)}
-          >
-            <Text style={{ color: tab === t.id ? '#fff' : COLORS.textSecondary, fontWeight: '700', fontSize: 12.5 }}>
-              {isRTL ? t.ar : t.en}
-              {t.id === 'applications' && pendingApps.length > 0 ? ` (${pendingApps.length})` : ''}
-              {t.id === 'couriers' && roster.length > 0 ? ` (${roster.length})` : ''}
-              {t.id === 'tasks' && activeTasks.length > 0 ? ` (${activeTasks.length})` : ''}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+      <SegmentedTabs
+        tabs={[
+          { key: 'applications', label: isRTL ? 'الطلبات' : 'Applications', count: pendingApps.length },
+          { key: 'couriers', label: isRTL ? 'الأسطول' : 'Fleet', count: roster.length },
+          { key: 'tasks', label: isRTL ? 'المهمات' : 'Tasks', count: activeTasks.length },
+        ]}
+        value={tab}
+        onChange={setTab}
+        style={styles.segments}
+      />
 
       {loading ? (
         <View style={styles.center}>
@@ -522,7 +457,7 @@ export default function AdminCouriersScreen() {
                           key={l.id}
                           style={[styles.statTile, { backgroundColor: COLORS.card, borderColor: COLORS.border }]}
                         >
-                          <Text style={{ color: l.color, fontWeight: '900', fontSize: 20 }}>{n}</Text>
+                          <Text style={{ color: l.color, fontWeight: '700', fontSize: 20 }}>{n}</Text>
                           <Text style={{ color: COLORS.textSecondary, fontSize: 11, fontWeight: '700' }}>
                             {isRTL ? l.ar : l.en}
                           </Text>
@@ -565,10 +500,10 @@ export default function AdminCouriersScreen() {
         <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#00000066' }}>
           <View style={{ backgroundColor: COLORS.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '92%', paddingBottom: 24 }}>
             <View style={[styles.sheetHead, { flexDirection: isRTL ? 'row-reverse' : 'row', borderBottomColor: COLORS.border }]}>
-              <Text style={{ color: COLORS.text, fontSize: 16, fontWeight: '800' }}>
+              <Text style={{ color: COLORS.text, fontSize: 16, fontWeight: '700' }}>
                 {detailFor?.name || (isRTL ? 'ملف المندوب' : 'Courier file')}
               </Text>
-              <TouchableOpacity onPress={() => setDetailFor(null)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <TouchableOpacity onPress={() => setDetailFor(null)} accessibilityRole="button" accessibilityLabel={isRTL ? 'إغلاق' : 'Close'} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                 <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
               </TouchableOpacity>
             </View>
@@ -602,13 +537,34 @@ export default function AdminCouriersScreen() {
                     ] as [string, string | null | undefined][]
                   ).map(([label, value]) => (
                     <View key={label} style={[styles.kv, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-                      <Text style={{ color: COLORS.textSecondary, fontSize: 12.5 }}>{label}</Text>
+                      <Text style={{ color: COLORS.textSecondary, fontSize: 13 }}>{label}</Text>
                       <Text style={{ color: COLORS.text, fontSize: 13, fontWeight: '700', flexShrink: 1 }} numberOfLines={1}>
                         {value || '—'}
                       </Text>
                     </View>
                   ))}
                 </View>
+
+                <PersonControls
+                  userId={detailFor.user_id}
+                  name={detailFor.name}
+                  profile={{
+                    table: 'couriers',
+                    rowId: detailFor.id,
+                    fields: [
+                      { key: 'city', label: isRTL ? 'المدينة' : 'City', kind: 'text', initial: detailFor.city ?? '' },
+                      {
+                        key: 'vehicle_type', label: isRTL ? 'المركبة' : 'Vehicle', kind: 'choice', initial: detailFor.vehicle_type ?? '',
+                        options: Object.entries(VEHICLE_LABELS).map(([value, l]) => ({ value, label: isRTL ? l.ar : l.en })),
+                      },
+                    ],
+                  }}
+                  onProfileSaved={(changes) => {
+                    setDetailFor((d) => (d ? ({ ...d, ...changes } as AdminCourierRow) : d));
+                    void load();
+                  }}
+                  onLeave={() => setDetailFor(null)}
+                />
 
                 {/* Delivery performance */}
                 <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: SPACING.sm }}>
@@ -625,8 +581,8 @@ export default function AdminCouriersScreen() {
                       ] as [string, string][]
                     ).map(([v, l]) => (
                       <View key={l} style={[styles.statTile, { backgroundColor: COLORS.card, borderColor: COLORS.border }]}>
-                        <Text style={{ color: COLORS.text, fontWeight: '900', fontSize: 17 }}>{v}</Text>
-                        <Text style={{ color: COLORS.textSecondary, fontSize: 10.5, fontWeight: '700', textAlign: 'center' }}>{l}</Text>
+                        <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 18 }}>{v}</Text>
+                        <Text style={{ color: COLORS.textSecondary, fontSize: 11, fontWeight: '700', textAlign: 'center' }}>{l}</Text>
                       </View>
                     ));
                   })()}
@@ -640,7 +596,7 @@ export default function AdminCouriersScreen() {
                     style={[styles.section, { backgroundColor: COLORS.card, borderColor: COLORS.border, flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }]}
                   >
                     <MaterialCommunityIcons name="file-image-outline" size={20} color={COLORS.primary} />
-                    <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 13.5 }}>
+                    <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 14 }}>
                       {isRTL ? 'عرض مستندات التحقق' : 'View verification documents'}
                     </Text>
                   </TouchableOpacity>
@@ -674,7 +630,7 @@ export default function AdminCouriersScreen() {
                               },
                             ]}
                           >
-                            <Text style={{ color: on ? '#fff' : COLORS.textSecondary, fontWeight: '800', fontSize: 12 }}>
+                            <Text style={{ color: on ? '#fff' : COLORS.textSecondary, fontWeight: '700', fontSize: 12 }}>
                               {isRTL ? l.ar : l.en}
                             </Text>
                           </TouchableOpacity>
@@ -720,7 +676,7 @@ export default function AdminCouriersScreen() {
                     {savingNotes ? (
                       <ActivityIndicator size="small" color="#fff" />
                     ) : (
-                      <Text style={{ color: '#fff', fontWeight: '800', fontSize: 12.5 }}>
+                      <Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>
                         {isRTL ? 'حفظ الملاحظات' : 'Save notes'}
                       </Text>
                     )}
@@ -733,14 +689,14 @@ export default function AdminCouriersScreen() {
                     {isRTL ? 'سجل القرارات' : 'Decision history'}
                   </Text>
                   {logs.length === 0 ? (
-                    <Text style={{ color: COLORS.textLight, fontSize: 12.5, textAlign: isRTL ? 'right' : 'left' }}>
+                    <Text style={{ color: COLORS.textLight, fontSize: 13, textAlign: isRTL ? 'right' : 'left' }}>
                       {isRTL ? 'لا توجد قرارات مسجلة.' : 'No recorded decisions.'}
                     </Text>
                   ) : (
                     logs.map((l) => (
                       <View key={l.id} style={[styles.kv, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-                        <Text style={{ color: COLORS.text, fontSize: 12.5, fontWeight: '700' }}>{l.action}</Text>
-                        <Text style={{ color: COLORS.textSecondary, fontSize: 11.5 }}>
+                        <Text style={{ color: COLORS.text, fontSize: 13, fontWeight: '700' }}>{l.action}</Text>
+                        <Text style={{ color: COLORS.textSecondary, fontSize: 12 }}>
                           {fmtAdminDate(l.created_at, isRTL)}
                         </Text>
                       </View>
@@ -753,67 +709,21 @@ export default function AdminCouriersScreen() {
         </View>
       </Modal>
 
-      {/* §7 — courier verification document review */}
-      <Modal visible={!!docsFor} transparent animationType="slide" onRequestClose={() => setDocsFor(null)}>
-        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#00000066' }}>
-          <View style={{ backgroundColor: COLORS.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '88%', paddingBottom: 24 }}>
-            <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', padding: SPACING.md, borderBottomWidth: 1, borderBottomColor: COLORS.border }}>
-              <Text style={{ color: COLORS.text, fontSize: 16, fontWeight: '800' }}>
-                {isRTL ? 'مستندات التحقق' : 'Verification documents'}
-              </Text>
-              <TouchableOpacity onPress={() => setDocsFor(null)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
-              </TouchableOpacity>
-            </View>
-            {docsFor?.challenge_text ? (
-              <View style={{ paddingHorizontal: SPACING.md, paddingTop: 12 }}>
-                <Text style={{ color: COLORS.textSecondary, fontSize: 12 }}>{isRTL ? 'نص التحدي المطلوب في الصورة الشخصية:' : 'Challenge the selfie must show:'}</Text>
-                <Text style={{ color: COLORS.text, fontSize: 14, fontWeight: '700', marginTop: 2, textAlign: isRTL ? 'right' : 'left' }}>{docsFor.challenge_text}</Text>
-              </View>
-            ) : null}
-            {docsLoading ? (
-              <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 40 }} />
-            ) : (
-              <ScrollView contentContainerStyle={{ padding: SPACING.md, gap: 16 }}>
-                {docUrls.length === 0 ? (
-                  <Text style={{ color: COLORS.textSecondary, textAlign: 'center', paddingVertical: 30 }}>
-                    {isRTL ? 'لا توجد صور متاحة' : 'No images available'}
-                  </Text>
-                ) : (
-                  docUrls.map((d) => (
-                    <View key={d.label}>
-                      <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 13, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' }}>{d.label}</Text>
-                      <Image source={{ uri: d.url }} style={{ width: '100%', height: 220, borderRadius: BORDER_RADIUS.md, backgroundColor: COLORS.card }} resizeMode="contain" />
-                    </View>
-                  ))
-                )}
-              </ScrollView>
-            )}
-          </View>
-        </View>
-      </Modal>
+      <AdminFormDialog form={form} onClose={() => setForm(null)} />
+
+      <CourierDocumentsSheet
+        isOpen={!!docsFor}
+        isLoading={docsLoading}
+        challengeText={docsFor?.challenge_text}
+        documents={docUrls}
+        onClose={() => setDocsFor(null)}
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  header: {
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-    borderBottomWidth: 1,
-  },
-  tabs: {
-    margin: SPACING.lg,
-    marginBottom: 0,
-    borderRadius: BORDER_RADIUS.md,
-    borderWidth: 1,
-    padding: 4,
-    gap: 4,
-  },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: BORDER_RADIUS.sm },
   card: { borderRadius: BORDER_RADIUS.lg, borderWidth: 1, padding: SPACING.lg },
   decisionBtn: {
     flex: 1,
@@ -822,20 +732,21 @@ const styles = StyleSheet.create({
     minHeight: 40,
     borderRadius: BORDER_RADIUS.sm,
   },
-  decisionText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+  decisionText: { color: '#fff', fontWeight: '700', fontSize: 12 },
+  segments: { marginHorizontal: SPACING.lg, marginTop: 6 },
   empty: { alignItems: 'center', paddingVertical: 50, paddingHorizontal: 30 },
   sheetHead: {
     alignItems: 'center',
     justifyContent: 'space-between',
     padding: SPACING.md,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
   section: {
     borderRadius: BORDER_RADIUS.lg,
     borderWidth: 1,
     padding: SPACING.md,
   },
-  sectionTitle: { fontSize: 14, fontWeight: '800', marginBottom: 8 },
+  sectionTitle: { fontSize: 14, fontWeight: '700', marginBottom: 8 },
   kv: {
     alignItems: 'center',
     justifyContent: 'space-between',

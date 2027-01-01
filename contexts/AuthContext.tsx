@@ -5,6 +5,7 @@ import { supabase } from '../services/supabaseClient';
 import * as authService from '../services/authService';
 import * as userService from '../services/userService';
 import { getMyPermissions } from '../services/adminTeamService';
+import { getSecondStep, type SecondStep } from '../services/secondStepService';
 import { isAdminUser } from '../constants/admin';
 import { notificationManager, healPushTokenIfNeeded } from '../lib/notifications';
 import { logger } from '../utils/logger';
@@ -58,6 +59,8 @@ interface AuthContextType {
    * a legitimate staff member would be bounced during the async load.
    */
   adminPermissionsLoaded: boolean;
+  /** Whether this admin session still has to pass (or set up) the authenticator code. */
+  secondStep: SecondStep;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<void>;
   login: (email: string, password: string) => Promise<'admin' | 'customer' | 'technician'>;
@@ -78,6 +81,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [adminPermissions, setAdminPermissions] = useState<string[]>([]);
   const [adminPermissionsLoaded, setAdminPermissionsLoaded] = useState(false);
+  const [secondStep, setSecondStep] = useState<SecondStep>('none');
 
   /**
    * Resolve the current user's admin permission set from the server. Legacy
@@ -88,11 +92,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const loadAdminPermissions = async (u: User | null): Promise<void> => {
     if (!u) {
       setAdminPermissions([]);
+      setSecondStep('none');
       setAdminPermissionsLoaded(true);
       return;
     }
     try {
-      const perms = await getMyPermissions();
+      const [perms, step] = await Promise.all([getMyPermissions(), getSecondStep()]);
+      if (step) setSecondStep(step);
       const finalPerms = perms.length ? perms : isAdminUser(u) ? ['full_admin_access'] : [];
       setAdminPermissions(finalPerms);
     } catch {
@@ -165,6 +171,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setAdminPermissions([]);
         setAdminPermissionsLoaded(true);
       }
+    }).catch((error) => {
+      // The saved session could not be read (e.g. the device keychain refused).
+      // Open the app signed out instead of holding on the loader forever.
+      logger.error('Initial session read failed', error);
+      setProfileLoaded(true);
+      setAdminPermissionsLoaded(true);
+      setLoading(false);
     });
 
     // Listen for auth changes — set state synchronously, fetch profile in
@@ -179,8 +192,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setLoading(false);
 
       if (session?.user) {
-        setProfileLoaded(false);
-        setAdminPermissionsLoaded(false);
+        // Token refreshes (and returning to a browser tab) fire this for the same
+        // person; only a new one needs the "still loading" state, which would
+        // otherwise swap the open screen for a spinner.
+        if (profileHydrationFor.current !== session.user.id) {
+          setProfileLoaded(false);
+          setAdminPermissionsLoaded(false);
+        }
         void loadAdminPermissions(session.user);
         if (pushRegisteredFor.current !== session.user.id) {
           pushRegisteredFor.current = session.user.id;
@@ -192,6 +210,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         setUserProfile(null);
         setProfileLoaded(true);
         setAdminPermissions([]);
+        setSecondStep('none');
         setAdminPermissionsLoaded(true);
         pushRegisteredFor.current = null;
       }
@@ -209,6 +228,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUserProfile(null);
     setProfileLoaded(true);
     setAdminPermissions([]);
+    setSecondStep('none');
     setAdminPermissionsLoaded(true);
     setIsAuthenticated(false);
 
@@ -334,6 +354,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isAuthenticated,
         adminPermissions,
         adminPermissionsLoaded,
+        secondStep,
         signOut,
         deleteAccount,
         login,

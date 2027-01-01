@@ -61,3 +61,18 @@ export const fmtKsaDateTime = (iso: string | null | undefined, isRTL = false): s
   const suffix = isRTL ? ' (توقيت السعودية)' : ' (KSA)';
   return `${date} · ${time}${suffix}`;
 };
+
+/** A stored timestamp as the "YYYY-MM-DD HH:MM" an admin types, in Riyadh time. */
+export const isoToKsaInput = (iso: string | null | undefined): string => {
+  const at = iso ? new Date(iso).getTime() : NaN;
+  const KSA_OFFSET_MS = 3 * 60 * 60 * 1000;
+  return Number.isNaN(at) ? '' : new Date(at + KSA_OFFSET_MS).toISOString().slice(0, 16).replace('T', ' ');
+};
+
+/** The reverse of isoToKsaInput; throws on anything else, so it is never saved. */
+export const ksaInputToIso = (text: string): string => {
+  const [date = '', time = ''] = text.trim().split(/\s+/);
+  const iso = time ? ksaDateTimeToIso(date, time) : null;
+  if (!iso) throw new Error('invalid_date');
+  return iso;
+};

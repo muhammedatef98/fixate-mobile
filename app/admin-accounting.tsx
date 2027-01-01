@@ -1,3 +1,5 @@
+import { confirmAction } from '../utils/confirmStatusChange';
+import { Button } from '../components/ui/Button';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
@@ -17,7 +19,7 @@ import { useRouter } from 'expo-router';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
-import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
+import { getColors, SPACING } from '../constants/theme';
 import {
   AdminScreenHeader,
   AdminFilterChips,
@@ -31,9 +33,10 @@ import {
   type AccountingData,
   type AccountingRange,
 } from '../services/accountingService';
-import { getCommissionSettings, saveCommissionSettings } from '../services/commissionSettingsService';
+import { readCommissionSettings, DEFAULT_TECHNICIAN_PCT, saveCommissionSettings } from '../services/commissionSettingsService';
 import { logger } from '../utils/logger';
 import GearLoader from '../components/GearLoader';
+import ErrorState from '../components/ErrorState';
 
 const CATEGORY_COLORS = ['#10B981', '#3B82F6', '#F59E0B', '#8B5CF6', '#EC4899', '#06B6D4', '#EF4444'];
 
@@ -48,20 +51,30 @@ export default function AdminAccountingScreen() {
   const [range, setRange] = useState<AccountingRange>('month');
   const [data, setData] = useState<AccountingData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [exporting, setExporting] = useState(false);
   // Technician commission % (source of truth: commission_settings DB table).
   // Platform share is derived as 100 - technician %.
-  const [techRate, setTechRate] = useState('80');
+  const [techRate, setTechRate] = useState('');
+  // What the server holds. Null until it is known, and then nothing can be saved.
+  const [savedRate, setSavedRate] = useState<number | null>(null);
   const [savingCommission, setSavingCommission] = useState(false);
 
   useEffect(() => {
-    getCommissionSettings()
-      .then((s) => setTechRate(String(s.technicianPct)))
-      .catch(() => {});
+    readCommissionSettings()
+      .then((s) => {
+        setSavedRate(s.technicianPct);
+        setTechRate(String(s.technicianPct));
+      })
+      .catch((e) => logger.warn('commission settings load failed', e));
   }, []);
 
-  const technicianPct = Math.max(0, Math.min(100, Number(techRate) || 0));
+  const draftRate = techRate.trim() === '' ? NaN : Number(techRate);
+  const isRateValid = Number.isFinite(draftRate) && draftRate >= 0 && draftRate <= 100;
+  // Figures below follow the saved split, not what is still being typed.
+  const technicianPct = savedRate ?? DEFAULT_TECHNICIAN_PCT;
+  const canSaveRate = savedRate !== null && isRateValid && draftRate !== savedRate;
   const commissionPct = 100 - technicianPct; // platform share
   const onChangeCommission = (v: string) => {
     // Keep digits + one decimal; clamp to 100 on the way in.
@@ -69,11 +82,20 @@ export default function AdminAccountingScreen() {
     const num = Number(clean);
     setTechRate(Number.isFinite(num) && num > 100 ? '100' : clean);
   };
-  // Persist to the DB when the admin finishes editing (avoids a write per keystroke).
   const commitCommission = async () => {
+    if (!canSaveRate || savingCommission) return;
+    const isOk = await confirmAction(
+      isRTL ? 'تغيير نسبة العمولة' : 'Change commission',
+      isRTL
+        ? `نصيب الفني يتغير من ${savedRate}% إلى ${draftRate}%، ونصيب المنصة يصبح ${100 - draftRate}%. يؤثر ذلك على حسابات كل الفنيين.`
+        : `The technician share changes from ${savedRate}% to ${draftRate}% and the platform share becomes ${100 - draftRate}%. This affects every technician.`,
+      isRTL
+    );
+    if (!isOk) return;
     setSavingCommission(true);
     try {
-      const saved = await saveCommissionSettings(technicianPct, user?.id);
+      const saved = await saveCommissionSettings(draftRate, user?.id);
+      setSavedRate(saved.technicianPct);
       setTechRate(String(saved.technicianPct));
     } catch (e) {
       logger.warn('saveCommissionSettings failed', e);
@@ -93,14 +115,17 @@ export default function AdminAccountingScreen() {
     (n: number) => Number(n).toLocaleString('en-US', { maximumFractionDigits: 0 }),
     [isRTL]
   );
-  const sar = isRTL ? 'ر.س' : 'SAR';
+  const sar = isRTL ? 'ريال' : 'SAR';
 
   const load = useCallback(async () => {
     try {
       const d = await getAccountingData(range, isRTL);
       setData(d);
+      setLoadFailed(false);
     } catch {
-      // surfaced as empty state
+      // Figures from another range must not stay under the new one.
+      setData(null);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -199,6 +224,8 @@ export default function AdminAccountingScreen() {
       >
         {loading ? (
           <GearLoader size={48} style={{ marginTop: 48 }} />
+        ) : loadFailed && !data ? (
+          <ErrorState onRetry={() => { setLoading(true); void load(); }} />
         ) : !data || data.completedCount === 0 ? (
           <AdminEmptyState
             icon="calculator-variant-outline"
@@ -233,12 +260,19 @@ export default function AdminAccountingScreen() {
                   <TextInput
                     value={techRate}
                     onChangeText={onChangeCommission}
-                    onEndEditing={commitCommission}
-                    onBlur={commitCommission}
+                    onSubmitEditing={() => void commitCommission()}
+                    editable={savedRate !== null}
+                    accessibilityLabel={isRTL ? 'نسبة الفني' : 'Technician share'}
                     keyboardType="numeric"
                     placeholder="80"
                     placeholderTextColor={COLORS.textSecondary}
                     style={styles.commissionInput}
+                  />
+                  <Button
+                    title={isRTL ? 'حفظ' : 'Save'}
+                    size="small"
+                    disabled={!canSaveRate}
+                    onPress={() => void commitCommission()}
                   />
                 </View>
               </View>
@@ -314,7 +348,7 @@ export default function AdminAccountingScreen() {
                 <View key={t.technicianId} style={[styles.tableRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
                   <Text style={[styles.tdName, { textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>{t.name}</Text>
                   <Text style={styles.tdNum}>{t.completedOrders}</Text>
-                  <Text style={[styles.tdNum, { color: COLORS.primary, fontWeight: '800' }]}>{fmt(t.net)}</Text>
+                  <Text style={[styles.tdNum, { color: COLORS.primary, fontWeight: '700' }]}>{fmt(t.net)}</Text>
                   {commissionPct > 0 && (
                     <Text style={[styles.tdNum, { color: '#8B5CF6' }]}>{fmt((t.revenue * commissionPct) / 100)}</Text>
                   )}
@@ -347,7 +381,7 @@ export default function AdminAccountingScreen() {
               <Text style={styles.sectionTitle}>{isRTL ? 'المعاملات' : 'Transactions'}</Text>
               {data.recent.length > 3 && (
                 <TouchableOpacity onPress={() => router.push('/admin-orders' as any)} style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 2 }}>
-                  <Text style={{ color: COLORS.primary, fontWeight: '800', fontSize: 12 }}>{isRTL ? 'عرض الكل' : 'View all'}</Text>
+                  <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 12 }}>{isRTL ? 'عرض الكل' : 'View all'}</Text>
                   <MaterialCommunityIcons name={isRTL ? 'chevron-left' : 'chevron-right'} size={16} color={COLORS.primary} />
                 </TouchableOpacity>
               )}
@@ -386,7 +420,7 @@ export default function AdminAccountingScreen() {
                   <Text style={styles.sectionTitle}>{isRTL ? 'المدفوعات المعلقة والمتأخرة' : 'Pending & overdue'}</Text>
                   {data.pendingOrders.length > 3 && (
                     <TouchableOpacity onPress={() => router.push('/admin-orders' as any)} style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 2 }}>
-                      <Text style={{ color: COLORS.primary, fontWeight: '800', fontSize: 12 }}>{isRTL ? 'عرض الكل' : 'View all'}</Text>
+                      <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 12 }}>{isRTL ? 'عرض الكل' : 'View all'}</Text>
                       <MaterialCommunityIcons name={isRTL ? 'chevron-left' : 'chevron-right'} size={16} color={COLORS.primary} />
                     </TouchableOpacity>
                   )}
@@ -445,13 +479,13 @@ const createStyles = (C: any, isRTL: boolean) =>
       padding: 14,
     },
     kpiIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 10 },
-    kpiValue: { color: C.text, fontSize: 18, fontWeight: '900', textAlign: isRTL ? 'right' : 'left' },
+    kpiValue: { color: C.text, fontSize: 18, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     kpiUnit: { fontSize: 12, fontWeight: '700', color: C.textSecondary },
     kpiLabel: { color: C.textSecondary, fontSize: 12, marginTop: 4, textAlign: isRTL ? 'right' : 'left' },
-    sectionTitle: { color: C.text, fontSize: 15, fontWeight: '800', marginTop: 22, marginBottom: 10, textAlign: isRTL ? 'right' : 'left' },
+    sectionTitle: { color: C.text, fontSize: 15, fontWeight: '700', marginTop: 22, marginBottom: 10, textAlign: isRTL ? 'right' : 'left' },
     card: {
       backgroundColor: C.card,
-      borderRadius: 16,
+      borderRadius: 18,
       borderWidth: 1,
       borderColor: C.border,
       padding: 14,
@@ -461,22 +495,22 @@ const createStyles = (C: any, isRTL: boolean) =>
     barCol: { flex: 1, alignItems: 'center', height: '100%', justifyContent: 'flex-end' },
     barTrack: { width: '70%', flex: 1, justifyContent: 'flex-end', backgroundColor: C.border + '55', borderRadius: 6, overflow: 'hidden' },
     barFill: { width: '100%', borderRadius: 6 },
-    barLabel: { color: C.textSecondary, fontSize: 9.5, marginTop: 6 },
-    tableHead: { borderBottomWidth: 1, borderBottomColor: C.border, paddingBottom: 8, marginBottom: 6 },
-    thName: { flex: 1, color: C.textSecondary, fontSize: 12, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' },
-    thNum: { width: 64, color: C.textSecondary, fontSize: 12, fontWeight: '800', textAlign: 'center' },
+    barLabel: { color: C.textSecondary, fontSize: 10, marginTop: 6 },
+    tableHead: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border, paddingBottom: 8, marginBottom: 6 },
+    thName: { flex: 1, color: C.textSecondary, fontSize: 12, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
+    thNum: { width: 64, color: C.textSecondary, fontSize: 12, fontWeight: '700', textAlign: 'center' },
     tableRow: { alignItems: 'center', paddingVertical: 8, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border },
-    tdName: { flex: 1, color: C.text, fontSize: 13.5, fontWeight: '600' },
+    tdName: { flex: 1, color: C.text, fontSize: 14, fontWeight: '600' },
     tdNum: { width: 64, color: C.text, fontSize: 13, textAlign: 'center' },
     catRow: { justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
     catLabel: { flex: 1, color: C.text, fontSize: 13, fontWeight: '600' },
-    catVal: { color: C.textSecondary, fontSize: 11.5, fontWeight: '700' },
+    catVal: { color: C.textSecondary, fontSize: 12, fontWeight: '700' },
     catTrack: { height: 8, borderRadius: 4, backgroundColor: C.border + '55', overflow: 'hidden' },
     catFill: { height: '100%', borderRadius: 4 },
     txnRow: { alignItems: 'center', justifyContent: 'space-between', paddingVertical: 9, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border, gap: 10 },
-    txnTitle: { color: C.text, fontSize: 13.5, fontWeight: '700' },
-    txnSub: { color: C.textSecondary, fontSize: 11.5, marginTop: 2 },
-    txnAmount: { color: C.primary, fontSize: 13.5, fontWeight: '800' },
+    txnTitle: { color: C.text, fontSize: 14, fontWeight: '700' },
+    txnSub: { color: C.textSecondary, fontSize: 12, marginTop: 2 },
+    txnAmount: { color: C.primary, fontSize: 14, fontWeight: '700' },
     exportBtn: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -487,7 +521,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 14,
       marginTop: 24,
     },
-    exportText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+    exportText: { color: '#fff', fontWeight: '700', fontSize: 15 },
     exportBtnAlt: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -500,7 +534,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 13,
       marginTop: 12,
     },
-    exportTextAlt: { color: C.primary, fontWeight: '800', fontSize: 14 },
+    exportTextAlt: { color: C.primary, fontWeight: '700', fontSize: 14 },
     commissionCard: {
       backgroundColor: C.card,
       borderRadius: 14,
@@ -510,25 +544,25 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 12,
       marginTop: 14,
     },
-    commissionTitle: { color: C.text, fontSize: 14, fontWeight: '800', marginBottom: 8, textAlign: isRTL ? 'right' : 'left' },
+    commissionTitle: { color: C.text, fontSize: 14, fontWeight: '700', marginBottom: 8, textAlign: isRTL ? 'right' : 'left' },
     commissionRow2: { alignItems: 'center', justifyContent: 'space-between', paddingVertical: 6, gap: 12 },
-    platformPctText: { color: '#8B5CF6', fontSize: 15, fontWeight: '900' },
+    platformPctText: { color: '#8B5CF6', fontSize: 15, fontWeight: '700' },
     splitDivider: { height: StyleSheet.hairlineWidth, backgroundColor: C.border, marginVertical: 10 },
-    splitHint: { color: C.textSecondary, fontSize: 11.5, fontWeight: '700', marginBottom: 8, textAlign: isRTL ? 'right' : 'left' },
+    splitHint: { color: C.textSecondary, fontSize: 12, fontWeight: '700', marginBottom: 8, textAlign: isRTL ? 'right' : 'left' },
     splitRow: { gap: 10 },
     splitTile: {
       flex: 1,
       backgroundColor: C.background,
-      borderRadius: 12,
+      borderRadius: 14,
       borderWidth: 1,
       borderColor: C.border,
       paddingVertical: 10,
       paddingHorizontal: 10,
       alignItems: isRTL ? 'flex-end' : 'flex-start',
     },
-    splitTileVal: { fontSize: 15, fontWeight: '900' },
+    splitTileVal: { fontSize: 15, fontWeight: '700' },
     splitTileLbl: { color: C.textSecondary, fontSize: 11, fontWeight: '700', marginTop: 3 },
-    commissionLabel: { flex: 1, color: C.text, fontSize: 13.5, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
+    commissionLabel: { flex: 1, color: C.text, fontSize: 14, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     commissionInput: {
       width: 80,
       backgroundColor: C.background,
@@ -539,7 +573,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingVertical: 8,
       color: C.text,
       fontSize: 15,
-      fontWeight: '800',
+      fontWeight: '700',
       textAlign: 'center',
     },
   });

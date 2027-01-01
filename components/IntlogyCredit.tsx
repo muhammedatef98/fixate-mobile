@@ -43,6 +43,5 @@ const styles = StyleSheet.create({
   },
   by: {
     fontWeight: '500',
-    letterSpacing: 0.3,
   },
 });

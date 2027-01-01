@@ -151,17 +151,17 @@ export const buildWarrantyHtml = async (
            flex-direction: ${isRTL ? 'row-reverse' : 'row'}; }
   .monogram { width: 44px; height: 44px; border-radius: 10px; background: ${accent}; color: #fff;
               font-size: 22px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
-  .brand h1 { margin: 0; font-size: 19px; font-weight: 800; color: #12211b; letter-spacing: .3px; }
+  .brand h1 { margin: 0; font-size: 19px; font-weight: 800; color: #12211b; letter-spacing: ${isRTL ? '0' : '.3px'}; }
   .brand .meta { color: #6a7a73; font-size: 10.5px; margin-top: 3px; line-height: 1.6; }
   .logo { max-height: 48px; max-width: 150px; object-fit: contain; }
   .doc { text-align: right; }
   .seal-cap { font-size: 8.5px; font-weight: 700; color: #6a7a73; text-align: center; margin-top: 4px; }
   .doc .kicker { font-size: 9.5px; font-weight: 800; letter-spacing: 3px; text-transform: uppercase; color: ${accent}; }
-  .doc .title { font-size: 20px; font-weight: 800; color: #12211b; margin-top: 4px; letter-spacing: .2px; }
+  .doc .title { font-size: 20px; font-weight: 800; color: #12211b; margin-top: 4px; letter-spacing: ${isRTL ? '0' : '.2px'}; }
   .doc .field { font-size: 11.5px; color: #3d4f48; margin-top: 5px; }
   .doc .field b { color: ${accent}; font-weight: 700; }
   .pill { display: inline-block; font-size: 10.5px; font-weight: 700; padding: 5px 13px; border-radius: 999px;
-          margin-top: 11px; letter-spacing: .3px; background: ${accent}14; color: ${accent}; border: 1px solid ${accent}44; }
+          margin-top: 11px; letter-spacing: ${isRTL ? '0' : '.3px'}; background: ${accent}14; color: ${accent}; border: 1px solid ${accent}44; }
   .pill.expired { background: #f1f4f2; color: #66756e; border-color: #e0e6e3; }
 
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0; margin: 26px 0 22px;
@@ -169,13 +169,13 @@ export const buildWarrantyHtml = async (
   .cell { padding: 14px 18px; text-align: ${align}; border-bottom: 1px solid #eef3f0; }
   .cell:nth-child(odd) { ${isRTL ? 'border-left' : 'border-right'}: 1px solid #eef3f0; }
   .cell:nth-last-child(-n+2) { border-bottom: none; }
-  .cell .lbl { font-size: 9.5px; text-transform: uppercase; letter-spacing: 1px; color: #8a9a92; font-weight: 700; }
+  .cell .lbl { font-size: 9.5px; text-transform: uppercase; letter-spacing: ${isRTL ? '0' : '1px'}; color: #8a9a92; font-weight: 700; }
   .cell .val { font-size: 14px; font-weight: 700; margin-top: 5px; line-height: 1.45; color: #101f19; }
   .cell .val.accent { color: ${accent}; }
 
   .terms { text-align: ${align}; margin-top: 2px; }
   .terms h2 { font-size: 11px; margin: 0 0 8px; color: #8a9a92; font-weight: 800;
-              text-transform: uppercase; letter-spacing: 1.4px; }
+              text-transform: uppercase; letter-spacing: ${isRTL ? '0' : '1.4px'}; }
   .terms ul { margin: 0; padding-${isRTL ? 'right' : 'left'}: 16px; }
   .terms li { font-size: 11px; color: #46574f; line-height: 1.9; }
 
@@ -185,12 +185,23 @@ export const buildWarrantyHtml = async (
   .seal { flex: 0 0 auto; line-height: 0; }
   .sign { flex: 1; text-align: center; }
   .sign .line { width: 78%; margin: 0 auto 6px; border-top: 1px solid #46574f; }
-  .sign .cap { font-size: 10px; color: #6a7a73; font-weight: 700; letter-spacing: .4px; }
+  .sign .cap { font-size: 10px; color: #6a7a73; font-weight: 700; letter-spacing: ${isRTL ? '0' : '.4px'}; }
   .sign .sub { font-size: 9px; color: #9aa8a1; margin-top: 2px; }
   .qrwrap { flex: 0 0 auto; text-align: center; }
   .qr { width: 92px; height: 92px; }
   .qrwrap .verify { font-size: 8.5px; color: #8a9a92; margin-top: 4px; max-width: 96px; line-height: 1.4; }
   .legal { margin-top: 16px; font-size: 9px; color: #9aa8a1; text-align: ${align}; line-height: 1.6; }
+
+  /* In-app preview on a phone. Printed / shared PDFs keep the page layout. */
+  @media screen and (max-width: 600px) {
+    body { padding: 14px; }
+    .inner { padding: 22px 18px; }
+    .head { flex-direction: column; gap: 16px; }
+    .brand { flex-direction: row; }
+    .doc { text-align: ${align}; }
+    .cell { padding: 12px; }
+    .foot { flex-wrap: wrap; justify-content: center; }
+  }
 </style>
 </head>
 <body>
@@ -217,8 +228,8 @@ export const buildWarrantyHtml = async (
       <div class="grid">
         <div class="cell"><div class="lbl">${t.holder}</div><div class="val">${esc(customerName)}</div></div>
         <div class="cell"><div class="lbl">${t.device}</div><div class="val">${esc(deviceLabel(order, isRTL))}</div></div>
-        <div class="cell"><div class="lbl">${t.issued}</div><div class="val"><span dir="ltr">${formatInvoiceDate(w.startDate.toISOString())}</span></div></div>
-        <div class="cell"><div class="lbl">${t.validUntil}</div><div class="val accent"><span dir="ltr">${formatInvoiceDate(w.endDate.toISOString())}</span></div></div>
+        <div class="cell"><div class="lbl">${t.issued}</div><div class="val">${formatInvoiceDate(w.startDate.toISOString(), isRTL)}</div></div>
+        <div class="cell"><div class="lbl">${t.validUntil}</div><div class="val accent">${formatInvoiceDate(w.endDate.toISOString(), isRTL)}</div></div>
         <div class="cell"><div class="lbl">${t.duration}</div><div class="val">${t.months}</div></div>
         <div class="cell"><div class="lbl">${t.repair}</div><div class="val">${esc(order.issue_description || (isRTL ? 'إصلاح عام' : 'General repair'))}</div></div>
       </div>

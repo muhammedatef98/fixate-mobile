@@ -183,11 +183,11 @@ const makeStyles = (C: any, isRTL: boolean) =>
     container: { flex: 1, backgroundColor: C.background },
     card: { backgroundColor: C.card, borderRadius: BORDER_RADIUS.lg, borderWidth: 1, borderColor: C.border, padding: SPACING.lg },
     headRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
-    cardTitle: { color: C.text, fontWeight: '800', fontSize: 15, textAlign: isRTL ? 'right' : 'left' },
+    cardTitle: { color: C.text, fontWeight: '700', fontSize: 15, textAlign: isRTL ? 'right' : 'left' },
     cardDesc: { color: C.textSecondary, fontSize: 12, marginTop: 3, textAlign: isRTL ? 'right' : 'left' },
     label: { color: C.textSecondary, fontWeight: '700', fontSize: 12, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' },
     input: { borderWidth: 1, borderColor: C.border, borderRadius: BORDER_RADIUS.md, backgroundColor: C.background, padding: 12, fontSize: 14, color: C.text, textAlign: isRTL ? 'right' : 'left' },
     saveBtn: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: C.primary, paddingVertical: 13, borderRadius: BORDER_RADIUS.md, marginTop: 16 },
-    saveBtnText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+    saveBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
     hint: { color: C.textSecondary, fontSize: 12, textAlign: 'center', marginTop: 4 },
   });

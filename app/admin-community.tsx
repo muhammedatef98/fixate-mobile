@@ -1,3 +1,4 @@
+import { ADMIN_GUTTER } from '../components/admin/AdminUI';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   View,
@@ -19,7 +20,6 @@ import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import { formatAppDateOnly } from '../lib/formatDate';
 import { logger } from '../utils/logger';
 import {
@@ -30,6 +30,11 @@ import {
   type CommunityPost,
   type CommunityComment,
 } from '../services/communityService';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import SegmentedTabs from '../components/ui/SegmentedTabs';
+import { getFriendlyError } from '../utils/errorMessages';
+import ErrorState from '../components/ErrorState';
+import { specialtyLabel } from '../utils/specialtyLabel';
 
 export default function AdminCommunityScreen() {
   const router = useRouter();
@@ -42,6 +47,7 @@ export default function AdminCommunityScreen() {
   const [tab, setTab] = useState<'all' | 'reported'>('all');
   const [posts, setPosts] = useState<CommunityPost[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const [activePost, setActivePost] = useState<CommunityPost | null>(null);
@@ -55,8 +61,11 @@ export default function AdminCommunityScreen() {
     }
     try {
       setPosts(await adminListPosts(tab === 'reported'));
+      setLoadFailed(false);
     } catch (e) {
       logger.warn('admin community load failed', e);
+      setPosts([]);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -87,8 +96,8 @@ export default function AdminCommunityScreen() {
               await deletePost(post.id);
               setPosts((prev) => prev.filter((p) => p.id !== post.id));
               if (activePost?.id === post.id) setActivePost(null);
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -128,8 +137,8 @@ export default function AdminCommunityScreen() {
                   p.id === c.post_id ? { ...p, comments_count: Math.max(0, p.comments_count - 1) } : p
                 )
               );
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -156,7 +165,7 @@ export default function AdminCommunityScreen() {
         <View style={{ flex: 1 }}>
           <Text style={styles.author} numberOfLines={1}>{item.author_name}</Text>
           <Text style={styles.meta} numberOfLines={1}>
-            {[item.author_specialty, formatAppDateOnly(item.created_at, isRTL)].filter(Boolean).join(' · ')}
+            {[item.author_specialty?.split('، ').map((x) => specialtyLabel(x, isRTL)).join('، '), formatAppDateOnly(item.created_at, isRTL)].filter(Boolean).join(' · ')}
           </Text>
         </View>
         {item.report_count > 0 && (
@@ -165,7 +174,7 @@ export default function AdminCommunityScreen() {
             <Text style={styles.reportBadgeText}>{item.report_count}</Text>
           </View>
         )}
-        <TouchableOpacity onPress={() => onDeletePost(item)} style={styles.deleteBtn}>
+        <TouchableOpacity onPress={() => onDeletePost(item)} accessibilityRole="button" accessibilityLabel={isRTL ? 'حذف المنشور' : 'Delete post'} style={styles.deleteBtn}>
           <MaterialCommunityIcons name="trash-can-outline" size={20} color="#EF4444" />
         </TouchableOpacity>
       </View>
@@ -193,44 +202,28 @@ export default function AdminCommunityScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <AnimatedBackButton
-          onPress={() => router.back()}
-          color={COLORS.text}
-          backgroundColor={COLORS.surface ?? COLORS.background}
-          size={42}
-          iconSize={22}
-          rtl
-        />
-        <Text style={styles.headerTitle}>{isRTL ? 'مجتمع الفنيين' : 'Community'}</Text>
-        <View style={{ width: 26 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'مجتمع الفنيين' : 'Community'} onBack={() => router.back()} />
 
-      <View style={styles.tabs}>
-        {(['all', 'reported'] as const).map((k) => {
-          const active = tab === k;
-          const label =
-            k === 'all' ? (isRTL ? 'كل المنشورات' : 'All posts') : (isRTL ? 'المُبلَّغ عنها' : 'Reported');
-          return (
-            <TouchableOpacity
-              key={k}
-              style={[styles.tab, active && { backgroundColor: COLORS.primary }]}
-              onPress={() => setTab(k)}
-            >
-              <Text style={[styles.tabText, { color: active ? '#fff' : COLORS.textSecondary }]}>{label}</Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <SegmentedTabs
+        value={tab}
+        onChange={setTab}
+        style={styles.tabs}
+        tabs={[
+          { key: 'all', label: isRTL ? 'كل المنشورات' : 'All posts' },
+          { key: 'reported', label: isRTL ? 'المُبلَّغ عنها' : 'Reported' },
+        ]}
+      />
 
       {loading ? (
         <View style={styles.center}><ActivityIndicator color={COLORS.primary} /></View>
+      ) : loadFailed && posts.length === 0 ? (
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : (
         <FlatList
           data={posts}
           keyExtractor={(p) => p.id}
           renderItem={renderPost}
-          contentContainerStyle={{ padding: SPACING.md, paddingBottom: 32 }}
+          contentContainerStyle={{ padding: ADMIN_GUTTER, paddingBottom: 32 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} />}
           ListEmptyComponent={
             <View style={styles.center}>
@@ -252,7 +245,7 @@ export default function AdminCommunityScreen() {
             <View style={styles.modalHandle} />
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{isRTL ? 'التعليقات' : 'Comments'}</Text>
-              <TouchableOpacity onPress={() => setActivePost(null)}>
+              <TouchableOpacity onPress={() => setActivePost(null)} accessibilityRole="button" accessibilityLabel={isRTL ? 'إغلاق' : 'Close'}>
                 <Ionicons name="close" size={22} color={COLORS.text} />
               </TouchableOpacity>
             </View>
@@ -271,7 +264,7 @@ export default function AdminCommunityScreen() {
                         <Text style={styles.commentAuthor} numberOfLines={1}>{c.author_name}</Text>
                         <Text style={styles.commentText}>{c.content}</Text>
                       </View>
-                      <TouchableOpacity onPress={() => onDeleteComment(c)} style={styles.deleteBtn}>
+                      <TouchableOpacity onPress={() => onDeleteComment(c)} accessibilityRole="button" accessibilityLabel={isRTL ? 'حذف التعليق' : 'Delete comment'} style={styles.deleteBtn}>
                         <MaterialCommunityIcons name="trash-can-outline" size={18} color="#EF4444" />
                       </TouchableOpacity>
                     </View>
@@ -291,38 +284,25 @@ const makeStyles = (C: any, isRTL: boolean) =>
     container: { flex: 1, backgroundColor: C.background },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24 },
     muted: { color: C.textSecondary, fontSize: 14, textAlign: 'center' },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.md,
-      paddingVertical: 12,
-    },
-    headerTitle: { fontSize: 18, fontWeight: '800', color: C.text },
     tabs: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       gap: 8,
       paddingHorizontal: SPACING.md,
       paddingBottom: 10,
     },
-    tab: {
-      paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999,
-      borderWidth: 1, borderColor: C.border, backgroundColor: C.card,
-    },
-    tabText: { fontWeight: '700', fontSize: 13 },
 
     card: {
       backgroundColor: C.card, borderRadius: BORDER_RADIUS.lg, borderWidth: 1, borderColor: C.border,
       padding: SPACING.md, marginBottom: SPACING.md,
     },
     cardHeader: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 },
-    author: { color: C.text, fontWeight: '800', fontSize: 14, textAlign: isRTL ? 'right' : 'left' },
+    author: { color: C.text, fontWeight: '700', fontSize: 14, textAlign: isRTL ? 'right' : 'left' },
     meta: { color: C.textSecondary, fontSize: 12, marginTop: 1, textAlign: isRTL ? 'right' : 'left' },
     reportBadge: {
       flexDirection: 'row', alignItems: 'center', gap: 3,
       backgroundColor: '#EF4444', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999,
     },
-    reportBadgeText: { color: '#fff', fontWeight: '800', fontSize: 11 },
+    reportBadgeText: { color: '#fff', fontWeight: '700', fontSize: 11 },
     deleteBtn: { padding: 4 },
     content: { color: C.text, fontSize: 15, lineHeight: 22, marginTop: 10, textAlign: isRTL ? 'right' : 'left' },
     image: { width: '100%', height: 180, borderRadius: BORDER_RADIUS.md, marginTop: 10 },
@@ -340,7 +320,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
     },
     modalHandle: { width: 40, height: 4, borderRadius: 2, backgroundColor: C.border, alignSelf: 'center', marginBottom: 10 },
     modalHeader: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 },
-    modalTitle: { color: C.text, fontWeight: '800', fontSize: 16 },
+    modalTitle: { color: C.text, fontWeight: '700', fontSize: 16 },
     commentRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10, paddingVertical: 10,
       borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: C.border,

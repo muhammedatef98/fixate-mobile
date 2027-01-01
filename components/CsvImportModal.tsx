@@ -90,7 +90,7 @@ export default function CsvImportModal({
         <View style={s.card}>
           <View style={s.header}>
             <Text style={s.title}>{title}</Text>
-            <TouchableOpacity onPress={() => { reset(); onClose(); }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+            <TouchableOpacity accessibilityLabel={isRTL ? 'إغلاق' : 'Close'} onPress={() => { reset(); onClose(); }} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
               <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
             </TouchableOpacity>
           </View>
@@ -172,10 +172,10 @@ const makeStyles = (COLORS: any, isRTL: boolean) =>
     wrap: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#00000066' },
     card: { backgroundColor: COLORS.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: SPACING.m, maxHeight: '90%' },
     header: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 },
-    title: { color: COLORS.text, fontSize: 17, fontWeight: '800' },
+    title: { color: COLORS.text, fontSize: 18, fontWeight: '700' },
     hint: { color: COLORS.textSecondary, fontSize: 13, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' },
     codeBox: { backgroundColor: COLORS.card, borderColor: COLORS.border, borderWidth: 1, borderRadius: BORDER_RADIUS.md, padding: 10, marginBottom: 12 },
-    code: { color: COLORS.text, fontSize: 11.5, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', writingDirection: 'ltr' },
+    code: { color: COLORS.text, fontSize: 12, fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', writingDirection: 'ltr' },
     pasteBtn: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, alignSelf: isRTL ? 'flex-end' : 'flex-start', marginBottom: 10 },
     pasteText: { color: COLORS.primary, fontWeight: '700', fontSize: 13 },
     input: {

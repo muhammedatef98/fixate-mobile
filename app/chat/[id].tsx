@@ -20,9 +20,9 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Location from 'expo-location';
 import { getColors, SPACING, BORDER_RADIUS } from '../../constants/theme';
 import { useApp } from '../../contexts/AppContext';
+import { markMessagesAsRead } from '../../services/messagingService';
 import { chat, auth, requests } from '../../lib/supabase-api';
 import { logger } from '../../utils/logger';
-import { RTLIonicon } from '../../components/RTLIcon';
 import { safeBack } from '../../utils/navigation';
 import { useScrollToEndOnKeyboard } from '../../hooks/useScrollToEndOnKeyboard';
 import { uploadOrderMedia } from '../../services/storageService';
@@ -31,6 +31,10 @@ import ImageViewer from '../../components/ImageViewer';
 import { formatAppTimeOnly } from '../../lib/formatDate';
 import { getInputDirection } from '../../utils/rtl';
 import GearLoader from '../../components/GearLoader';
+import ChatHeader from '../../components/ui/ChatHeader';
+import { deviceName } from '../../utils/deviceName';
+import ErrorState from '../../components/ErrorState';
+import ScreenHeader from '../../components/ui/ScreenHeader';
 
 async function resolveMessageImages(msgs: any[]): Promise<any[]> {
   const imageUrls = msgs
@@ -101,6 +105,7 @@ export default function ChatScreen() {
   const [messages, setMessages] = useState<any[]>([]);
   const [newMessage, setNewMessage] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [sending, setSending] = useState(false);
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [order, setOrder] = useState<any>(null);
@@ -111,12 +116,20 @@ export default function ChatScreen() {
   const [viewerIndex, setViewerIndex] = useState(0);
 
   const flatListRef = useRef<FlatList>(null);
+  const currentUserIdRef = useRef<string | null>(null);
+  // Best effort: a failed read receipt must never disturb the chat.
+  const markRead = (userId: string) => {
+    markMessagesAsRead(id as string, userId).catch(() => undefined);
+  };
   const insets = useSafeAreaInsets();
   useScrollToEndOnKeyboard(flatListRef);
 
   useEffect(() => {
     loadData();
     const subscription = chat.subscribeToMessages(id as string, async (message) => {
+      if (currentUserIdRef.current && message.sender_id !== currentUserIdRef.current) {
+        markRead(currentUserIdRef.current);
+      }
       // Resolve image URL for incoming messages so private-bucket URLs render.
       let resolvedMessage = message;
       if (message.attachment_type === 'image' && message.attachment_url) {
@@ -161,8 +174,11 @@ export default function ChatScreen() {
         chat.getMessages(id as string),
       ]);
       setCurrentUser(user);
+      currentUserIdRef.current = user?.id ?? null;
+      if (user?.id) markRead(user.id);
       setOrder(orderData);
       setMessages(await resolveMessageImages(msgs));
+      setLoadFailed(false);
       // Multi-role: which SIDE of this chat we are on comes from the ORDER
       // itself (am I its technician?), never from account metadata — the same
       // account can be a customer on one order and the technician on another.
@@ -180,6 +196,7 @@ export default function ChatScreen() {
       setTimeout(() => flatListRef.current?.scrollToEnd({ animated: false }), 80);
     } catch (error) {
       logger.warn('Chat load failed', error);
+      setLoadFailed(true);
       setLoading(false);
     }
   };
@@ -325,7 +342,7 @@ export default function ChatScreen() {
         >
           {/* Image attachment — tap to open in-app viewer */}
           {item.attachment_type === 'image' && item.attachment_url && (
-            <TouchableOpacity
+            <TouchableOpacity accessibilityLabel={isRTL ? 'عرض الصورة' : 'View photo'}
               activeOpacity={0.85}
               onPress={() => openImage(item.attachment_url)}
               style={{ marginBottom: 4 }}
@@ -401,6 +418,17 @@ export default function ChatScreen() {
     );
   }
 
+  // Never fall through to an empty "start the conversation" chat when the
+  // history simply failed to load.
+  if (loadFailed && !order) {
+    return (
+      <SafeAreaView style={styles.container}>
+        <ScreenHeader title={isRTL ? 'المحادثة' : 'Chat'} onBack={() => safeBack('/(customer)/orders')} />
+        <ErrorState onRetry={() => { setLoading(true); void loadData(); }} />
+      </SafeAreaView>
+    );
+  }
+
   const initial = (otherPartyName?.[0] || '?').toUpperCase();
   // Side derived from the order (multi-role safe): technician view only when
   // I am THIS order's technician.
@@ -409,6 +437,7 @@ export default function ChatScreen() {
   // cancelled), the technician can read the full history but can no longer
   // send. The customer side is unaffected.
   const chatLocked = isTechnician && TERMINAL_STATUSES.includes(order?.status);
+  const orderNo = `#${order?.order_number ?? (order?.id ?? '').slice(0, 6)}`;
   const quickReplies = isTechnician
     ? (isRTL ? QUICK_REPLIES_TECHNICIAN_AR : QUICK_REPLIES_TECHNICIAN_EN)
     : (isRTL ? QUICK_REPLIES_CUSTOMER_AR : QUICK_REPLIES_CUSTOMER_EN);
@@ -416,32 +445,25 @@ export default function ChatScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => safeBack('/(customer)/orders')} style={styles.backBtn}>
-          <RTLIonicon name="chevron-back" size={22} color={COLORS.text} />
-        </TouchableOpacity>
-
-        <View style={styles.headerCenter}>
+      <ChatHeader
+        onBack={() => safeBack('/(customer)/orders')}
+        avatar={
           <View style={[styles.headerAvatar, { backgroundColor: COLORS.primary }]}>
-            <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{initial}</Text>
+            <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>{initial}</Text>
           </View>
-          <View style={{ flex: 1 }}>
-            {/* Technician sees "customer name — #order" (order number alone
-                when the name is missing); customer keeps the technician name. */}
-            <Text style={[styles.headerTitle, { color: COLORS.text }]} numberOfLines={1}>
-              {(() => {
-                const no = `#${order?.order_number ?? (order?.id ?? '').slice(0, 6)}`;
-                if (isTechnician) return otherPartyName ? `${otherPartyName} — ${no}` : no;
-                return otherPartyName || (isRTL ? 'الفني' : 'Technician');
-              })()}
-            </Text>
-            <Text style={[styles.headerSubtitle, { color: COLORS.textSecondary }]} numberOfLines={1}>
-              {order?.device_brand} {order?.device_model}
-              {isTechnician ? '' : ` · #${order?.order_number ?? (order?.id ?? '').slice(0, 6)}`}
-            </Text>
-          </View>
-        </View>
-
+        }
+        // Technician sees "customer name — #order" (order number alone when the
+        // name is missing); customer keeps the technician name.
+        title={
+          isTechnician
+            ? otherPartyName ? `${otherPartyName} — ${orderNo}` : orderNo
+            : otherPartyName || (isRTL ? 'الفني' : 'Technician')
+        }
+        subtitle={[
+          deviceName(order?.device_brand, order?.device_model),
+          isTechnician ? '' : orderNo,
+        ].filter(Boolean).join(' · ')}
+        right={
         <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8 }}>
           {/* "View job" — routes to the order/job page so the technician (or
               customer) can jump from the conversation back to the actual
@@ -475,7 +497,8 @@ export default function ChatScreen() {
             </TouchableOpacity>
           ) : null}
         </View>
-      </View>
+        }
+      />
 
       {/* KeyboardAvoidingView wraps list + quick replies + input so the
           list resizes with the keyboard instead of letting messages slide
@@ -533,14 +556,14 @@ export default function ChatScreen() {
 
       {/* Input — replaced by a read-only banner when the chat is locked. */}
       {chatLocked ? (
-        <View style={[styles.lockedBanner, { backgroundColor: COLORS.card, borderTopColor: COLORS.border, paddingBottom: 16 + insets.bottom }]}>
+        <View style={[styles.lockedBanner, { paddingBottom: 16 + insets.bottom }]}>
           <Ionicons name="lock-closed" size={16} color={COLORS.textSecondary} />
           <Text style={[styles.lockedBannerText, { color: COLORS.textSecondary }]}>
             {lockedBannerLabel(order?.status, isRTL)}
           </Text>
         </View>
       ) : (
-      <View style={[styles.inputBar, { backgroundColor: COLORS.card, borderTopColor: COLORS.border, paddingBottom: 8 + insets.bottom }]}>
+      <View style={[styles.inputBar, { paddingBottom: 8 + insets.bottom }]}>
           {/* Attachment menu — image + location */}
           <TouchableOpacity
             onPress={sendImage}
@@ -603,30 +626,6 @@ export default function ChatScreen() {
 const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      backgroundColor: C.card,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: C.border,
-    },
-    backBtn: {
-      width: 36,
-      height: 36,
-      borderRadius: 18,
-      backgroundColor: C.background,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    headerCenter: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      flex: 1,
-      gap: 10,
-      marginHorizontal: 10,
-    },
     headerAvatar: {
       width: 38,
       height: 38,
@@ -634,8 +633,6 @@ const makeStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    headerTitle: { fontSize: 17, fontWeight: '800' },
-    headerSubtitle: { fontSize: 12, marginTop: 2 },
     callBtn: {
       width: 36,
       height: 36,
@@ -666,9 +663,9 @@ const makeStyles = (C: any, isRTL: boolean) =>
     inputBar: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'flex-end',
-      padding: 8,
       gap: 8,
-      borderTopWidth: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
     },
     lockedBanner: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -677,10 +674,9 @@ const makeStyles = (C: any, isRTL: boolean) =>
       gap: 8,
       paddingVertical: 16,
       paddingHorizontal: 16,
-      borderTopWidth: 1,
     },
     lockedBannerText: {
-      fontSize: 13.5,
+      fontSize: 14,
       fontWeight: '700',
     },
     input: {

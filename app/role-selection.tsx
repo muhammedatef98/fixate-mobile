@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Animated, Dimensions, StatusBar, Image, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Animated, StatusBar, Image, ScrollView } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../constants/theme';
@@ -10,13 +10,13 @@ import { RTLMaterialIcon } from '../components/RTLIcon';
 import { logger } from '../utils/logger';
 import { supabase } from '../services/supabaseClient';
 import IntlogyCredit from '../components/IntlogyCredit';
+import LanguageToggle from '../components/ui/LanguageToggle';
 import FixateWordmark from '../components/FixateWordmark';
 
-const { width } = Dimensions.get('window');
 
 export default function RoleSelectionScreen() {
   const router = useRouter();
-  const { isDark, language, setLanguage } = useApp();
+  const { isDark, language } = useApp();
   const { user, signOut } = useAuth();
   const COLORS = getColors(isDark);
   const SHADOWS = getShadows(isDark);
@@ -91,7 +91,7 @@ export default function RoleSelectionScreen() {
           marginTop: 6,
         }}
       >
-        <Text style={{ color: chip.color, fontSize: 11.5, fontWeight: '800' }}>{chip.text}</Text>
+        <Text style={{ color: chip.color, fontSize: 12, fontWeight: '700' }}>{chip.text}</Text>
       </View>
     );
   };
@@ -190,16 +190,9 @@ export default function RoleSelectionScreen() {
             }
           ]}
         >
-          {/* Language Switcher */}
-          <TouchableOpacity 
-            style={[styles.languageButton, SHADOWS.small]}
-            onPress={() => setLanguage(language === 'ar' ? 'en' : 'ar')}
-          >
-            <MaterialIcons name="language" size={24} color={COLORS.primary} />
-            <Text style={styles.languageText}>
-              {language === 'ar' ? 'English' : 'عربي'}
-            </Text>
-          </TouchableOpacity>
+          <View style={styles.topRow}>
+            <LanguageToggle />
+          </View>
 
           {/* Logo — swap to the dark-mode asset when isDark so the brand
               mark reads correctly on both themes. */}
@@ -244,12 +237,14 @@ export default function RoleSelectionScreen() {
           <View style={styles.cardsContainer}>
             {/* Customer Card */}
             <TouchableOpacity
-              style={[styles.roleCard, SHADOWS.neuFlat]}
+              style={styles.roleCard}
               onPress={() => handleRoleSelect('customer')}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ar' ? 'عميل' : 'Customer'}
             >
               <View style={[styles.iconContainer, { backgroundColor: COLORS.primary + '20' }]}>
-                <MaterialIcons name="person" size={40} color={COLORS.primary} />
+                <MaterialIcons name="person" size={28} color={COLORS.primary} />
               </View>
               <View style={styles.cardContent}>
                 <Text style={styles.roleTitle}>
@@ -260,8 +255,8 @@ export default function RoleSelectionScreen() {
                 </Text>
               </View>
               <RTLMaterialIcon name="chevron-right" 
-                size={28} 
-                color={COLORS.primary} 
+                size={24}
+                color={COLORS.textLight} 
               />
             </TouchableOpacity>
 
@@ -272,12 +267,14 @@ export default function RoleSelectionScreen() {
 
             {/* Technician Card */}
             <TouchableOpacity
-              style={[styles.roleCard, SHADOWS.neuFlat]}
+              style={styles.roleCard}
               onPress={() => handleRoleSelect('technician')}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ar' ? 'فني صيانة' : 'Technician'}
             >
               <View style={[styles.iconContainer, { backgroundColor: COLORS.info + '20' }]}>
-                <MaterialCommunityIcons name="account-wrench" size={40} color={COLORS.info} />
+                <MaterialCommunityIcons name="account-wrench" size={28} color={COLORS.info} />
               </View>
               <View style={styles.cardContent}>
                 <Text style={styles.roleTitle}>
@@ -289,8 +286,8 @@ export default function RoleSelectionScreen() {
                 <RoleChip status={roleStatus?.technician ?? null} />
               </View>
               <RTLMaterialIcon name="chevron-right"
-                size={28}
-                color={COLORS.info}
+                size={24}
+                color={COLORS.textLight}
               />
             </TouchableOpacity>
 
@@ -298,12 +295,14 @@ export default function RoleSelectionScreen() {
                 subtype: couriers move devices between customers and
                 technicians on pickup&delivery orders. */}
             <TouchableOpacity
-              style={[styles.roleCard, SHADOWS.neuFlat]}
+              style={styles.roleCard}
               onPress={() => handleRoleSelect('courier')}
               activeOpacity={0.8}
+              accessibilityRole="button"
+              accessibilityLabel={language === 'ar' ? 'مندوب توصيل' : 'Courier'}
             >
-              <View style={[styles.iconContainer, { backgroundColor: '#f59e0b20' }]}>
-                <MaterialCommunityIcons name="moped" size={40} color="#f59e0b" />
+              <View style={[styles.iconContainer, { backgroundColor: COLORS.warning + '20' }]}>
+                <MaterialCommunityIcons name="moped" size={28} color={COLORS.warning} />
               </View>
               <View style={styles.cardContent}>
                 <Text style={styles.roleTitle}>
@@ -315,8 +314,8 @@ export default function RoleSelectionScreen() {
                 <RoleChip status={roleStatus?.courier ?? null} />
               </View>
               <RTLMaterialIcon name="chevron-right"
-                size={28}
-                color="#f59e0b"
+                size={24}
+                color={COLORS.textLight}
               />
             </TouchableOpacity>
           </View>
@@ -331,7 +330,7 @@ export default function RoleSelectionScreen() {
             <Text style={styles.link} onPress={() => router.push('/terms')}>
               {language === 'ar' ? 'شروط الخدمة' : 'Terms of Service'}
             </Text>
-            {language === 'ar' ? ' و ' : ' and '}
+            {language === 'ar' ? ' و' : ' and '}
             <Text style={styles.link} onPress={() => router.push('/privacy')}>
               {language === 'ar' ? 'سياسة الخصوصية' : 'Privacy Policy'}
             </Text>
@@ -355,40 +354,20 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
     flex: 1,
     backgroundColor: COLORS.background,
   },
-  languageButton: {
-    position: 'absolute',
-    top: SPACING.xl,
-    right: isRTL ? undefined : SPACING.xl,
-    left: isRTL ? SPACING.xl : undefined,
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.surface,
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 20,
-    gap: 6,
-    zIndex: 10,
-  },
-  languageText: {
-    fontSize: 14,
-    fontWeight: '600',
-    color: COLORS.primary,
-  },
+  topRow: { alignSelf: isRTL ? 'flex-start' : 'flex-end' },
   safeArea: {
     flex: 1,
   },
 
   content: {
     flex: 1,
-    paddingHorizontal: SPACING.xl,
-    paddingTop: SPACING.xxl,
+    paddingHorizontal: SPACING.md,
+    paddingTop: SPACING.sm,
     alignItems: 'center',
   },
   logoContainer: {
-    // Sits below the absolutely-positioned language pill, so it needs its own
-    // top offset to clear it rather than crowding the top edge.
-    marginTop: SPACING.l,
-    // The 510x380 asset letterboxes inside the square 120x120 box, leaving ~15px
+    marginTop: SPACING.md,
+    // The 510x380 asset letterboxes inside its square box, leaving ~15px
     // of transparent space under the mark. Pull the wordmark back up over it.
     marginBottom: -14,
   },
@@ -401,10 +380,11 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
     marginBottom: SPACING.xl,
   },
   question: {
-    fontSize: 20,
-    fontWeight: '600',
+    fontSize: 22,
+    lineHeight: 34,
+    fontWeight: '700',
     color: COLORS.text,
-    marginBottom: SPACING.xl,
+    marginBottom: SPACING.lg,
     textAlign: 'center',
   },
   cardsContainer: {
@@ -422,14 +402,17 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
   roleCard: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
     alignItems: 'center',
-    padding: SPACING.lg,
-    backgroundColor: COLORS.surface,
+    padding: SPACING.md,
+    backgroundColor: COLORS.card,
     borderRadius: BORDER_RADIUS.xl,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    ...SHADOWS.small,
     gap: SPACING.md,
   },
   iconContainer: {
-    width: 72,
-    height: 72,
+    width: 56,
+    height: 56,
     borderRadius: BORDER_RADIUS.lg,
     justifyContent: 'center',
     alignItems: 'center',
@@ -439,10 +422,10 @@ const createStyles = (COLORS: any, SHADOWS: any, isRTL: boolean) => StyleSheet.c
     alignItems: isRTL ? 'flex-end' : 'flex-start',
   },
   roleTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
+    fontSize: 18,
+    fontWeight: '700',
     color: COLORS.text,
-    marginBottom: 4,
+    marginBottom: 2,
     textAlign: isRTL ? 'right' : 'left',
   },
   roleDescription: {

@@ -15,8 +15,8 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
+import ErrorState from '../components/ErrorState';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import {
   getOffersForOrder,
   acceptOffer,
@@ -31,6 +31,9 @@ import { markOffersSeen } from '../utils/offersSeen';
 import { logger } from '../utils/logger';
 import { Riyal } from '../components/Riyal';
 import GearLoader from '../components/GearLoader';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import { EmptyState } from '../components/ui/EmptyState';
+import { deviceName } from '../utils/deviceName';
 
 /**
  * Customer offers screen: compare quotes from nearby technicians on an open
@@ -54,14 +57,24 @@ export default function OrderOffersScreen() {
   const [actingOn, setActingOn] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    if (!orderId) return;
-    const [o, offs] = await Promise.all([
-      getOrderById(String(orderId)),
-      getOffersForOrder(String(orderId)),
-    ]);
-    setOrder(o);
-    setOffers(offs);
-    setLoading(false);
+    if (!orderId) {
+      setLoading(false);
+      return;
+    }
+    try {
+      const [o, offs] = await Promise.all([
+        getOrderById(String(orderId)),
+        getOffersForOrder(String(orderId)),
+      ]);
+      setOrder(o);
+      setOffers(offs);
+    } catch (e) {
+      // Keep whatever is already on screen; with no order yet the error state
+      // below offers a retry.
+      logger.warn('order offers load failed', e);
+    } finally {
+      setLoading(false);
+    }
   }, [orderId]);
 
   useEffect(() => {
@@ -86,7 +99,7 @@ export default function OrderOffersScreen() {
     Alert.alert(
       isRTL ? 'قبول العرض' : 'Accept offer',
       isRTL
-        ? `سيتم إسناد الطلب لهذا الفني بسعر ${Math.round(offer.amount)} ر.س وإغلاق باقي العروض، ثم تنتقل مباشرة لتأكيد الدفع. متابعة؟`
+        ? `سيتم إسناد الطلب لهذا الفني بسعر ${Math.round(offer.amount)} ريال وإغلاق باقي العروض، ثم تنتقل مباشرة لتأكيد الدفع. متابعة؟`
         : `The request will be assigned to this technician at ${Math.round(offer.amount)} SAR, the other offers will close, and you'll go straight to payment. Continue?`,
       [
         { text: isRTL ? 'إلغاء' : 'Cancel', style: 'cancel' },
@@ -159,7 +172,7 @@ export default function OrderOffersScreen() {
             </View>
           )}
           <View style={{ flex: 1 }}>
-            <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 15, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 15, textAlign: isRTL ? 'right' : 'left' }}>
               {offer.technician?.name || (isRTL ? 'فني معتمد' : 'Verified technician')}
             </Text>
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, marginTop: 2 }}>
@@ -181,7 +194,7 @@ export default function OrderOffersScreen() {
             </View>
           </View>
           <View style={{ alignItems: isRTL ? 'flex-start' : 'flex-end' }}>
-            <Text style={{ color: COLORS.primary, fontWeight: '800', fontSize: 19 }}>
+            <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 20 }}>
               {'\u2066'}<Riyal /> {Math.round(offer.amount)}{'\u2069'}
             </Text>
             {decided && (
@@ -219,7 +232,7 @@ export default function OrderOffersScreen() {
               {actingOn === offer.id ? (
                 <ActivityIndicator color="#fff" size="small" />
               ) : (
-                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>
+                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>
                   {isRTL ? 'قبول هذا العرض' : 'Accept this offer'}
                 </Text>
               )}
@@ -232,19 +245,10 @@ export default function OrderOffersScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }}>
-      <View style={[styles.header, { flexDirection: isRTL ? 'row-reverse' : 'row', borderBottomColor: COLORS.border }]}>
-        <TouchableOpacity
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/orders' as any))}
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        >
-          <RTLIonicon name="chevron-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={{ fontSize: 17, fontWeight: '800', color: COLORS.text }}>
-          {isRTL ? 'عروض الفنيين' : 'Technician offers'}
-        </Text>
-        <View style={{ width: 24 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'عروض الفنيين' : 'Technician offers'}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/(customer)/orders' as any))}
+      />
 
       {loading ? (
         <View style={styles.center}>
@@ -259,8 +263,8 @@ export default function OrderOffersScreen() {
         >
           {order && (
             <View style={[styles.summary, { backgroundColor: COLORS.card, borderColor: COLORS.border }]}>
-              <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 15, textAlign: isRTL ? 'right' : 'left' }}>
-                {order.device_brand} {order.device_model}
+              <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 15, textAlign: isRTL ? 'right' : 'left' }}>
+                {deviceName(order.device_brand, order.device_model)}
               </Text>
               <Text style={{ color: COLORS.textSecondary, fontSize: 13, marginTop: 4, textAlign: isRTL ? 'right' : 'left' }} numberOfLines={2}>
                 {order.issue_description}
@@ -279,18 +283,21 @@ export default function OrderOffersScreen() {
             </View>
           )}
 
-          {offers.length === 0 ? (
-            <View style={styles.empty}>
-              <MaterialCommunityIcons name="timer-sand" size={64} color={COLORS.textSecondary} />
-              <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 16, marginTop: 14 }}>
-                {isRTL ? 'بانتظار عروض الفنيين' : 'Waiting for offers'}
-              </Text>
-              <Text style={{ color: COLORS.textSecondary, fontSize: 13, textAlign: 'center', marginTop: 6, lineHeight: 20 }}>
-                {isRTL
+          {!order ? (
+            <ErrorState
+              message={isRTL ? 'تعذّر تحميل الطلب. تحقق من اتصالك وحاول مرة أخرى.' : "Couldn't load the request. Check your connection and try again."}
+              onRetry={() => void load()}
+            />
+          ) : offers.length === 0 ? (
+            <EmptyState
+              icon="timer-sand"
+              title={isRTL ? 'بانتظار عروض الفنيين' : 'Waiting for offers'}
+              description={
+                isRTL
                   ? 'تم إشعار الفنيين القريبين بطلبك. ستظهر عروضهم هنا فور وصولها وسيصلك إشعار.'
-                  : "Nearby technicians were notified. Their offers appear here the moment they arrive — you'll get a notification too."}
-              </Text>
-            </View>
+                  : "Nearby technicians were notified. Their offers appear here the moment they arrive — you'll get a notification too."
+              }
+            />
           ) : (
             offers.map(renderOffer)
           )}
@@ -302,13 +309,6 @@ export default function OrderOffersScreen() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  header: {
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-    borderBottomWidth: 1,
-  },
   summary: {
     borderRadius: BORDER_RADIUS.lg,
     borderWidth: 1,
@@ -335,5 +335,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     minHeight: 44,
   },
-  empty: { alignItems: 'center', paddingVertical: 50, paddingHorizontal: 30 },
 });

@@ -20,8 +20,6 @@ import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import {
   adminListDiscountCodes,
   adminCreateDiscountCode,
@@ -31,6 +29,10 @@ import {
   type DiscountCode,
   type DiscountCodeInput,
 } from '../services/discountService';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import HeaderAction from '../components/ui/HeaderAction';
+import { getFriendlyError } from '../utils/errorMessages';
+import ErrorState from '../components/ErrorState';
 
 // Admin-only screen for CRUD on discount_codes. Authorisation is enforced by
 // the RLS policy `discount_codes_admin_all` — this UI also gates rendering on
@@ -45,6 +47,7 @@ export default function AdminDiscountCodesScreen() {
 
   const [codes, setCodes] = useState<DiscountCode[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [editing, setEditing] = useState<DiscountCode | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -53,6 +56,9 @@ export default function AdminDiscountCodesScreen() {
     setLoading(true);
     try {
       setCodes(await adminListDiscountCodes());
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -65,8 +71,8 @@ export default function AdminDiscountCodesScreen() {
     try {
       const next = await adminToggleDiscountCode(c.id, !c.is_active);
       setCodes((prev) => prev.map((x) => (x.id === c.id ? next : x)));
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     }
   };
 
@@ -83,8 +89,8 @@ export default function AdminDiscountCodesScreen() {
             try {
               await adminDeleteDiscountCode(c.id);
               setCodes((prev) => prev.filter((x) => x.id !== c.id));
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             }
           },
         },
@@ -110,20 +116,11 @@ export default function AdminDiscountCodesScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <AnimatedBackButton
-          onPress={() => router.back()}
-          color={COLORS.text}
-          backgroundColor={COLORS.surface ?? COLORS.background}
-          size={42}
-          iconSize={22}
-          rtl
-        />
-        <Text style={styles.title}>{isRTL ? 'أكواد الخصم' : 'Discount codes'}</Text>
-        <TouchableOpacity onPress={() => { setEditing(null); setShowForm(true); }}>
-          <Ionicons name="add" size={28} color={COLORS.primary} />
-        </TouchableOpacity>
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'أكواد الخصم' : 'Discount codes'}
+        onBack={() => router.back()}
+        right={<HeaderAction icon="add" onPress={() => { setEditing(null); setShowForm(true); }} accessibilityLabel={isRTL ? 'إضافة كود' : 'Add code'} isPrimary />}
+      />
 
       <ScrollView
         contentContainerStyle={{ padding: SPACING.lg, gap: SPACING.md }}
@@ -137,6 +134,8 @@ export default function AdminDiscountCodesScreen() {
       >
         {loading && codes.length === 0 ? (
           <ActivityIndicator color={COLORS.primary} style={{ marginTop: 40 }} />
+        ) : loadFailed && codes.length === 0 ? (
+          <ErrorState onRetry={load} />
         ) : codes.length === 0 ? (
           <View style={styles.empty}>
             <MaterialCommunityIcons name="ticket-percent-outline" size={56} color={COLORS.textSecondary} />
@@ -158,8 +157,8 @@ export default function AdminDiscountCodesScreen() {
               <Text style={styles.cardSub}>
                 {c.discount_type === 'percent'
                   ? `${c.discount_value}% ${isRTL ? 'خصم' : 'off'}`
-                  : `${c.discount_value} SAR ${isRTL ? 'خصم' : 'off'}`}
-                {c.max_discount ? `  •  ${isRTL ? 'حتى' : 'up to'} ${c.max_discount} SAR` : ''}
+                  : isRTL ? `خصم ${c.discount_value} ريال` : `${c.discount_value} SAR off`}
+                {c.max_discount ? isRTL ? `  •  حتى ${c.max_discount} ريال` : `  •  up to ${c.max_discount} SAR` : ''}
               </Text>
               {(c.description_ar || c.description_en) && (
                 <Text style={styles.cardDesc}>
@@ -301,8 +300,8 @@ function DiscountCodeForm({
         ? await adminUpdateDiscountCode(editing.id, payload)
         : await adminCreateDiscountCode(payload);
       onSaved(saved);
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setSaving(false);
     }
@@ -313,15 +312,10 @@ function DiscountCodeForm({
   return (
     <Modal visible={visible} animationType="slide" presentationStyle="formSheet" onRequestClose={onClose}>
       <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity onPress={onClose}>
-            <Ionicons name="close" size={26} color={COLORS.text} />
-          </TouchableOpacity>
-          <Text style={styles.title}>
-            {editing ? (isRTL ? 'تعديل كود' : 'Edit code') : (isRTL ? 'كود جديد' : 'New code')}
-          </Text>
-          <View style={{ width: 26 }} />
-        </View>
+        <ScreenHeader
+          title={editing ? (isRTL ? 'تعديل كود' : 'Edit code') : (isRTL ? 'كود جديد' : 'New code')}
+          onBack={onClose}
+        />
         <ScrollView contentContainerStyle={{ padding: SPACING.lg, gap: 12 }}>
           <Field label={isRTL ? 'الكود' : 'Code'} COLORS={COLORS}>
             <TextInput
@@ -370,7 +364,7 @@ function DiscountCodeForm({
           </Field>
 
           {discountType === 'percent' && (
-            <Field label={isRTL ? 'الحد الأعلى للخصم (SAR)' : 'Max discount (SAR)'} COLORS={COLORS}>
+            <Field label={isRTL ? 'الحد الأعلى للخصم (ريال)' : 'Max discount (SAR)'} COLORS={COLORS}>
               <TextInput
                 value={maxDiscount}
                 onChangeText={setMaxDiscount}
@@ -382,7 +376,7 @@ function DiscountCodeForm({
             </Field>
           )}
 
-          <Field label={isRTL ? 'الحد الأدنى للطلب (SAR)' : 'Min order total (SAR)'} COLORS={COLORS}>
+          <Field label={isRTL ? 'الحد الأدنى للطلب (ريال)' : 'Min order total (SAR)'} COLORS={COLORS}>
             <TextInput
               value={minOrder}
               onChangeText={setMinOrder}
@@ -468,15 +462,6 @@ function Field({ label, children, COLORS }: any) {
 
 const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
-  header: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: SPACING.lg,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: C.border,
-  },
-  title: { fontSize: 17, fontWeight: '700', color: C.text },
   empty: { alignItems: 'center', justifyContent: 'center', padding: 40, gap: 12 },
   emptyText: { color: C.textSecondary, fontSize: 14 },
   card: {
@@ -488,7 +473,7 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
     gap: 6,
   },
   cardHead: { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center' },
-  code: { fontSize: 18, fontWeight: '800', color: C.text, letterSpacing: 1.5 },
+  code: { fontSize: 18, fontWeight: '700', color: C.text, },
   cardSub: { color: C.text, fontSize: 14, fontWeight: '600' },
   cardDesc: { color: C.textSecondary, fontSize: 13 },
   metaLine: { color: C.textSecondary, fontSize: 12 },

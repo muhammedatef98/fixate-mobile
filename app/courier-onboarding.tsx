@@ -19,7 +19,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
+import ErrorState from '../components/ErrorState';
 import {
   getMyCourierProfile,
   submitCourierApplication,
@@ -29,6 +29,10 @@ import * as userService from '../services/userService';
 import { getFriendlyError } from '../utils/errorMessages';
 import { validateDocNumber } from '../utils/validation';
 import { logger } from '../utils/logger';
+import ScreenHeader from '../components/ui/ScreenHeader';
+
+/** A photo picked now, as opposed to the storage path of a saved one. */
+const isLocalImage = (uri: string | null) => !!uri && /^[a-z-]+:/i.test(uri);
 
 type VehicleId = 'car' | 'motorcycle' | 'van';
 
@@ -75,6 +79,11 @@ export default function CourierOnboardingScreen() {
   const [selfieImage, setSelfieImage] = useState<string | null>(null);
   const [challenge, setChallenge] = useState('');
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [isApproved, setIsApproved] = useState(false);
+  // Challenge the stored selfie was taken for; a new one only goes with a new selfie.
+  const [storedChallenge, setStoredChallenge] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
@@ -117,27 +126,35 @@ export default function CourierOnboardingScreen() {
     }
     let cancelled = false;
     (async () => {
-      const profile = await getMyCourierProfile(user.id);
-      if (cancelled) return;
-      if (profile) {
-        setCity(profile.city ?? '');
-        setVehicle((profile.vehicle_type as any) ?? 'car');
-        setIdNumber(profile.id_number ?? '');
-        setLicenseNumber(profile.driver_license_number ?? '');
-        setRegistrationNumber(profile.vehicle_registration_number ?? '');
-        // Preserve previously-uploaded document paths on re-submission; the
-        // uploader treats a non-local (stored) path as "keep as-is".
-        setLicenseImage(profile.license_image_url ?? null);
-        setRegistrationImage(profile.registration_image_url ?? null);
-        setIdImage(profile.id_image_url ?? null);
-        setSelfieImage(profile.selfie_url ?? null);
+      try {
+        const profile = await getMyCourierProfile(user.id);
+        if (cancelled) return;
+        if (profile) {
+          setCity(profile.city ?? '');
+          setVehicle((profile.vehicle_type as any) ?? 'car');
+          setIdNumber(profile.id_number ?? '');
+          setLicenseNumber(profile.driver_license_number ?? '');
+          setRegistrationNumber(profile.vehicle_registration_number ?? '');
+          // Preserve previously-uploaded document paths on re-submission; the
+          // uploader treats a non-local (stored) path as "keep as-is".
+          setLicenseImage(profile.license_image_url ?? null);
+          setRegistrationImage(profile.registration_image_url ?? null);
+          setIdImage(profile.id_image_url ?? null);
+          setSelfieImage(profile.selfie_url ?? null);
+          setStoredChallenge(profile.challenge_text ?? null);
+          setIsApproved(['approved', 'verified'].includes(profile.verification_status));
+        }
+      } catch (e) {
+        // A blank form here could overwrite a saved application.
+        if (!cancelled) setLoadError(getFriendlyError(e, language));
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      setLoading(false);
     })();
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [user, attempt]);
 
   // Prefill identity from the users row (hydrates in the background) so
   // re-applications and edits never make the courier retype their details.
@@ -145,6 +162,22 @@ export default function CourierOnboardingScreen() {
     setFullName((prev) => prev || userProfile?.name || '');
     setPhone((prev) => prev || userProfile?.phone || '');
   }, [userProfile]);
+
+  // Any resubmission goes back to review, which closes the portal meanwhile.
+  const confirmReReview = (): Promise<boolean> =>
+    new Promise((resolve) => {
+      Alert.alert(
+        isRTL ? 'سيعود حسابك للمراجعة' : 'Your account goes back to review',
+        isRTL
+          ? 'عند حفظ التعديلات لن تتمكن من استلام المهمات أو متابعتها حتى يوافق الفريق مرة أخرى. هل تريد المتابعة؟'
+          : "After saving, you can't accept or continue tasks until the team approves again. Continue?",
+        [
+          { text: isRTL ? 'إلغاء' : 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+          { text: isRTL ? 'إرسال للمراجعة' : 'Send for review', onPress: () => resolve(true) },
+        ],
+        { cancelable: true, onDismiss: () => resolve(false) }
+      );
+    });
 
   const handleSubmit = async () => {
     if (!user) return;
@@ -195,6 +228,7 @@ export default function CourierOnboardingScreen() {
       Alert.alert(isRTL ? 'تنبيه' : 'Missing info', isRTL ? 'التقط صورة شخصية أثناء تنفيذ التحدي' : 'Take a selfie performing the challenge');
       return;
     }
+    if (isApproved && !(await confirmReReview())) return;
     setSubmitting(true);
     try {
       // Identity lives on the users row (name shown to admins and customers);
@@ -213,7 +247,7 @@ export default function CourierOnboardingScreen() {
         registrationImageUri: registrationImage ?? undefined,
         idImageUri: idImage ?? undefined,
         selfieImageUri: selfieImage ?? undefined,
-        challengeText: challenge,
+        challengeText: isLocalImage(selfieImage) ? challenge : storedChallenge ?? undefined,
       });
       Alert.alert(
         isRTL ? 'تم الإرسال ✓' : 'Submitted ✓',
@@ -238,34 +272,41 @@ export default function CourierOnboardingScreen() {
     );
   }
 
+  if (loadError) {
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }}>
+        <ErrorState
+          message={loadError}
+          onRetry={() => {
+            setLoadError(null);
+            setLoading(true);
+            setAttempt((n) => n + 1);
+          }}
+        />
+      </SafeAreaView>
+    );
+  }
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }}>
-      <View
-        style={[
-          styles.header,
-          { flexDirection: isRTL ? 'row-reverse' : 'row', borderBottomColor: COLORS.border },
-        ]}
-      >
-        <TouchableOpacity
-          onPress={() => (router.canGoBack() ? router.back() : router.replace('/(courier)' as any))}
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        >
-          <RTLIonicon name="chevron-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={[styles.headerTitle, { color: COLORS.text }]}>
-          {isRTL ? 'تسجيل مندوب توصيل' : 'Courier registration'}
-        </Text>
-        <View style={{ width: 24 }} />
-      </View>
+      <ScreenHeader
+        title={isApproved
+            ? isRTL ? 'تعديل بيانات العمل' : 'Edit work details'
+            : isRTL ? 'تسجيل مندوب توصيل' : 'Courier registration'}
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/(courier)' as any))}
+      />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        <ScrollView contentContainerStyle={{ padding: SPACING.lg, gap: SPACING.lg }}>
+        <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: SPACING.lg, gap: SPACING.lg }}>
           <Text style={{ color: COLORS.textSecondary, fontSize: 14, lineHeight: 22, textAlign: isRTL ? 'right' : 'left' }}>
-            {isRTL
+            {isApproved
+              ? isRTL
+                ? 'أي تعديل يعيد حسابك للمراجعة، ولن تتمكن من استلام المهمات حتى يوافق الفريق.'
+                : "Any change sends your account back to review, and you can't take tasks until the team approves."
+              : isRTL
               ? 'مهمتك كمندوب: استلام الأجهزة من العملاء وتوصيلها للفنيين، ثم إعادتها بعد الإصلاح. أكمل بياناتك ليراجعها الفريق.'
               : 'As a courier you pick devices up from customers, deliver them to technicians, and return them after repair. Complete your details for review.'}
           </Text>
@@ -298,7 +339,7 @@ export default function CourierOnboardingScreen() {
             <View style={[styles.inputWrap, { backgroundColor: COLORS.card, borderColor: COLORS.border, flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
               <MaterialCommunityIcons name="phone-outline" size={20} color={COLORS.textSecondary} />
               <TextInput
-                style={[styles.input, { color: COLORS.text }]}
+                style={[styles.input, { color: COLORS.text, writingDirection: 'ltr' }]}
                 placeholder="05XXXXXXXX"
                 placeholderTextColor={COLORS.textSecondary}
                 value={phone}
@@ -388,7 +429,7 @@ export default function CourierOnboardingScreen() {
           <Text style={[styles.sectionLabel, { color: COLORS.primary, textAlign: isRTL ? 'right' : 'left', marginTop: 4 }]}>
             {isRTL ? 'مستندات التحقق' : 'Verification documents'}
           </Text>
-          <Text style={{ color: COLORS.textSecondary, fontSize: 12.5, lineHeight: 19, textAlign: isRTL ? 'right' : 'left', marginTop: -SPACING.sm }}>
+          <Text style={{ color: COLORS.textSecondary, fontSize: 13, lineHeight: 19, textAlign: isRTL ? 'right' : 'left', marginTop: -SPACING.sm }}>
             {isRTL
               ? 'مطلوبة للموافقة على حسابك كمندوب. تُستخدم للتحقق فقط ولا تظهر للعملاء.'
               : 'Required to approve your courier account. Used for verification only — never shown to customers.'}
@@ -428,7 +469,7 @@ export default function CourierOnboardingScreen() {
                 textAlign={isRTL ? 'right' : 'left'}
               />
             </View>
-            <Text style={{ color: COLORS.textLight, fontSize: 11.5, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ color: COLORS.textSecondary, fontSize: 12, textAlign: isRTL ? 'right' : 'left' }}>
               {isRTL
                 ? `مرتبطة بوسيلة التوصيل المختارة: ${VEHICLES.find((v) => v.id === vehicle)?.ar}.`
                 : `Matched to your selected vehicle: ${VEHICLES.find((v) => v.id === vehicle)?.en}.`}
@@ -437,7 +478,7 @@ export default function CourierOnboardingScreen() {
 
           {/* §7 — document photos + live identity challenge */}
           <View style={{ backgroundColor: COLORS.card, borderColor: COLORS.border, borderWidth: 1, borderRadius: BORDER_RADIUS.lg, padding: SPACING.m, marginBottom: SPACING.m }}>
-            <Text style={{ color: COLORS.text, fontSize: 15, fontWeight: '800', marginBottom: 4, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ color: COLORS.text, fontSize: 15, fontWeight: '700', marginBottom: 4, textAlign: isRTL ? 'right' : 'left' }}>
               {isRTL ? 'صور المستندات والتحقق من الهوية' : 'Document photos & identity check'}
             </Text>
             <Text style={{ color: COLORS.textSecondary, fontSize: 12, marginBottom: 14, textAlign: isRTL ? 'right' : 'left' }}>
@@ -469,19 +510,19 @@ export default function CourierOnboardingScreen() {
             />
 
             {/* Live identity challenge */}
-            <View style={{ backgroundColor: COLORS.primary + '10', borderRadius: BORDER_RADIUS.md, padding: 12, marginTop: 6 }}>
+            <View style={{ backgroundColor: COLORS.primary + '10', borderRadius: BORDER_RADIUS.lg, padding: 12, marginTop: 6 }}>
               <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between' }}>
                 <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 13 }}>
                   {isRTL ? 'تحدّي التحقق' : 'Verification challenge'}
                 </Text>
-                <TouchableOpacity onPress={() => setChallenge((p) => generateChallenge(isRTL, p || null))} accessibilityRole="button">
+                <TouchableOpacity accessibilityLabel={isRTL ? 'تحديث' : 'Refresh'} onPress={() => setChallenge((p) => generateChallenge(isRTL, p || null))} accessibilityRole="button">
                   <MaterialCommunityIcons name="refresh" size={18} color={COLORS.primary} />
                 </TouchableOpacity>
               </View>
-              <Text style={{ color: COLORS.primary, fontSize: 15, fontWeight: '800', marginTop: 6, textAlign: isRTL ? 'right' : 'left' }}>
+              <Text style={{ color: COLORS.primary, fontSize: 15, fontWeight: '700', marginTop: 6, textAlign: isRTL ? 'right' : 'left' }}>
                 {challenge}
               </Text>
-              <Text style={{ color: COLORS.textSecondary, fontSize: 11.5, marginTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
+              <Text style={{ color: COLORS.textSecondary, fontSize: 12, marginTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
                 {isRTL ? 'التقط صورة شخصية مباشرة أثناء تنفيذ التعليمة أعلاه.' : 'Take a live selfie while performing the instruction above.'}
               </Text>
               <DocTile
@@ -541,18 +582,18 @@ function DocTile({
         gap: 12,
         borderWidth: 1,
         borderColor: done ? '#10B981' : COLORS.border,
-        borderRadius: BORDER_RADIUS.md,
+        borderRadius: BORDER_RADIUS.lg,
         padding: 10,
         marginTop: 10,
         marginBottom: 2,
         backgroundColor: done ? '#10B98112' : 'transparent',
       }}
     >
-      {uri ? (
+      {uri && isLocalImage(uri) ? (
         <Image source={{ uri }} style={{ width: 44, height: 44, borderRadius: 8 }} />
       ) : (
         <View style={{ width: 44, height: 44, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primary + '15' }}>
-          <MaterialCommunityIcons name={camera ? 'camera-outline' : 'file-image-plus-outline'} size={22} color={COLORS.primary} />
+          <MaterialCommunityIcons name={done ? 'file-check-outline' : camera ? 'camera-outline' : 'file-image-plus-outline'} size={22} color={COLORS.primary} />
         </View>
       )}
       <Text style={{ flex: 1, color: COLORS.text, fontSize: 13, fontWeight: '600', textAlign: isRTL ? 'right' : 'left' }}>
@@ -569,19 +610,11 @@ function DocTile({
 
 const styles = StyleSheet.create({
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  header: {
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.lg,
-    paddingVertical: SPACING.md,
-    borderBottomWidth: 1,
-  },
-  headerTitle: { fontSize: 18, fontWeight: '800' },
   label: { fontSize: 13, fontWeight: '700' },
-  sectionLabel: { fontSize: 13, fontWeight: '800', letterSpacing: 0.3 },
+  sectionLabel: { fontSize: 13, fontWeight: '700', },
   inputWrap: {
     alignItems: 'center',
-    borderRadius: BORDER_RADIUS.md,
+    borderRadius: BORDER_RADIUS.lg,
     borderWidth: 1,
     paddingHorizontal: 14,
     height: 54,
@@ -593,15 +626,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     paddingVertical: 14,
-    borderRadius: BORDER_RADIUS.md,
+    borderRadius: BORDER_RADIUS.lg,
     borderWidth: 1,
   },
   submit: {
     height: 54,
-    borderRadius: BORDER_RADIUS.md,
+    borderRadius: BORDER_RADIUS.lg,
     alignItems: 'center',
     justifyContent: 'center',
     marginTop: SPACING.md,
   },
-  submitText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  submitText: { color: '#fff', fontSize: 16, fontWeight: '700' },
 });

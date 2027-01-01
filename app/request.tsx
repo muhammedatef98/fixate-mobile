@@ -1,27 +1,43 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Image, Dimensions, TextInput, Animated, Alert, Keyboard, KeyboardAvoidingView, Platform, Modal, I18nManager, ActivityIndicator, FlatList } from 'react-native';
+import {
+  View,
+  Text,
+  ScrollView,
+  TouchableOpacity,
+  Image,
+  TextInput,
+  Animated,
+  Alert,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  ActivityIndicator,
+  FlatList,
+  Linking,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useRouter, useLocalSearchParams } from 'expo-router';
-import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { MaterialIcons, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useNavigation, useRouter, useLocalSearchParams } from 'expo-router';
+import { usePreventRemove } from '@react-navigation/native';
+import { getColors } from '../constants/theme';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import OsmMap, { type OsmMapHandle } from '../components/OsmMap';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
 import { useOrders } from '../contexts/OrdersContext';
-import { notifyAudience } from '../services/notifyService';
-import { BRANDS, searchBrands, searchModels, searchIssues, Brand, Issue } from '../constants/repairData';
+import { searchBrands, searchModels, searchIssues, Brand, Issue } from '../constants/repairData';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { logger } from '../utils/logger';
-import { RTLIonicon } from '../components/RTLIcon';
+import DiscountCodeField from '../components/request/DiscountCodeField';
+import NotListedHint from '../components/request/NotListedHint';
+import { createRequestStyles } from '../components/request/requestStyles';
 import { BrandLogo } from '../components/BrandLogo';
 import { uploadOrderMedia } from '../services/storageService';
 import { searchPlaces, isGooglePlacesEnabled, type PlaceResult } from '../services/placesService';
 import { getFriendlyError } from '../utils/errorMessages';
 import { tapLight } from '../utils/haptics';
-import { formatPrice } from '../utils/pricing';
 import { estimateForIssue } from '../services/estimateService';
-import { formatEstimate, type EstimateResult } from '../utils/estimate';
+import { formatEstimate, sumEstimates, type EstimateResult } from '../utils/estimate';
 import {
   getRegionTree,
   resolveDeliveryFee,
@@ -35,23 +51,20 @@ import {
   type ComputedDeliveryFee,
 } from '../utils/deliveryPricing';
 import { pointsForSpend } from '../constants/loyalty';
-import * as loyaltyService from '../services/loyaltyService';
-import { useLoyalty } from '../contexts/LoyaltyContext';
 import { supabase } from '../services/supabaseClient';
 import { PressableScale, AnimatedTouchable } from '../components/ui/PressableScale';
 import {
   SPARE_PART_LABELS,
   SPARE_PART_DESCRIPTIONS,
   SPARE_PART_MULTIPLIERS,
-  PAYMENT_METHODS,
   PROTECTION_ADDONS,
   getAccessorySuggestions,
   type SparePartQuality,
-  type PaymentMethod,
   type AddonItem,
+  type PaymentMethod,
 } from '../types/order';
 import {
-  validateDiscountCode,
+  discountAmount,
   recordDiscountRedemption,
   type DiscountCode,
 } from '../services/discountService';
@@ -64,8 +77,14 @@ import {
   getRequestStepMethods,
   type PaymentMethod as AdminPaymentMethod,
 } from '../services/paymentMethodsService';
+import { useDeviceTypes } from '../hooks/useAppContent';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import { EmptyState } from '../components/ui/EmptyState';
+import { deviceName } from '../utils/deviceName';
+import { REQUEST_STEP, nextRequestStep } from '../utils/requestSteps';
 
-const { width } = Dimensions.get('window');
+/** Long enough to see the choice highlighted before moving on. */
+const AUTO_ADVANCE_MS = 220;
 
 const SERVICE_TYPES = [
   {
@@ -88,8 +107,8 @@ const SERVICE_TYPES = [
     id: 'personal_handoff',
     name: 'تسليم واستلام شخصي',
     nameEn: 'Personal hand-off',
-    description: 'تسلّم الجهاز شخصياً للفني في نقطة لقاء، وتستلمه شخصياً بعد الإصلاح — بدون رسوم توصيل',
-    descriptionEn: 'You hand the device to the technician in person at a meet-up point and pick it up after the repair — no delivery fee',
+    description: 'تُحضر جهازك إلى مركز Fixate وتستلمه منه بعد الإصلاح، بدون رسوم توصيل',
+    descriptionEn: 'Bring your device to the Fixate center and collect it after the repair, with no delivery fee',
     icon: 'account-switch-outline'
   },
 ];
@@ -107,12 +126,13 @@ const DEVICE_TYPES = [
   { id: 'appliance', name: 'أجهزة منزلية', nameEn: 'Home Appliances', icon: 'home-outline', available: false },
 ];
 
+const isTypedDevice = (type: string | null): boolean => !!type && searchBrands('', type).length === 0;
+
 export default function RequestScreen() {
   const router = useRouter();
   const { createOrder } = useOrders();
   const { language, isDark } = useApp();
   const { user, userProfile } = useAuth();
-  const { refresh: refreshLoyalty } = useLoyalty();
   const isRTL = language === 'ar';
 
   // Repair service areas — Saudi-wide, admin-controlled (service_area_*
@@ -133,7 +153,6 @@ export default function RequestScreen() {
   const [selectedNeighborhood, setSelectedNeighborhood] = useState('');
   
   const tc = getColors(isDark);
-  const SHADOWS = getShadows(isDark);
   const COLORS = {
     primary: tc.primary,
     background: tc.background,
@@ -146,10 +165,15 @@ export default function RequestScreen() {
     error: tc.error,
   };
 
-  const styles = createStyles(COLORS, isRTL, SHADOWS);
+  const styles = createRequestStyles(COLORS, isRTL);
   const [currentStep, setCurrentStep] = useState(0);
-  const stepperScrollRef = useRef<ScrollView>(null);
-  
+  const [isEditing, setIsEditing] = useState(false);
+  const navigation = useNavigation();
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => () => {
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+  }, []);
+
   const [selectedServiceType, setSelectedServiceType] = useState<string>('mobile');
   // Personal hand-off has no delivery leg, so the delivery fee is dropped
   // to zero. Other service types still resolve from the region/area config.
@@ -172,10 +196,15 @@ export default function RequestScreen() {
       ? deviceParam
       : null;
   const [selectedDeviceType, setSelectedDeviceType] = useState<string | null>(initialDeviceType);
+  const deviceTypes = useDeviceTypes(DEVICE_TYPES);
+  // Arrived from a tile whose type was switched off in the admin area.
+  useEffect(() => {
+    if (deviceTypes.some((d) => d.id === selectedDeviceType && !d.available)) setSelectedDeviceType(null);
+  }, [deviceTypes, selectedDeviceType]);
   const [selectedBrand, setSelectedBrand] = useState<Brand | null>(null);
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
   // Multi-select: the customer can report several faults in one request. The
-  // first selection is the "primary" issue (drives service_id + estimate);
+  // first selection is the "primary" issue (drives service_id);
   // all names are composed into issue_description.
   const [selectedIssues, setSelectedIssues] = useState<Issue[]>([]);
   const selectedIssue = selectedIssues[0] ?? null;
@@ -212,19 +241,19 @@ export default function RequestScreen() {
       return;
     }
     let cancelled = false;
-    estimateForIssue(selectedIssue, {
+    Promise.all(selectedIssues.map((issue) => estimateForIssue(issue, {
       sparePartQuality,
       regionCode: selectedCityRegion?.code ?? null,
       context: {
         deviceType: selectedDeviceType,
-        brand: selectedDeviceType === 'other' ? otherDeviceName.trim() : selectedBrand?.name ?? null,
-        model: selectedDeviceType === 'other' ? otherDeviceModel.trim() : selectedModel ?? null,
-        category: (selectedIssue as any).category ?? null,
-        repairType: selectedIssue.id,
+        brand: isTypedDevice(selectedDeviceType) ? otherDeviceName.trim() : selectedBrand?.name ?? null,
+        model: isTypedDevice(selectedDeviceType) ? otherDeviceModel.trim() : selectedModel ?? null,
+        category: (issue as any).category ?? null,
+        repairType: issue.id,
       },
-    })
-      .then((res) => {
-        if (!cancelled) setEstimate(res);
+    })))
+      .then((results) => {
+        if (!cancelled) setEstimate(sumEstimates(results));
       })
       .catch(() => {
         if (!cancelled) setEstimate(null);
@@ -232,10 +261,9 @@ export default function RequestScreen() {
     return () => {
       cancelled = true;
     };
-  }, [selectedIssue?.id, sparePartQuality, selectedCityRegion?.code, selectedBrand?.id, selectedModel, otherDeviceName, otherDeviceModel, selectedDeviceType]);
+  }, [selectedIssues, sparePartQuality, selectedCityRegion?.code, selectedBrand?.id, selectedModel, otherDeviceName, otherDeviceModel, selectedDeviceType]);
 
-  // Payment + optional upsells captured in the Details step.
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  // Optional upsells captured in the Details step.
   const [selectedAccessories, setSelectedAccessories] = useState<AddonItem[]>([]);
   const [selectedProtection, setSelectedProtection] = useState<AddonItem[]>([]);
   // Admin-managed catalog (§4) with the hardcoded suggestions as the seed so
@@ -260,25 +288,21 @@ export default function RequestScreen() {
     };
   }, [selectedDeviceType]);
 
-  // Card form (UI-only — no real gateway). Used for a masked review summary.
-  const [cardName, setCardName] = useState('');
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExpiry, setCardExpiry] = useState('');
-  const [cardCvv, setCardCvv] = useState('');
-  const cardLast4 = cardNumber.replace(/\D/g, '').slice(-4);
-  const maskedCard = cardLast4 ? `•••• •••• •••• ${cardLast4}` : '';
+  // Types without a brand list (TVs, headphones…) are typed in by hand.
+  const isOtherDevice = isTypedDevice(selectedDeviceType);
 
-  const isOtherDevice = selectedDeviceType === 'other';
-
-  // Discount code state — applied lazily on the details step.
+  // Only the code is stored: the saving follows the estimate when the
+  // customer changes the faults or the part quality.
   const [discountInput, setDiscountInput] = useState('');
-  const [appliedDiscount, setAppliedDiscount] = useState<{
-    code: DiscountCode;
-    amount: number;
-  } | null>(null);
-  const [discountChecking, setDiscountChecking] = useState(false);
-  const [discountError, setDiscountError] = useState<string | null>(null);
-  
+  const [appliedCode, setAppliedCode] = useState<DiscountCode | null>(null);
+  const estimatedTotal = estimate?.hasEstimate
+    ? estimate.typical
+    : Math.round(
+        selectedIssues.reduce((sum, i) => sum + (i.estimatedPrice ?? 0), 0) *
+          SPARE_PART_MULTIPLIERS[sparePartQuality]
+      );
+  const discountSaving = appliedCode ? discountAmount(appliedCode, estimatedTotal) : 0;
+
   const [brandSearch, setBrandSearch] = useState('');
   const [modelSearch, setModelSearch] = useState('');
   const [issueSearch, setIssueSearch] = useState('');
@@ -323,6 +347,8 @@ export default function RequestScreen() {
   const [location, setLocation] = useState<any>(null);
   const [isLocating, setIsLocating] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  // Once sent, the form can be left freely and never sent twice.
+  const [isSent, setIsSent] = useState(false);
   const [mapReady, setMapReady] = useState(false);
 
   // Place search on the map step. Backed by placesService — Google Places
@@ -539,8 +565,8 @@ export default function RequestScreen() {
   const slideAnim = useRef(new Animated.Value(30)).current;
   
   const STEPS = isRTL
-    ? ['الخدمة', 'الجهاز', 'الماركة', 'الموديل', 'العطل', 'التفاصيل', 'الموقع', 'طريقة الدفع']
-    : ['Service', 'Device', 'Brand', 'Model', 'Issue', 'Details', 'Location', 'Payment method'];
+    ? ['الخدمة', 'الجهاز', 'الماركة', 'الموديل', 'العطل', 'التفاصيل', 'الموقع', 'المراجعة والإرسال']
+    : ['Service', 'Device', 'Brand', 'Model', 'Issue', 'Details', 'Location', 'Review & send'];
 
   useEffect(() => {
     checkUser();
@@ -563,19 +589,9 @@ export default function RequestScreen() {
     fadeAnim.setValue(0);
     slideAnim.setValue(30);
     Animated.parallel([
-      Animated.timing(fadeAnim, { toValue: 1, duration: 400, useNativeDriver: true }),
+      Animated.timing(fadeAnim, { toValue: 1, duration: 220, useNativeDriver: true }),
       Animated.spring(slideAnim, { toValue: 0, friction: 8, tension: 40, useNativeDriver: true }),
     ]).start();
-
-    if (stepperScrollRef.current) {
-      const stepWidth = 100;
-      const scrollX = currentStep * stepWidth;
-      
-      stepperScrollRef.current.scrollTo({
-        x: scrollX,
-        animated: true
-      });
-    }
   }, [currentStep]);
 
   useEffect(() => {
@@ -600,7 +616,7 @@ export default function RequestScreen() {
   // tap). Skipped for drop-off / handoff — no customer location is needed.
   useEffect(() => {
     if (
-      currentStep === STEPS.length - 1 &&
+      currentStep === REQUEST_STEP.location &&
       selectedServiceType !== 'personal_handoff' &&
       !location &&
       !isLocating
@@ -612,10 +628,20 @@ export default function RequestScreen() {
   const handleLocationRequest = async () => {
     setIsLocating(true);
     try {
-      let { status } = await Location.requestForegroundPermissionsAsync();
+      const { status, canAskAgain } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert(isRTL ? 'تنبيه' : 'Alert', isRTL ? 'يجب السماح بالوصول للموقع' : 'Location permission is required');
-        setIsLocating(false);
+        Alert.alert(
+          isRTL ? 'لم نتمكن من تحديد موقعك' : "We couldn't get your location",
+          isRTL
+            ? 'ابحث عن عنوانك في خانة البحث، أو اسمح للتطبيق بالوصول إلى موقعك.'
+            : 'Search for your address, or allow the app to use your location.',
+          canAskAgain
+            ? undefined
+            : [
+                { text: isRTL ? 'حسناً' : 'OK', style: 'cancel' },
+                { text: isRTL ? 'فتح الإعدادات' : 'Open Settings', onPress: () => { Linking.openSettings().catch(() => undefined); } },
+              ]
+        );
         return;
       }
 
@@ -765,14 +791,8 @@ export default function RequestScreen() {
         ? `${issueName}: ${issueDescription}`
         : issueName;
 
-      // Estimate engine result (remote-config-aware) with the legacy static
-      // calculation as fallback, so submission never blocks on config state.
-      // Multi-issue: the static base is the sum across all selected faults.
-      const baseEstimate = selectedIssues.reduce((s, i) => s + (i.estimatedPrice ?? 0), 0);
-      const adjustedEstimate = estimate?.hasEstimate
-        ? estimate.typical
-        : Math.round(baseEstimate * SPARE_PART_MULTIPLIERS[sparePartQuality]);
-      const finalEstimate = Math.max(0, adjustedEstimate - (appliedDiscount?.amount ?? 0));
+      const baseEstimate = selectedIssues.reduce((sum, i) => sum + (i.estimatedPrice ?? 0), 0);
+      const finalEstimate = Math.max(0, estimatedTotal - discountSaving);
 
       const orderData = {
         device_brand: deviceBrandValue,
@@ -793,78 +813,37 @@ export default function RequestScreen() {
         estimated_price: finalEstimate,
         customer_phone: (userProfile as any)?.phone,
         spare_part_quality: sparePartQuality,
-        discount_code: appliedDiscount?.code.code,
-        discount_amount: appliedDiscount?.amount ?? 0,
+        discount_code: discountSaving > 0 ? appliedCode?.code : undefined,
+        discount_amount: discountSaving,
         accessories: selectedAccessories,
         protection_addons: selectedProtection,
+        // Saved with the order itself: as a follow-up update, a dropped
+        // connection left orders with free delivery and no payment method.
+        delivery_region: selectedCityRegion?.code ?? null,
+        delivery_area: selectedCity?.name_en ?? null,
+        delivery_fee: deliveryFee,
+        payment_method: (prefMethod ?? undefined) as PaymentMethod | undefined,
+        loyalty_points_earned: pointsForSpend(baseEstimate + deliveryFee),
+        commitment_fee: commitmentDue,
       };
 
       const result = await createOrder(orderData);
 
       if (!result) throw new Error('Failed to create request');
 
-      const pointsEarned = pointsForSpend(baseEstimate + deliveryFee);
-
-      // Best-effort persistence of delivery + loyalty snapshot. These columns
-      // arrive with a pending migration; until then this update silently
-      // no-ops so the (already-created) order is never affected.
-      const commitmentFeeOnOrder = commitmentDue;
-      supabase
-        .from('orders')
-        .update({
-          delivery_region: selectedCityRegion?.code ?? null,
-          delivery_area: selectedCity?.name_en ?? null,
-          delivery_fee: deliveryFee,
-          // Preferred method chosen in the wizard (e.g. 'cod') — lets the
-          // order-details screen skip the "complete payment" push for
-          // cash-on-delivery orders.
-          payment_method: prefMethod ?? null,
-          loyalty_points_earned: pointsEarned,
-          commitment_fee: commitmentFeeOnOrder,
-          commitment_paid_at: commitmentFeeOnOrder > 0 ? new Date().toISOString() : null,
-        })
-        .eq('id', result.id)
-        .then(({ error }) => {
-          if (error) logger.warn('delivery/loyalty columns not ready (expected during rollout)', error);
-        });
-
-      // Best-effort loyalty earn — never blocks success. Placeholder balance
-      // already reflects completed-order spend if the ledger isn't ready yet.
-      loyaltyService
-        .recordEarn(
-          user.id,
-          baseEstimate + deliveryFee,
-          `${orderData.device_brand} ${orderData.device_model}`
-        )
-        .then(() => refreshLoyalty())
-        .catch((e) => logger.warn('loyalty earn failed', e));
-
-      if (appliedDiscount && user) {
+      if (appliedCode && discountSaving > 0) {
         // Best-effort: record the redemption for admin reporting & per-user
         // limit enforcement on subsequent attempts. Failure here doesn't
         // unwind the order — the customer already got the discounted price.
         recordDiscountRedemption(
-          appliedDiscount.code.id,
+          appliedCode.id,
           user.id,
           result.id,
-          appliedDiscount.amount
+          discountSaving
         ).catch((e) => logger.warn('record redemption failed', e));
       }
 
-
-      // 3. Best-effort technician notification — never blocks success
-      const cityMatch = address?.match(/,\s*([^,]+)$/);
-      const targetCity = cityMatch ? cityMatch[1].trim() : 'Riyadh';
-      notifyAudience('technicians', {
-        title: 'طلب صيانة جديد! 🛠️',
-        body: `طلب جديد: ${orderData.device_brand} ${orderData.device_model}`,
-        data: {
-          type: 'new_order',
-          orderId: result.id,
-          city: targetCity,
-        },
-      }).catch((e) => logger.warn('notify technicians failed', e));
-
+      setIsSent(true);
       setIsSubmitting(false);
       setSubmitStage('idle');
       Alert.alert(
@@ -885,49 +864,153 @@ export default function RequestScreen() {
       logger.error('Submit error', error);
       setIsSubmitting(false);
       setSubmitStage('idle');
-      // Show the raw error message so we can actually diagnose what failed
-      // (timeouts, RLS rejections, validation, etc.) rather than a generic
-      // "something went wrong".
-      const rawMsg = error?.message || error?.error_description || String(error);
       Alert.alert(
-        isRTL ? 'فشل الإرسال' : 'Submission failed',
-        `${getFriendlyError(error, language)}\n\n${rawMsg}`
+        isRTL ? 'لم يُرسل الطلب' : 'Request not sent',
+        isRTL
+          ? `${getFriendlyError(error, language)}. بياناتك محفوظة في الشاشة، حاول مرة أخرى.`
+          : `${getFriendlyError(error, language)}. Your answers are still here, please try again.`
       );
     }
   };
 
   const renderEmptyState = (text: string) => (
-    <View style={styles.emptyState}>
-      <MaterialCommunityIcons name="magnify-close" size={48} color={COLORS.gray} />
-      <Text style={styles.emptyStateText}>{text}</Text>
-    </View>
+    <EmptyState icon="magnify-close" title={text} />
   );
 
-  const canGoNext = () => {
-    if (currentStep === 0) return !!selectedServiceType;
-    if (currentStep === 1) return !!selectedDeviceType;
-    if (currentStep === 2) return isOtherDevice ? !!otherDeviceName.trim() : !!selectedBrand;
-    if (currentStep === 3) return isOtherDevice ? !!otherDeviceModel.trim() : !!selectedModel;
-    if (currentStep === 4) return !!selectedIssue;
-    if (currentStep === 5) return true; // Details are optional
-    if (currentStep === 6) {
-      // Drop-off / handoff needs no location or delivery city.
-      if (selectedServiceType === 'personal_handoff') return true;
-      return !!location && selectedCityAvailable;
-    }
-    if (currentStep === 7) return true; // payment step is illustrative only
-    return false;
+  const completed = [
+    !!selectedServiceType,
+    !!selectedDeviceType,
+    isOtherDevice ? !!otherDeviceName.trim() : !!selectedBrand,
+    isOtherDevice ? !!otherDeviceModel.trim() : !!selectedModel,
+    !!selectedIssue,
+    true, // details are optional
+    // Hand-off needs no customer location.
+    selectedServiceType === 'personal_handoff' || (!!location && selectedCityAvailable),
+    true, // the payment choice is only a preference
+  ];
+  const isAllCompleted = completed.every(Boolean);
+  const canGoNext = completed[currentStep] && !isSent;
+
+  const goToStep = (step: number) => {
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    if (step === REQUEST_STEP.review) setIsEditing(false);
+    setCurrentStep(step);
   };
+
+  const goNext = () =>
+    goToStep(nextRequestStep({
+      current: currentStep,
+      completed,
+      isEditing,
+      isDevicePreset: !!initialDeviceType,
+    }));
+
+  const goBack = () => {
+    if (isSubmitting) return;
+    if (isEditing && isAllCompleted) return goToStep(REQUEST_STEP.review);
+    if (currentStep > 0) return goToStep(currentStep - 1);
+    router.back();
+  };
+
+  const editStep = (step: number) => {
+    setIsEditing(true);
+    setCurrentStep(step);
+  };
+
+  // Single-choice steps move on by themselves. The timer calls the latest
+  // goNext, which already knows about the choice just made.
+  const goNextRef = useRef(goNext);
+  goNextRef.current = goNext;
+  const advanceSoon = () => {
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    advanceTimer.current = setTimeout(() => goNextRef.current(), AUTO_ADVANCE_MS);
+  };
+
+  const clearDeviceAnswers = () => {
+    setSelectedModel(null);
+    setModelSearch('');
+  };
+
+  const chooseDeviceType = (id: string) => {
+    if (id !== selectedDeviceType) {
+      setSelectedDeviceType(id);
+      setSelectedBrand(null);
+      setBrandSearch('');
+      clearDeviceAnswers();
+      setSelectedIssues([]);
+      setIssueSearch('');
+      setSelectedAccessories([]);
+    }
+    advanceSoon();
+  };
+
+  const chooseBrand = (brand: Brand) => {
+    if (brand.name !== selectedBrand?.name) {
+      setSelectedBrand(brand);
+      clearDeviceAnswers();
+    }
+    Keyboard.dismiss();
+    advanceSoon();
+  };
+
+  const chooseModel = (model: string) => {
+    setSelectedModel(model);
+    Keyboard.dismiss();
+    advanceSoon();
+  };
+
+  // The phone's own back gesture or button goes back one step too, instead of
+  // closing the request and losing the answers.
+  usePreventRemove(!isSent && (currentStep > 0 || (isEditing && isAllCompleted)), ({ data }) => {
+    if (data.action.type === 'GO_BACK' || data.action.type === 'POP') goBack();
+    else navigation.dispatch(data.action);
+  });
+
+  const isAutoAdvanceStep =
+    currentStep === REQUEST_STEP.device ||
+    (!isOtherDevice && (currentStep === REQUEST_STEP.brand || currentStep === REQUEST_STEP.model));
+  const canReturnToReview =
+    isEditing && isAllCompleted && !(isOtherDevice && currentStep === REQUEST_STEP.brand);
+  const isLastStep = currentStep === REQUEST_STEP.review;
+
+  const reviewRows = [
+    {
+      step: REQUEST_STEP.device,
+      label: isRTL ? 'الجهاز' : 'Device',
+      value: isOtherDevice
+        ? `${otherDeviceName} ${otherDeviceModel}`
+        : deviceName(selectedBrand?.name ?? '', selectedModel ?? ''),
+    },
+    {
+      step: REQUEST_STEP.issue,
+      label: selectedIssues.length > 1 ? (isRTL ? 'الأعطال' : 'Issues') : (isRTL ? 'العطل' : 'Issue'),
+      value: selectedIssues.map((i) => (isRTL ? i.nameAr : i.name)).join(isRTL ? '، ' : ', '),
+    },
+    {
+      step: REQUEST_STEP.service,
+      label: isRTL ? 'الخدمة' : 'Service',
+      value: SERVICE_TYPES.find((t) => t.id === selectedServiceType)?.[isRTL ? 'name' : 'nameEn'] ?? '',
+    },
+    {
+      step: REQUEST_STEP.details,
+      label: isRTL ? 'جودة قطعة الغيار' : 'Spare-part quality',
+      value: SPARE_PART_LABELS[sparePartQuality][isRTL ? 'ar' : 'en'],
+    },
+    {
+      step: REQUEST_STEP.location,
+      label: isRTL ? 'العنوان' : 'Address',
+      value: selectedServiceType === 'personal_handoff'
+        ? (isRTL ? 'مركز Fixate' : 'Fixate center')
+        : address || (isRTL ? 'الموقع المحدد على الخريطة' : 'The spot picked on the map'),
+    },
+  ];
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <AnimatedTouchable accessibilityRole="button" accessibilityLabel={isRTL ? 'رجوع' : 'Back'} onPress={() => currentStep > 0 ? setCurrentStep(currentStep - 1) : router.back()} style={styles.backButton}>
-          <RTLIonicon name="chevron-back" size={24} color={COLORS.text} />
-        </AnimatedTouchable>
-        <Text style={styles.headerTitle}>{isRTL ? 'طلب صيانة' : 'Repair Request'}</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'طلب صيانة' : 'Repair Request'}
+        onBack={goBack}
+      />
 
       {/* Progress bar — segments fill in the reading direction (RTL ⇒ from
           the right) and always reflect the real current step. */}
@@ -973,10 +1056,15 @@ export default function RequestScreen() {
               <PressableScale
                 key={type.id}
                 to={0.985}
-                style={[styles.serviceCard, selectedServiceType === type.id && styles.selectedCard]}
+                style={selectedServiceType === type.id ? [styles.serviceCard, styles.selectedCard] : styles.serviceCard}
                 onPress={() => setSelectedServiceType(type.id)}
+                accessibilityRole="button"
+                accessibilityLabel={isRTL ? `${type.name}. ${type.description}` : `${type.nameEn}. ${type.descriptionEn}`}
+                accessibilityState={{ selected: selectedServiceType === type.id }}
               >
-                <MaterialCommunityIcons name={type.icon as any} size={32} color={selectedServiceType === type.id ? COLORS.primary : COLORS.gray} />
+                <View style={[styles.optionIcon, selectedServiceType === type.id && styles.optionIconActive]}>
+                  <MaterialCommunityIcons name={type.icon as any} size={24} color={selectedServiceType === type.id ? '#fff' : COLORS.primary} />
+                </View>
                 <View style={styles.serviceInfo}>
                   <Text style={styles.serviceName}>{isRTL ? type.name : type.nameEn}</Text>
                   <Text style={styles.serviceDesc}>{isRTL ? type.description : type.descriptionEn}</Text>
@@ -990,20 +1078,25 @@ export default function RequestScreen() {
           <ScrollView>
             <Text style={styles.sectionTitle}>{isRTL ? 'اختر نوع الجهاز' : 'Select Device Type'}</Text>
             <View style={styles.deviceGrid}>
-              {DEVICE_TYPES.map((device) => (
+              {deviceTypes.map((device) => (
                 <PressableScale
                   key={device.id}
                   to={0.97}
-                  style={[styles.deviceCard, selectedDeviceType === device.id && styles.selectedCard]}
+                  style={selectedDeviceType === device.id ? [styles.deviceCard, styles.selectedCard] : styles.deviceCard}
                   onPress={() => {
                     if (device.available) {
-                      setSelectedDeviceType(device.id);
+                      chooseDeviceType(device.id);
                     } else {
                       Alert.alert(isRTL ? 'قريباً' : 'Coming Soon', isRTL ? 'هذه الخدمة ستتوفر قريباً' : 'This service will be available soon');
                     }
                   }}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${isRTL ? device.name : device.nameEn}${device.available ? '' : isRTL ? '، قريباً' : ', coming soon'}`}
+                  accessibilityState={{ selected: selectedDeviceType === device.id }}
                 >
-                  <MaterialCommunityIcons name={device.icon as any} size={32} color={selectedDeviceType === device.id ? COLORS.primary : COLORS.gray} />
+                  <View style={[styles.optionIcon, selectedDeviceType === device.id && styles.optionIconActive]}>
+                    <MaterialCommunityIcons name={device.icon as any} size={24} color={selectedDeviceType === device.id ? '#fff' : COLORS.primary} />
+                  </View>
                   <Text style={styles.deviceName}>{isRTL ? device.name : device.nameEn}</Text>
                   {!device.available && <View style={styles.comingSoonBadge}><Text style={styles.comingSoonText}>{isRTL ? 'قريباً' : 'Soon'}</Text></View>}
                 </PressableScale>
@@ -1047,6 +1140,8 @@ export default function RequestScreen() {
                 style={styles.searchInput}
                 placeholderTextColor={COLORS.gray}
                 value={brandSearch}
+                maxLength={60}
+                autoCorrect={false}
                 onChangeText={setBrandSearch}
               />
             </View>
@@ -1066,12 +1161,22 @@ export default function RequestScreen() {
               // the leftmost card, so only vertical padding lives on the list.
               contentContainerStyle={{ gap: 12, paddingBottom: 24 }}
               showsVerticalScrollIndicator={false}
-              ListEmptyComponent={renderEmptyState(isRTL ? 'لا توجد نتائج' : 'No results found')}
+              keyboardShouldPersistTaps="handled"
+              ListFooterComponent={
+                <NotListedHint
+                  query={brandSearch}
+                  hasMatches={filteredBrands.length > 0}
+                  onUse={(name) => chooseBrand({ id: 'custom', name, models: [] })}
+                />
+              }
               renderItem={({ item: brand }) => (
                 <PressableScale
                   to={0.97}
-                  style={[styles.brandCard, selectedBrand?.id === brand.id && styles.selectedCard]}
-                  onPress={() => setSelectedBrand(brand)}
+                  style={selectedBrand?.id === brand.id ? [styles.brandCard, styles.selectedCard] : styles.brandCard}
+                  onPress={() => chooseBrand(brand)}
+                  accessibilityRole="button"
+                  accessibilityLabel={brand.name}
+                  accessibilityState={{ selected: selectedBrand?.id === brand.id }}
                 >
                   {selectedBrand?.id === brand.id && (
                     <View style={styles.brandCheck}>
@@ -1097,21 +1202,27 @@ export default function RequestScreen() {
                 style={styles.searchInput}
                 placeholderTextColor={COLORS.gray}
                 value={modelSearch}
+                maxLength={60}
+                autoCorrect={false}
                 onChangeText={setModelSearch}
               />
             </View>
-            <ScrollView>
-              {filteredModels.length > 0 ? filteredModels.map((model, index) => (
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              {filteredModels.map((model) => (
                 <PressableScale
-                  key={index}
+                  key={model}
                   to={0.985}
-                  style={[styles.listItem, selectedModel === model && styles.selectedListItem]}
-                  onPress={() => setSelectedModel(model)}
+                  style={selectedModel === model ? [styles.listItem, styles.selectedListItem] : styles.listItem}
+                  onPress={() => chooseModel(model)}
+                  accessibilityRole="button"
+                  accessibilityLabel={model}
+                  accessibilityState={{ selected: selectedModel === model }}
                 >
                   <Text style={[styles.listItemText, selectedModel === model && styles.selectedListItemText]}>{model}</Text>
                   {selectedModel === model && <Ionicons name="checkmark-circle" size={24} color={COLORS.primary} />}
                 </PressableScale>
-              )) : renderEmptyState(isRTL ? 'لا توجد نتائج' : 'No results found')}
+              ))}
+              <NotListedHint hasMatches={filteredModels.length > 0} query={modelSearch} onUse={chooseModel} />
             </ScrollView>
           </View>
         )}
@@ -1128,7 +1239,7 @@ export default function RequestScreen() {
                 onChangeText={setIssueSearch}
               />
             </View>
-            <View style={styles.payNotice}>
+            <View style={[styles.payNotice, { marginBottom: 12 }]}>
               <MaterialCommunityIcons name="information-outline" size={18} color={COLORS.primary} />
               <Text style={styles.payNoticeText}>
                 {isRTL
@@ -1136,25 +1247,28 @@ export default function RequestScreen() {
                   : 'You can select more than one issue for the same device.'}
               </Text>
             </View>
-            <ScrollView>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
               {filteredIssues.length > 0 ? filteredIssues.map((issue) => {
                 const isPicked = selectedIssues.some((i) => i.id === issue.id);
                 return (
                 <PressableScale
                   key={issue.id}
                   to={0.985}
-                  style={[styles.issueCard, isPicked && styles.selectedCard]}
+                  style={isPicked ? [styles.issueCard, styles.selectedCard] : styles.issueCard}
                   onPress={() => toggleIssue(issue)}
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={isRTL ? issue.nameAr : issue.name}
+                  accessibilityState={{ checked: isPicked }}
                 >
-                  <View style={styles.issueInfo}>
-                    <Text style={styles.issueName}>{isRTL ? issue.nameAr : issue.name}</Text>
-                    {/* Per-issue prices intentionally hidden — final cost is shown only in the invoice step. */}
+                  <View style={[styles.issueIcon, isPicked && styles.optionIconActive]}>
+                    <MaterialCommunityIcons name={issue.icon as any} size={22} color={isPicked ? '#fff' : COLORS.primary} />
                   </View>
-                  {isPicked ? (
-                    <Ionicons name="checkmark-circle" size={24} color={COLORS.primary} />
-                  ) : (
-                    <MaterialCommunityIcons name={issue.icon as any} size={24} color={COLORS.gray} />
-                  )}
+                  <Text style={styles.issueName}>{isRTL ? issue.nameAr : issue.name}</Text>
+                  <Ionicons
+                    name={isPicked ? 'checkmark-circle' : 'ellipse-outline'}
+                    size={24}
+                    color={isPicked ? COLORS.primary : tc.textLight}
+                  />
                 </PressableScale>
                 );
               }) : renderEmptyState(isRTL ? 'لا توجد نتائج' : 'No results found')}
@@ -1164,18 +1278,37 @@ export default function RequestScreen() {
 
         {currentStep === 5 && (
           <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
-            <ScrollView>
-              <Text style={styles.sectionTitle}>{isRTL ? 'تفاصيل إضافية' : 'Additional Details'}</Text>
+            <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
+              <Text style={styles.sectionTitle}>{isRTL ? 'وصف العطل (اختياري)' : 'Describe the issue (optional)'}</Text>
               <TextInput
-                style={[styles.textArea, { minHeight: 150 }]}
-                placeholder={isRTL ? 'اشرح العطل بالتفصيل (اختياري)...' : 'Describe the issue in detail (optional)...'}
+                style={[styles.textArea, { minHeight: 104 }]}
+                placeholder={isRTL ? 'مثال: الشاشة مكسورة من الزاوية واللمس لا يعمل' : 'e.g. The screen is cracked and touch stopped working'}
                 placeholderTextColor={COLORS.gray}
                 multiline
-                numberOfLines={8}
+                numberOfLines={4}
                 value={issueDescription}
                 onChangeText={setIssueDescription}
                 textAlignVertical="top"
               />
+
+              <Text style={[styles.sectionTitle, { marginTop: 24 }]}>{isRTL ? 'صور العطل (اختياري)' : 'Photos of the issue (optional)'}</Text>
+              <View style={styles.mediaContainer}>
+                <AnimatedTouchable style={styles.addMediaButton} onPress={pickImage} accessibilityRole="button" accessibilityLabel={isRTL ? 'إضافة صورة' : 'Add photo'}>
+                  <Ionicons name="camera-outline" size={28} color={COLORS.gray} />
+                  <Text style={styles.addMediaText}>{isRTL ? 'إضافة' : 'Add'}</Text>
+                </AnimatedTouchable>
+                {mediaFiles.map((uri, index) => (
+                  <View key={index} style={styles.mediaWrapper}>
+                    <Image source={{ uri }} style={styles.mediaThumb} />
+                    <AnimatedTouchable accessibilityLabel={isRTL ? 'إزالة الصورة' : 'Remove photo'}
+                      style={styles.removeMediaBtn}
+                      onPress={() => setMediaFiles(mediaFiles.filter((_, i) => i !== index))}
+                    >
+                      <Ionicons name="close-circle" size={20} color={COLORS.error} />
+                    </AnimatedTouchable>
+                  </View>
+                ))}
+              </View>
 
               {/* Spare-part quality selector — applies a multiplier to the
                   base estimate so customers can see the price difference. */}
@@ -1203,7 +1336,7 @@ export default function RequestScreen() {
                         borderWidth: selected ? 2 : 1,
                         borderColor: selected ? COLORS.primary : COLORS.border,
                         backgroundColor: selected ? COLORS.lightGreen : COLORS.card,
-                        borderRadius: 12,
+                        borderRadius: 14,
                         padding: 12,
                       }}
                     >
@@ -1242,11 +1375,11 @@ export default function RequestScreen() {
                 >
                   <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 }}>
                     <MaterialCommunityIcons name="calculator-variant-outline" size={20} color={COLORS.primary} />
-                    <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 14 }}>
+                    <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 14 }}>
                       {isRTL ? 'السعر التقديري المبدئي' : 'Estimated starting price'}
                     </Text>
                   </View>
-                  <Text style={{ color: COLORS.primary, fontWeight: '800', fontSize: 18, textAlign: isRTL ? 'right' : 'left' }}>
+                  <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 18, textAlign: isRTL ? 'right' : 'left' }}>
                     {formatEstimate(estimate, isRTL ? 'ar' : 'en')}
                   </Text>
                   <Text style={{ color: COLORS.gray, fontSize: 12, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' }}>
@@ -1257,207 +1390,43 @@ export default function RequestScreen() {
                 </View>
               )}
 
-              <Text style={[styles.sectionTitle, { marginTop: 24 }]}>{isRTL ? 'صور أو فيديو' : 'Photos or Video'}</Text>
-              <View style={styles.mediaContainer}>
-                <AnimatedTouchable style={styles.addMediaButton} onPress={pickImage}>
-                  <Ionicons name="camera" size={32} color={COLORS.gray} />
-                  <Text style={styles.addMediaText}>{isRTL ? 'إضافة' : 'Add'}</Text>
-                </AnimatedTouchable>
-                {mediaFiles.map((uri, index) => (
-                  <View key={index} style={styles.mediaWrapper}>
-                    <Image source={{ uri }} style={styles.mediaThumb} />
-                    <AnimatedTouchable
-                      style={styles.removeMediaBtn}
-                      onPress={() => setMediaFiles(mediaFiles.filter((_, i) => i !== index))}
-                    >
-                      <Ionicons name="close-circle" size={20} color={COLORS.error} />
-                    </AnimatedTouchable>
-                  </View>
-                ))}
-              </View>
-
-              {/* Discount code: customer types & taps Apply; resolved against
-                  the active estimated price. */}
+              {/* Accessories and protection packages: optional extras. */}
               <Text style={[styles.sectionTitle, { marginTop: 24 }]}>
-                {isRTL ? 'كود الخصم' : 'Discount code'}
+                {isRTL ? 'إضافات (اختياري)' : 'Extras (optional)'}
               </Text>
-              <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8 }}>
-                <TextInput
-                  style={[styles.textArea, { flex: 1, height: 48, padding: 12 }]}
-                  placeholder={isRTL ? 'ادخل كود الخصم' : 'Enter discount code'}
-                  placeholderTextColor={COLORS.gray}
-                  value={discountInput}
-                  autoCapitalize="characters"
-                  editable={!appliedDiscount}
-                  onChangeText={(v) => { setDiscountInput(v.toUpperCase()); setDiscountError(null); }}
-                />
-                {(() => {
-                  // Trimmed value drives both the disabled state and the
-                  // network call so whitespace doesn't enable the button
-                  // (or get sent to the API as a "code").
-                  const trimmedCode = discountInput.trim();
-                  const canApply = !!appliedDiscount || trimmedCode.length > 0;
-                  const isDisabled = discountChecking || !canApply;
+              <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 24 }}>
+                {[
+                  ...accessoryCatalog.map((item) => ({ item, list: selectedAccessories, setList: setSelectedAccessories })),
+                  ...protectionCatalog.map((item) => ({ item, list: selectedProtection, setList: setSelectedProtection })),
+                ].map(({ item, list, setList }) => {
+                  const selected = list.some((x) => x.id === item.id);
                   return (
                     <AnimatedTouchable
-                      disabled={isDisabled}
-                      accessibilityRole="button"
-                      accessibilityLabel={
-                        appliedDiscount
-                          ? (isRTL ? 'إزالة كود الخصم' : 'Remove discount code')
-                          : (isRTL ? 'تطبيق كود الخصم' : 'Apply discount code')
-                      }
-                      accessibilityState={{ disabled: isDisabled, busy: discountChecking }}
-                      hitSlop={8}
-                      onPress={async () => {
-                        if (isDisabled) return;
-                        if (appliedDiscount) {
-                          setAppliedDiscount(null);
-                          setDiscountInput('');
-                          setDiscountError(null);
-                          return;
-                        }
-                        if (!user) {
-                          setDiscountError(
-                            isRTL ? 'الرجاء تسجيل الدخول أولاً' : 'Please sign in first',
-                          );
-                          return;
-                        }
-                        setDiscountChecking(true);
-                        setDiscountError(null);
-                        try {
-                          // Validate against the same number the customer is
-                          // shown (engine estimate), falling back to the
-                          // static calc when no estimate resolved.
-                          const base = selectedIssue?.estimatedPrice ?? 0;
-                          const total = estimate?.hasEstimate
-                            ? estimate.typical
-                            : Math.round(base * SPARE_PART_MULTIPLIERS[sparePartQuality]);
-                          const result = await validateDiscountCode(trimmedCode, total, user.id, language);
-                          if (!result.valid || !result.code) {
-                            setDiscountError(result.reason ?? (isRTL ? 'كود غير صالح' : 'Invalid code'));
-                          } else {
-                            setAppliedDiscount({ code: result.code, amount: result.amount_saved ?? 0 });
-                          }
-                        } catch (e: any) {
-                          setDiscountError(e?.message ?? String(e));
-                        } finally {
-                          setDiscountChecking(false);
-                        }
-                      }}
-                      style={{
-                        backgroundColor: appliedDiscount
-                          ? COLORS.error
-                          : isDisabled
-                            ? COLORS.gray
-                            : COLORS.primary,
-                        opacity: isDisabled && !discountChecking ? 0.6 : 1,
-                        height: 48,
-                        minWidth: 92,
-                        paddingHorizontal: 18,
-                        borderRadius: 12,
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                      }}
-                    >
-                      {discountChecking ? (
-                        <ActivityIndicator color="#fff" />
-                      ) : (
-                        <Text style={{ color: '#fff', fontWeight: '700' }}>
-                          {appliedDiscount
-                            ? (isRTL ? 'إزالة' : 'Remove')
-                            : (isRTL ? 'تطبيق' : 'Apply')}
-                        </Text>
-                      )}
-                    </AnimatedTouchable>
-                  );
-                })()}
-              </View>
-              {appliedDiscount && (
-                <View style={{ marginTop: 8, padding: 10, backgroundColor: COLORS.lightGreen, borderRadius: 10 }}>
-                  <Text style={{ color: COLORS.primary, fontWeight: '700' }}>
-                    {appliedDiscount.code.code} — {isRTL ? 'وفّرت' : 'You save'} {appliedDiscount.amount} SAR
-                  </Text>
-                </View>
-              )}
-              {discountError && (
-                <Text style={{ color: COLORS.error, marginTop: 6, fontSize: 13 }}>{discountError}</Text>
-              )}
-
-              {/* Payment method is now its own dedicated step (last step),
-                  so the customer sees the full invoice + commitment amount
-                  before picking how to pay. */}
-
-              {/* Accessory suggestions — context-aware by device type. */}
-              <Text style={[styles.sectionTitle, { marginTop: 24 }]}>
-                {isRTL ? 'إكسسوارات مقترحة (اختياري)' : 'Suggested accessories (optional)'}
-              </Text>
-              <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8 }}>
-                {accessoryCatalog.map((acc) => {
-                  const selected = selectedAccessories.some((x) => x.id === acc.id);
-                  return (
-                    <AnimatedTouchable
-                      key={acc.id}
-                      onPress={() => toggleAddon(selectedAccessories, setSelectedAccessories, acc)}
+                      key={item.id}
+                      onPress={() => toggleAddon(list, setList, item)}
+                      accessibilityRole="checkbox"
+                      accessibilityLabel={isRTL ? item.name_ar : item.name_en}
+                      accessibilityState={{ checked: selected }}
                       style={{
                         flexDirection: isRTL ? 'row-reverse' : 'row',
                         alignItems: 'center',
                         gap: 6,
-                        borderWidth: selected ? 2 : 1,
+                        borderWidth: 1,
                         borderColor: selected ? COLORS.primary : COLORS.border,
                         backgroundColor: selected ? COLORS.lightGreen : COLORS.card,
                         borderRadius: 999,
                         paddingHorizontal: 14,
-                        paddingVertical: 9,
+                        paddingVertical: 11,
                       }}
                     >
                       {selected && <Ionicons name="checkmark" size={14} color={COLORS.primary} />}
-                      <Text style={{ color: selected ? COLORS.primary : COLORS.text, fontWeight: '600', fontSize: 13 }}>
-                        {isRTL ? acc.name_ar : acc.name_en}
+                      <Text style={{ color: selected ? COLORS.primary : COLORS.text, fontWeight: '600', fontSize: 14 }}>
+                        {isRTL ? item.name_ar : item.name_en}
                       </Text>
                     </AnimatedTouchable>
                   );
                 })}
               </View>
-
-              {/* Protection add-ons / packages — optional upsell. */}
-              <Text style={[styles.sectionTitle, { marginTop: 24 }]}>
-                {isRTL ? 'حماية إضافية (اختياري)' : 'Protection add-ons (optional)'}
-              </Text>
-              <View style={{ gap: 8 }}>
-                {protectionCatalog.map((p) => {
-                  const selected = selectedProtection.some((x) => x.id === p.id);
-                  return (
-                    <AnimatedTouchable
-                      key={p.id}
-                      onPress={() => toggleAddon(selectedProtection, setSelectedProtection, p)}
-                      style={{
-                        flexDirection: isRTL ? 'row-reverse' : 'row',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        borderWidth: selected ? 2 : 1,
-                        borderColor: selected ? COLORS.primary : COLORS.border,
-                        backgroundColor: selected ? COLORS.lightGreen : COLORS.card,
-                        borderRadius: 12,
-                        padding: 14,
-                      }}
-                    >
-                      <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10, flex: 1 }}>
-                        <MaterialCommunityIcons
-                          name="shield-check"
-                          size={22}
-                          color={selected ? COLORS.primary : COLORS.gray}
-                        />
-                        <Text style={{ color: COLORS.text, fontWeight: '700', flex: 1, textAlign: isRTL ? 'right' : 'left' }}>
-                          {isRTL ? p.name_ar : p.name_en}
-                        </Text>
-                      </View>
-                      {/* Price intentionally omitted here — shown in the final invoice. */}
-                    </AnimatedTouchable>
-                  );
-                })}
-              </View>
-
             </ScrollView>
           </KeyboardAvoidingView>
         )}
@@ -1516,7 +1485,7 @@ export default function RequestScreen() {
                   >
                     <Ionicons name="close-circle" size={20} color={COLORS.gray} />
                   </TouchableOpacity>
-                  <TouchableOpacity onPress={handlePlaceSearch} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
+                  <TouchableOpacity accessibilityLabel={isRTL ? 'بحث' : 'Search'} onPress={handlePlaceSearch} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
                     <Ionicons name={isRTL ? 'arrow-back-circle' : 'arrow-forward-circle'} size={24} color={COLORS.primary} />
                   </TouchableOpacity>
                 </>
@@ -1569,7 +1538,7 @@ export default function RequestScreen() {
               ) : (
                 <View style={styles.mapPlaceholder}>
                   <MaterialCommunityIcons name="map-marker-radius" size={64} color={COLORS.gray} />
-                  <Text style={styles.mapPlaceholderText}>{isRTL ? 'الخريطة ستظهر هنا' : 'Map will appear here'}</Text>
+                  <Text style={styles.mapPlaceholderText}>{isRTL ? (isLocating ? 'جاري تحديد موقعك...' : 'ابحث عن عنوانك أو استخدم موقعك الحالي') : (isLocating ? 'Finding your location...' : 'Search for your address or use your current location')}</Text>
                 </View>
               )}
 
@@ -1592,8 +1561,10 @@ export default function RequestScreen() {
                 </View>
               )}
 
-              <AnimatedTouchable 
-                style={styles.locationButton} 
+              <AnimatedTouchable
+                style={location ? styles.locateIconButton : styles.locationButton}
+                accessibilityRole="button"
+                accessibilityLabel={isRTL ? 'تحديد موقعي الحالي' : 'Use my current location'}
                 onPress={handleLocationRequest}
                 disabled={isLocating}
               >
@@ -1602,7 +1573,9 @@ export default function RequestScreen() {
                 ) : (
                   <>
                     <Ionicons name="locate" size={24} color="#fff" />
-                    <Text style={styles.locationButtonText}>{isRTL ? 'تحديد موقعي الحالي' : 'Use My Current Location'}</Text>
+                    {!location && (
+                      <Text style={styles.locationButtonText}>{isRTL ? 'تحديد موقعي الحالي' : 'Use my current location'}</Text>
+                    )}
                   </>
                 )}
               </AnimatedTouchable>
@@ -1646,7 +1619,9 @@ export default function RequestScreen() {
                         ? (isRTL
                             ? 'موقعك الحالي خارج المناطق المخدومة. حرّك الدبوس داخل منطقة مفعّلة لإكمال الطلب.'
                             : 'Your current pin is outside our enabled service areas. Move the pin into a covered area to continue.')
-                        : (isRTL
+                        : selectedCityAvailable
+                          ? (isRTL ? selectedCity?.name_ar : selectedCity?.name_en)
+                          : (isRTL
                             ? 'نكتشف مدينتك تلقائياً من موقع الدبوس على الخريطة.'
                             : 'We auto-detect your city from the pin on the map.')}
                     </Text>
@@ -1656,7 +1631,7 @@ export default function RequestScreen() {
                       const msg = (isRTL
                         ? platformSettings?.serviceAreaMessageAr
                         : platformSettings?.serviceAreaMessageEn)?.trim();
-                      return msg ? (
+                      return msg && !selectedCityAvailable ? (
                         <Text style={[styles.coverageBody, { marginTop: 6, fontStyle: 'italic' }]}>
                           {msg}
                         </Text>
@@ -1671,7 +1646,7 @@ export default function RequestScreen() {
                         ? (selectedServiceType === 'mobile' ? 'رسوم الفني المتنقل' : 'رسوم التوصيل')
                         : (selectedServiceType === 'mobile' ? 'Mobile-tech fee' : 'Delivery fee')}
                     </Text>
-                    <Text style={[styles.summaryValue, { color: COLORS.primary, fontWeight: '800', fontSize: 16 }]}>
+                    <Text style={[styles.summaryValue, { color: COLORS.primary, fontWeight: '700', fontSize: 16 }]}>
                       {isFreeDelivery
                         ? (isRTL ? 'مجاناً' : 'Free')
                         : <>{'\u2066'}<Riyal /> {deliveryFee}{'\u2069'}</>}
@@ -1688,39 +1663,28 @@ export default function RequestScreen() {
         )}
 
         {currentStep === 7 && (
-          <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
-            {/* Short snapshot of what's being booked. */}
-            <View style={styles.summaryCard}>
-              <Text style={styles.summaryTitle}>{isRTL ? 'مراجعة الطلب' : 'Review Request'}</Text>
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>{isRTL ? 'الجهاز' : 'Device'}</Text>
-                <Text style={styles.summaryValue}>
-                  {isOtherDevice
-                    ? `${otherDeviceName} ${otherDeviceModel}`
-                    : `${selectedBrand?.name ?? ''} ${selectedModel ?? ''}`}
-                </Text>
-              </View>
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>
-                  {selectedIssues.length > 1 ? (isRTL ? 'الأعطال' : 'Issues') : (isRTL ? 'العطل' : 'Issue')}
-                </Text>
-                <Text style={styles.summaryValue} numberOfLines={3}>
-                  {selectedIssues.map((i) => (isRTL ? i.nameAr : i.name)).join(isRTL ? '، ' : ', ')}
-                </Text>
-              </View>
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>{isRTL ? 'الخدمة' : 'Service'}</Text>
-                <Text style={styles.summaryValue}>
-                  {(() => {
-                    const s = SERVICE_TYPES.find(s => s.id === selectedServiceType);
-                    return s ? (isRTL ? s.name : s.nameEn) : '';
-                  })()}
-                </Text>
-              </View>
-              <View style={styles.summaryRow}>
-                <Text style={styles.summaryLabel}>{isRTL ? 'العنوان' : 'Address'}</Text>
-                <Text style={styles.summaryValue} numberOfLines={2}>{address}</Text>
-              </View>
+          <ScrollView
+            automaticallyAdjustKeyboardInsets
+            keyboardShouldPersistTaps="handled"
+            style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 24 }} showsVerticalScrollIndicator={false}>
+            <View style={[styles.summaryCard, { marginTop: 0, paddingVertical: 4 }]}>
+              {reviewRows.map((row, index) => (
+                <TouchableOpacity
+                  key={row.step}
+                  style={[styles.editRow, index > 0 && styles.editRowDivider]}
+                  onPress={() => editStep(row.step)}
+                  disabled={isSubmitting}
+                  accessibilityRole="button"
+                  accessibilityLabel={`${row.label}: ${row.value}`}
+                  accessibilityHint={isRTL ? 'اضغط للتعديل' : 'Tap to edit'}
+                >
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.editRowLabel}>{row.label}</Text>
+                    <Text style={styles.editRowValue} numberOfLines={3}>{row.value}</Text>
+                  </View>
+                  <MaterialCommunityIcons name="pencil-outline" size={20} color={COLORS.primary} />
+                </TouchableOpacity>
+              ))}
             </View>
 
             {/* Pre-acceptance cost. The real repair price is the marketplace
@@ -1747,7 +1711,11 @@ export default function RequestScreen() {
 
               {selectedServiceType !== 'personal_handoff' && (deliveryFee > 0 || isFreeDelivery) && (
                 <View style={styles.summaryRow}>
-                  <Text style={styles.summaryLabel}>{isRTL ? 'رسوم التوصيل' : 'Delivery fee'}</Text>
+                  <Text style={styles.summaryLabel}>
+                    {selectedServiceType === 'mobile'
+                      ? (isRTL ? 'رسوم الفني المتنقل' : 'Mobile-tech fee')
+                      : (isRTL ? 'رسوم التوصيل' : 'Delivery fee')}
+                  </Text>
                   <Text style={styles.summaryValue}>
                     {isFreeDelivery
                       ? (isRTL ? 'مجاناً' : 'Free')
@@ -1770,6 +1738,13 @@ export default function RequestScreen() {
                 </Text>
               </View>
 
+              {estimate?.hasEstimate && (
+                <View style={styles.summaryRow}>
+                  <Text style={styles.summaryLabel}>{isRTL ? 'سعر الإصلاح' : 'Repair price'}</Text>
+                  <Text style={styles.summaryValue}>{formatEstimate(estimate, isRTL ? 'ar' : 'en')}</Text>
+                </View>
+              )}
+
               {commitmentDue > 0 && (
                 <View style={styles.summaryRow}>
                   <View style={{ flex: 1 }}>
@@ -1791,6 +1766,19 @@ export default function RequestScreen() {
               <Text style={styles.summaryVatNote}>
                 {isRTL ? 'الأسعار شاملة ضريبة القيمة المضافة' : 'Prices include VAT'}
               </Text>
+
+              <View style={{ marginTop: 14 }}>
+                <DiscountCodeField
+                  value={discountInput}
+                  onChangeValue={setDiscountInput}
+                  applied={appliedCode}
+                  onApply={setAppliedCode}
+                  amount={discountSaving}
+                  orderTotal={estimatedTotal}
+                  userId={user?.id}
+                  isFreeDeliveryCode={promoFreeDelivery}
+                />
+              </View>
             </View>
 
             {/* Service center — shown for drop-off / personal handoff only. */}
@@ -1810,8 +1798,8 @@ export default function RequestScreen() {
               <MaterialCommunityIcons name="information-outline" size={18} color={COLORS.primary} />
               <Text style={styles.payNoticeText}>
                 {isRTL
-                  ? 'لن يتم خصم أي مبلغ الآن. اختر طريقتك المفضّلة فقط — يتم الدفع لاحقاً بعد موافقتك على عرض السعر عقب الفحص.'
-                  : 'You will not be charged now. Just pick your preferred method — payment happens later, after you approve the repair quote.'}
+                  ? 'لن يتم خصم أي مبلغ الآن. يتم الدفع لاحقاً بعد قبولك عرض السعر.'
+                  : 'You will not be charged now. Payment happens later, after you accept an offer.'}
               </Text>
             </View>
             <View style={{ gap: 8, marginTop: 4 }}>
@@ -1830,7 +1818,7 @@ export default function RequestScreen() {
                       borderWidth: selected ? 2 : 1,
                       borderColor: selected ? COLORS.primary : COLORS.border,
                       backgroundColor: selected ? COLORS.lightGreen : COLORS.card,
-                      borderRadius: 12,
+                      borderRadius: 14,
                       padding: 14,
                       opacity: pm.is_coming_soon ? 0.6 : 1,
                     }}
@@ -1866,15 +1854,18 @@ export default function RequestScreen() {
         )}
       </Animated.View>
 
-      <View style={styles.footer}>
+      {(!isAutoAdvanceStep || canGoNext) && <View style={styles.footer}>
         <AnimatedTouchable
-          style={[styles.nextButton, (!canGoNext() || isSubmitting) && { opacity: 0.5 }]}
+          style={[styles.nextButton, (!canGoNext || isSubmitting) && { opacity: 0.5 }]}
           onPress={() => {
             tapLight();
-            if (currentStep < STEPS.length - 1) setCurrentStep(currentStep + 1);
-            else handleSubmit();
+            if (isLastStep) handleSubmit();
+            else if (canReturnToReview) goToStep(REQUEST_STEP.review);
+            else goNext();
           }}
-          disabled={!canGoNext() || isSubmitting}
+          disabled={!canGoNext || isSubmitting}
+          accessibilityRole="button"
+          accessibilityState={{ disabled: !canGoNext || isSubmitting, busy: isSubmitting }}
         >
           {isSubmitting ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -1887,235 +1878,15 @@ export default function RequestScreen() {
             </View>
           ) : (
             <Text style={styles.nextButtonText}>
-              {currentStep === STEPS.length - 1 ? (isRTL ? 'إرسال الطلب' : 'Submit Request') : (isRTL ? 'التالي' : 'Next')}
+              {isLastStep
+                ? (isRTL ? 'إرسال الطلب' : 'Send request')
+                : canReturnToReview
+                  ? (isRTL ? 'العودة للمراجعة' : 'Back to review')
+                  : (isRTL ? 'التالي' : 'Next')}
             </Text>
           )}
         </AnimatedTouchable>
-        {currentStep > 0 && (
-          <AnimatedTouchable
-            style={styles.prevButton}
-            onPress={() => {
-              tapLight();
-              setCurrentStep(currentStep - 1);
-            }}
-            disabled={isSubmitting}
-            accessibilityRole="button"
-            accessibilityLabel={isRTL ? 'الخطوة السابقة' : 'Previous step'}
-          >
-            <RTLIonicon name="chevron-back" size={16} color={COLORS.gray} />
-            <Text style={styles.prevButtonText}>{isRTL ? 'السابق' : 'Previous'}</Text>
-          </AnimatedTouchable>
-        )}
-      </View>
+      </View>}
     </SafeAreaView>
   );
 }
-
-const createStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.create({
-  container: { flex: 1, backgroundColor: COLORS.background },
-  header: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, backgroundColor: COLORS.card },
-  headerTitle: { fontSize: 22, fontWeight: '800', color: COLORS.text },
-  backButton: { padding: 8 },
-  stepperContainer: {
-    backgroundColor: COLORS.card,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: COLORS.border,
-  },
-  progressLabelRow: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-  },
-  progressStepName: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: COLORS.text,
-    flex: 1,
-    textAlign: isRTL ? 'right' : 'left',
-  },
-  progressCount: { fontSize: 13, fontWeight: '600', color: COLORS.gray },
-  progressTrack: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    gap: 4,
-  },
-  progressSegment: {
-    flex: 1,
-    height: 5,
-    borderRadius: 3,
-    backgroundColor: COLORS.border,
-  },
-  progressSegmentActive: { backgroundColor: COLORS.primary },
-  content: { flex: 1, padding: 16 },
-  sectionTitle: { fontSize: 20, fontWeight: 'bold', color: COLORS.text, marginBottom: 16, textAlign: isRTL ? 'right' : 'left' },
-  serviceCard: { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.card, padding: 16, borderRadius: 12, marginBottom: 12, borderWidth: 1, borderColor: COLORS.border, alignItems: 'center', ...SHADOWS.small },
-  selectedCard: { borderColor: COLORS.primary, backgroundColor: COLORS.lightGreen },
-  serviceInfo: { flex: 1, marginHorizontal: 12 },
-  serviceName: { fontSize: 16, fontWeight: 'bold', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
-  serviceDesc: { fontSize: 12, color: COLORS.gray, marginTop: 4, textAlign: isRTL ? 'right' : 'left' },
-  deviceGrid: { flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 12 },
-  deviceCard: { width: (width - 44) / 2, backgroundColor: COLORS.card, padding: 16, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.small },
-  deviceName: { marginTop: 8, fontSize: 14, fontWeight: '600', color: COLORS.text },
-  comingSoonBadge: { position: 'absolute', top: 8, right: 8, backgroundColor: COLORS.cardAlt, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 },
-  comingSoonText: { fontSize: 10, color: COLORS.gray },
-  searchBar: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', backgroundColor: COLORS.card, paddingHorizontal: 12, height: 48, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, marginBottom: 16 },
-  searchInput: { flex: 1, marginHorizontal: 8, textAlign: isRTL ? 'right' : 'left' },
-  brandGrid: { flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 12, paddingBottom: 24 },
-  brandCard: { width: (width - 44) / 2, backgroundColor: COLORS.card, padding: 16, borderRadius: 12, alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.small },
-  brandCheck: { position: 'absolute', top: 6, ...(isRTL ? { left: 6 } : { right: 6 }) },
-  // FEAT-05 — sized to match the device-type cards (icon 34 + label,
-  // marginTop 8) so brand cards are no longer oversized.
-  brandLogoContainer: { width: 34, height: 34, justifyContent: 'center', alignItems: 'center' },
-  brandLogo: { width: 34, height: 34 },
-  brandNameText: { marginTop: 8, fontSize: 14, fontWeight: '600', color: COLORS.text, textAlign: 'center' },
-  listItem: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, backgroundColor: COLORS.card, borderRadius: 12, marginBottom: 8, borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.small },
-  selectedListItem: { borderColor: COLORS.primary, backgroundColor: COLORS.lightGreen },
-  listItemText: { fontSize: 16, color: COLORS.text },
-  selectedListItemText: { fontWeight: 'bold', color: COLORS.primary },
-  issueCard: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', padding: 16, backgroundColor: COLORS.card, borderRadius: 12, marginBottom: 12, borderWidth: 1, borderColor: COLORS.border, ...SHADOWS.small },
-  issueInfo: { flex: 1 },
-  issueName: { fontSize: 16, fontWeight: 'bold', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
-  issuePrice: { fontSize: 14, color: COLORS.primary, marginTop: 4, textAlign: isRTL ? 'right' : 'left' },
-  textArea: { backgroundColor: COLORS.card, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: COLORS.border, fontSize: 16, color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
-  mediaContainer: { flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 12, marginTop: 12 },
-  addMediaButton: { width: 80, height: 80, borderRadius: 12, borderStyle: 'dashed', borderWidth: 2, borderColor: COLORS.border, justifyContent: 'center', alignItems: 'center' },
-  addMediaText: { fontSize: 12, color: COLORS.gray, marginTop: 4 },
-  mediaWrapper: { position: 'relative' },
-  mediaThumb: { width: 80, height: 80, borderRadius: 12 },
-  removeMediaBtn: { position: 'absolute', top: -8, right: -8, backgroundColor: COLORS.card, borderRadius: 10 },
-  mapContainer: { flex: 1, borderRadius: 16, overflow: 'hidden', marginBottom: 16 },
-  placeSearchRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, backgroundColor: COLORS.card, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, paddingHorizontal: 12, paddingVertical: 10, marginBottom: 10 },
-  placeSearchInput: { flex: 1, fontSize: 14, color: COLORS.text, padding: 0 },
-  placeSearchError: { fontSize: 13, color: COLORS.error, marginBottom: 10, textAlign: isRTL ? 'right' : 'left' },
-  placeResultsCard: { backgroundColor: COLORS.card, borderRadius: 12, borderWidth: 1, borderColor: COLORS.border, marginBottom: 10, overflow: 'hidden' },
-  placeResultRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12, paddingVertical: 11 },
-  placeResultDivider: { borderTopWidth: 1, borderTopColor: COLORS.border },
-  placeResultName: { fontSize: 14, fontWeight: '600', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
-  placeResultAddress: { fontSize: 12, color: COLORS.gray, marginTop: 1, textAlign: isRTL ? 'right' : 'left' },
-  osmAttribution: { position: 'absolute', bottom: 4, left: 6, fontSize: 9, color: '#555', backgroundColor: 'rgba(255,255,255,0.7)', paddingHorizontal: 4, borderRadius: 3 },
-  map: { flex: 1 },
-  mapPlaceholder: { flex: 1, backgroundColor: COLORS.cardAlt, justifyContent: 'center', alignItems: 'center' },
-  mapPlaceholderText: { marginTop: 12, fontSize: 16, color: COLORS.gray },
-  locationButton: { position: 'absolute', bottom: 16, left: 16, right: 16, backgroundColor: COLORS.primary, height: 48, borderRadius: 24, flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'center', gap: 8 },
-  centerPinWrap: {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    marginLeft: -22,
-    marginTop: -44, // pin tip lands on the actual centre
-    alignItems: 'center',
-  },
-  centerPinShadow: {
-    width: 14,
-    height: 4,
-    borderRadius: 2,
-    backgroundColor: 'rgba(0,0,0,0.25)',
-    marginTop: -2,
-  },
-  dragHint: {
-    position: 'absolute',
-    top: 12,
-    alignSelf: 'center',
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 999,
-    gap: 6,
-  },
-  dragHintText: { color: '#fff', fontSize: 11, fontWeight: '600' },
-  locationButtonText: { color: '#fff', fontWeight: 'bold' },
-  addressContainer: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', padding: 12, backgroundColor: COLORS.lightGreen, borderRadius: 12, gap: 8 },
-  addressText: { flex: 1, fontSize: 14, color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
-  serviceAreaNotice: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'flex-start',
-    gap: 10,
-    padding: 14,
-    marginTop: 12,
-    backgroundColor: '#F59E0B15',
-    borderWidth: 1,
-    borderColor: '#F59E0B',
-    borderRadius: 12,
-  },
-  serviceAreaTitle: { fontSize: 14, fontWeight: '800', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
-  serviceAreaBody: { fontSize: 12, color: COLORS.gray, marginTop: 4, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' },
-  emptyState: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingVertical: 40 },
-  emptyStateText: { marginTop: 12, fontSize: 16, color: COLORS.gray },
-  deliveryCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 16, marginTop: 12, ...SHADOWS.small },
-  deliveryHeader: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 },
-  deliveryTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text },
-  deliveryRegionName: { fontSize: 14, fontWeight: '600', color: COLORS.primary, marginTop: 8, textAlign: isRTL ? 'right' : 'left' },
-  areaChips: { flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 },
-  areaChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.cardAlt },
-  areaChipActive: { borderColor: COLORS.primary, backgroundColor: COLORS.lightGreen },
-  areaChipText: { fontSize: 12, color: COLORS.gray },
-  areaChipTextActive: { color: COLORS.primary, fontWeight: '700' },
-  deliveryFeeRow: { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 14, paddingTop: 12, borderTopWidth: 1, borderTopColor: COLORS.border },
-  summaryCard: { backgroundColor: COLORS.card, borderRadius: 12, padding: 16, marginTop: 12, ...SHADOWS.small },
-  summaryTitle: { fontSize: 16, fontWeight: '700', color: COLORS.text, marginBottom: 12, textAlign: isRTL ? 'right' : 'left' },
-  summaryRow: { flexDirection: isRTL ? 'row-reverse' : 'row', justifyContent: 'space-between', paddingVertical: 6, gap: 12 },
-  summaryLabel: { fontSize: 14, color: COLORS.gray },
-  summaryValue: { fontSize: 14, color: COLORS.text, fontWeight: '600', flex: 1, textAlign: isRTL ? 'left' : 'right' },
-  summaryVatNote: { fontSize: 11, color: COLORS.gray, marginTop: 8, textAlign: isRTL ? 'right' : 'left' },
-  priceNotice: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 10, backgroundColor: COLORS.lightGreen, borderRadius: 12, padding: 12, marginVertical: 8 },
-  priceNoticeTitle: { fontSize: 14, fontWeight: '800', color: COLORS.primary, textAlign: isRTL ? 'right' : 'left' },
-  priceNoticeBody: { fontSize: 12, color: COLORS.gray, marginTop: 3, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' },
-  costNote: { fontSize: 11, color: COLORS.gray, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
-  payNotice: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8, backgroundColor: COLORS.lightGreen, borderRadius: 12, padding: 12, marginBottom: 4, alignItems: 'flex-start' },
-  payNoticeText: { flex: 1, fontSize: 12, color: COLORS.gray, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' },
-  // Coverage banner — replaces the cramped 1-line payNotice for the
-  // delivery-area block. Two-row layout (title + body) with a soft icon
-  // bubble on one side. Enough air around the text that it doesn't read
-  // as a single wall of Arabic in a green rectangle.
-  coverageNotice: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'flex-start',
-    gap: 12,
-    backgroundColor: COLORS.lightGreen,
-    borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 14,
-    marginTop: 10,
-    marginBottom: 8,
-  },
-  coverageIconWrap: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: COLORS.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  coverageTitle: {
-    fontSize: 13,
-    fontWeight: '800',
-    color: COLORS.text,
-    textAlign: isRTL ? 'right' : 'left',
-    writingDirection: isRTL ? 'rtl' : 'ltr',
-    marginBottom: 4,
-  },
-  coverageBody: {
-    fontSize: 12.5,
-    color: COLORS.gray,
-    lineHeight: 20,
-    textAlign: isRTL ? 'right' : 'left',
-    writingDirection: isRTL ? 'rtl' : 'ltr',
-  },
-  deliveryFeeHint: {
-    fontSize: 11,
-    color: COLORS.gray,
-    marginTop: 3,
-    lineHeight: 16,
-    textAlign: isRTL ? 'right' : 'left',
-    writingDirection: isRTL ? 'rtl' : 'ltr',
-  },
-  footer: { padding: 16, backgroundColor: COLORS.card, borderTopWidth: 1, borderTopColor: COLORS.border },
-  nextButton: { backgroundColor: COLORS.primary, height: 54, borderRadius: BORDER_RADIUS.sm, justifyContent: 'center', alignItems: 'center', ...SHADOWS.small },
-  nextButtonText: { color: '#fff', fontSize: 18, fontWeight: 'bold' },
-  prevButton: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 4, height: 44, marginTop: 8, borderRadius: BORDER_RADIUS.sm, justifyContent: 'center', alignItems: 'center', borderWidth: 1, borderColor: COLORS.border, backgroundColor: COLORS.background },
-  prevButtonText: { color: COLORS.gray, fontSize: 15, fontWeight: '700' },
-});

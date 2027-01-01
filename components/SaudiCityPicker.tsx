@@ -219,7 +219,7 @@ export default function SaudiCityPicker({
               <Text style={styles.sheetTitle}>
                 {isRTL ? 'اختر المدينة' : 'Select city'}
               </Text>
-              <TouchableOpacity onPress={close} accessibilityRole="button">
+              <TouchableOpacity accessibilityLabel={isRTL ? 'إغلاق' : 'Close'} onPress={close} accessibilityRole="button">
                 <Ionicons name="close" size={24} color={COLORS.text} />
               </TouchableOpacity>
             </View>
@@ -237,7 +237,7 @@ export default function SaudiCityPicker({
                 textAlign={isRTL ? 'right' : 'left'}
               />
               {query.length > 0 && (
-                <TouchableOpacity onPress={() => setQuery('')}>
+                <TouchableOpacity accessibilityLabel={isRTL ? 'مسح البحث' : 'Clear search'} onPress={() => setQuery('')}>
                   <Ionicons
                     name="close-circle"
                     size={18}
@@ -433,6 +433,6 @@ const createStyles = (C: ReturnType<typeof getColors>, isRTL: boolean) =>
     },
     emptyText: {
       fontSize: 14,
-      color: C.textLight,
+      color: C.textSecondary,
     },
   });

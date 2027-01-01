@@ -4,7 +4,9 @@ import QRCode from 'qrcode';
 import { logger } from '../utils/logger';
 import type { Invoice, InvoiceSettings } from './invoiceService';
 import { getInvoiceSettings } from './invoiceService';
+import { formatAppDateOnly } from '../lib/formatDate';
 import { BRAND_LOGO_DATA_URI } from '../constants/brandLogo';
+import { realEmail } from '../utils/realEmail';
 
 const esc = (s: unknown): string =>
   String(s ?? '')
@@ -18,7 +20,7 @@ const money = (n: number, isRTL: boolean, currency = 'SAR'): string => {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
-  return isRTL ? `${v} ر.س` : `${v} ${currency}`;
+  return isRTL ? `${v} ريال` : `${v} ${currency}`;
 };
 
 /**
@@ -28,8 +30,9 @@ const money = (n: number, isRTL: boolean, currency = 'SAR'): string => {
  * stable and never falls back to device Hijri/ar-SA defaults. Exported so the
  * admin billing screen formats dates identically.
  */
-export const formatInvoiceDate = (iso: string): string => {
+export const formatInvoiceDate = (iso: string, isRTL = false): string => {
   try {
+    if (isRTL) return formatAppDateOnly(iso, true, 'Asia/Riyadh') || iso;
     return new Intl.DateTimeFormat('en-GB', {
       day: '2-digit',
       month: 'short',
@@ -134,18 +137,18 @@ export const buildInvoiceHtml = async (
   body { font-family: -apple-system, 'Helvetica Neue', 'Segoe UI', Tahoma, Arial, sans-serif;
          color: #1a1a2e; margin: 0; padding: 28px; direction: ${dir}; }
   .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
-          border-bottom: 3px solid #0ea5e9; padding-bottom: 16px; }
+          border-bottom: 3px solid #059669; padding-bottom: 16px; }
   .brand { text-align: ${align}; }
   .brand h1 { margin: 0; font-size: 22px; color: #0f172a; }
   .brand .meta { color: #64748b; font-size: 11px; margin-top: 4px; line-height: 1.6; }
   .logo { max-height: 56px; max-width: 160px; object-fit: contain; }
   .doc { text-align: ${isRTL ? 'left' : 'right'}; }
-  .doc .title { font-size: 16px; font-weight: 800; color: #0ea5e9; }
+  .doc .title { font-size: 16px; font-weight: 800; color: #059669; }
   .doc .field { font-size: 12px; color: #334155; margin-top: 3px; }
   .doc .field b { color: #0f172a; }
   .parties { display: flex; gap: 16px; margin: 22px 0; }
   .party { flex: 1; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 12px; text-align: ${align}; }
-  .party .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .5px; color: #94a3b8; }
+  .party .lbl { font-size: 10px; text-transform: uppercase; letter-spacing: ${isRTL ? '0' : '.5px'}; color: #94a3b8; }
   .party .val { font-size: 13px; color: #0f172a; margin-top: 4px; line-height: 1.6; }
   table { width: 100%; border-collapse: collapse; margin-top: 8px; }
   thead th { background: #0f172a; color: #fff; font-size: 11px; padding: 9px 10px; text-align: ${align}; }
@@ -164,6 +167,15 @@ export const buildInvoiceHtml = async (
             display: flex; justify-content: space-between; align-items: center; gap: 16px; }
   .footer .notes { font-size: 11px; color: #64748b; text-align: ${align}; line-height: 1.7; flex: 1; }
   .qr { width: 110px; height: 110px; }
+  /* In-app preview on a phone. Printed / shared PDFs keep the page layout. */
+  @media screen and (max-width: 600px) {
+    body { padding: 16px; }
+    .head, .parties { flex-direction: column; }
+    .doc { text-align: ${align}; }
+    .party { width: 100%; }
+    thead th, tbody td { padding: 8px 6px; }
+    .totals table { width: 100%; }
+  }
 </style>
 </head>
 <body>
@@ -179,7 +191,7 @@ export const buildInvoiceHtml = async (
     <div class="doc">
       <div class="title">${t.invoice}</div>
       <div class="field">${t.number} <b>${esc(invoice.invoice_number)}</b></div>
-      <div class="field">${t.date}: <span dir="ltr">${formatInvoiceDate(invoice.issued_at)}</span></div>
+      <div class="field">${t.date}: <span dir="${dir}">${formatInvoiceDate(invoice.issued_at, isRTL)}</span></div>
       ${invoice.order_id ? `<div class="field">${t.order} <b>${esc(invoice.order_id.slice(0, 8))}</b></div>` : ''}
     </div>
   </div>
@@ -189,8 +201,8 @@ export const buildInvoiceHtml = async (
       <div class="lbl">${t.billTo}</div>
       <div class="val">
         <b>${esc(invoice.customer_name || '—')}</b><br/>
-        ${esc(invoice.customer_phone || '')}<br/>
-        ${esc(invoice.customer_email || '')}<br/>
+        <span dir="ltr">${esc(invoice.customer_phone || '')}</span><br/>
+        ${realEmail(invoice.customer_email) ? `${esc(realEmail(invoice.customer_email))}<br/>` : ''}
         ${esc(invoice.customer_address || '')}
       </div>
     </div>
@@ -198,7 +210,7 @@ export const buildInvoiceHtml = async (
       invoice.technician_name
         ? `<div class="party">
         <div class="lbl">${t.technician}</div>
-        <div class="val"><b>${esc(invoice.technician_name)}</b><br/>${esc(invoice.technician_phone || '')}</div>
+        <div class="val"><b>${esc(invoice.technician_name)}</b><br/><span dir="ltr">${esc(invoice.technician_phone || '')}</span></div>
       </div>`
         : ''
     }

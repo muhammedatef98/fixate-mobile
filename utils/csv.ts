@@ -65,3 +65,14 @@ export const csvToObjects = (text: string): Record<string, string>[] => {
     return obj;
   });
 };
+
+/**
+ * One cell of an exported sheet. Names come from users, and Excel runs a cell
+ * that starts with = + - or @ as a formula, so such text gets a leading quote.
+ */
+export const csvCell = (v: string | number): string => {
+  const raw = String(v ?? '');
+  const isNumber = /^-?\d+(\.\d+)?$/.test(raw);
+  const s = !isNumber && /^\s*[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+};

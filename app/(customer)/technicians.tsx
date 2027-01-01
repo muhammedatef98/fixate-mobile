@@ -18,9 +18,12 @@ import { getAvailableTechnicians } from '../../services/technicianService';
 import NeuCard from '../../components/NeuCard';
 import BottomNav from '../../components/BottomNav';
 import { logger } from '../../utils/logger';
-import { RTLMaterialIcon } from '../../components/RTLIcon';
 import Avatar from '../../components/Avatar';
 import GearLoader from '../../components/GearLoader';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import { specialtyLabel } from '../../utils/specialtyLabel';
+import { EmptyState } from '../../components/ui/EmptyState';
+import ErrorState from '../../components/ErrorState';
 
 export default function TechniciansScreen() {
   const router = useRouter();
@@ -32,6 +35,7 @@ export default function TechniciansScreen() {
 
   const [techniciansList, setTechniciansList] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   useEffect(() => {
@@ -43,8 +47,10 @@ export default function TechniciansScreen() {
       setLoading(true);
       const data = await getAvailableTechnicians();
       setTechniciansList(data || []);
+      setLoadFailed(false);
     } catch (error) {
-      logger.debug('Error loading technicians:', error);
+      logger.warn('Error loading technicians:', error);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -63,25 +69,17 @@ export default function TechniciansScreen() {
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={COLORS.background} />
       
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" accessibilityLabel={isRTL ? 'رجوع' : 'Back'} 
-          style={[styles.backButton, SHADOWS.neu]}
-          onPress={() => router.back()}
-        >
-          <RTLMaterialIcon name="arrow-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        
-        <View style={styles.headerContent}>
-          <Text style={styles.headerTitle}>{language === 'ar' ? 'الفنيون المتاحون' : 'Available Technicians'}</Text>
-        </View>
-        
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader
+        title={language === 'ar' ? 'الفنيون المتاحون' : 'Available Technicians'}
+        onBack={() => router.back()}
+      />
 
       {loading ? (
         <View style={styles.loadingContainer}>
           <GearLoader size={48} />
         </View>
+      ) : loadFailed && techniciansList.length === 0 ? (
+        <ErrorState onRetry={loadTechnicians} />
       ) : (
         <ScrollView
           showsVerticalScrollIndicator={false}
@@ -91,41 +89,41 @@ export default function TechniciansScreen() {
           }
         >
           {techniciansList.length === 0 ? (
-            <View style={styles.emptyContainer}>
-              <MaterialIcons name="engineering" size={64} color={COLORS.textSecondary} />
-              <Text style={styles.emptyText}>
-                {language === 'ar' ? 'لا يوجد فنيون متاحون حالياً' : 'No technicians available'}
-              </Text>
-              <Text style={styles.emptySubtext}>
-                {language === 'ar' ? 'يرجى المحاولة لاحقاً' : 'Please try again later'}
-              </Text>
-            </View>
+            <EmptyState
+              icon="account-hard-hat-outline"
+              title={isRTL ? 'لا يوجد فنيون متاحون حالياً' : 'No technicians available'}
+              description={isRTL ? 'يرجى المحاولة لاحقاً' : 'Please try again later'}
+            />
           ) : (
             techniciansList.map((tech) => (
-              <NeuCard key={tech.id} style={styles.techCard}>
+              <NeuCard key={tech.user_id} style={styles.techCard}>
                 <View style={styles.techHeader}>
                   <View style={styles.avatarContainer}>
                     <Avatar
-                      name={tech.users?.name}
-                      uri={tech.users?.avatar_url}
+                      name={tech.full_name}
+                      uri={tech.avatar_url}
                       size={60}
                     />
                     {tech.available && <View style={styles.availableBadge} />}
                   </View>
                   
                   <View style={styles.techInfo}>
-                    <Text style={styles.techName}>{tech.users?.name || 'Technician'}</Text>
+                    <Text style={styles.techName}>{tech.full_name || (isRTL ? 'فني' : 'Technician')}</Text>
                     <View style={styles.ratingContainer}>
                       <MaterialIcons name="star" size={16} color="#F59E0B" />
-                      <Text style={styles.rating}>{tech.rating?.toFixed(1) || '5.0'}</Text>
-                      <Text style={styles.jobsCount}>
-                        ({tech.total_jobs || 0} {language === 'ar' ? 'عمل' : 'jobs'})
+                      <Text style={styles.rating}>
+                        {tech.rating ? tech.rating.toFixed(1) : isRTL ? 'جديد' : 'New'}
                       </Text>
+                      {!!tech.total_jobs && (
+                        <Text style={styles.jobsCount}>
+                          ({tech.total_jobs} {isRTL ? 'عمل' : 'jobs'})
+                        </Text>
+                      )}
                     </View>
-                    {tech.location && (
+                    {tech.city && (
                       <View style={styles.locationRow}>
                         <MaterialIcons name="location-on" size={14} color={COLORS.textSecondary} />
-                        <Text style={styles.location}>{tech.location}</Text>
+                        <Text style={styles.location}>{tech.city}</Text>
                       </View>
                     )}
                   </View>
@@ -139,7 +137,7 @@ export default function TechniciansScreen() {
                     <View style={styles.specializationTags}>
                       {tech.specialization.map((spec: string, index: number) => (
                         <View key={index} style={styles.tag}>
-                          <Text style={styles.tagText}>{spec}</Text>
+                          <Text style={styles.tagText}>{specialtyLabel(spec, isRTL)}</Text>
                         </View>
                       ))}
                     </View>
@@ -148,13 +146,12 @@ export default function TechniciansScreen() {
 
                 <TouchableOpacity 
                   style={[styles.contactButton, SHADOWS.neuInset]}
-                  onPress={() => {
-                    // Navigate to contact or booking
-                  }}
+                  accessibilityRole="button"
+                  onPress={() => router.push('/request')}
                 >
-                  <MaterialIcons name="phone" size={20} color="#FFFFFF" />
+                  <MaterialIcons name="build" size={20} color="#FFFFFF" />
                   <Text style={styles.contactButtonText}>
-                    {language === 'ar' ? 'تواصل الآن' : 'Contact Now'}
+                    {isRTL ? 'اطلب صيانة' : 'Request a repair'}
                   </Text>
                 </TouchableOpacity>
               </NeuCard>
@@ -176,30 +173,6 @@ function createStyles(COLORS: any, SHADOWS: any, isRTL: boolean) {
       flex: 1,
       backgroundColor: COLORS.background,
     },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.lg,
-      paddingVertical: SPACING.md,
-    },
-    backButton: {
-      width: 40,
-      height: 40,
-      borderRadius: 20,
-      backgroundColor: COLORS.background,
-      justifyContent: 'center',
-      alignItems: 'center',
-    },
-    headerContent: {
-      flex: 1,
-      alignItems: 'center',
-    },
-    headerTitle: {
-      fontSize: 20,
-      fontWeight: '700',
-      color: COLORS.text,
-    },
     loadingContainer: {
       flex: 1,
       justifyContent: 'center',
@@ -207,23 +180,6 @@ function createStyles(COLORS: any, SHADOWS: any, isRTL: boolean) {
     },
     scrollContent: {
       paddingHorizontal: SPACING.lg,
-    },
-    emptyContainer: {
-      flex: 1,
-      justifyContent: 'center',
-      alignItems: 'center',
-      paddingVertical: SPACING.xxxl * 2,
-    },
-    emptyText: {
-      fontSize: 18,
-      fontWeight: '600',
-      color: COLORS.text,
-      marginTop: SPACING.lg,
-    },
-    emptySubtext: {
-      fontSize: 14,
-      color: COLORS.textSecondary,
-      marginTop: SPACING.sm,
     },
     techCard: {
       marginBottom: SPACING.md,
@@ -236,11 +192,6 @@ function createStyles(COLORS: any, SHADOWS: any, isRTL: boolean) {
     },
     avatarContainer: {
       position: 'relative',
-    },
-    avatar: {
-      width: 60,
-      height: 60,
-      borderRadius: 30,
     },
     availableBadge: {
       position: 'absolute',

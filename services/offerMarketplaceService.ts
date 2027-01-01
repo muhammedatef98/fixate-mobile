@@ -13,6 +13,7 @@ import { supabase } from './supabaseClient';
 import { logger } from '../utils/logger';
 import { subscribeUnique } from '../utils/realtimeChannel';
 import { notifyUsers } from './notifyService';
+import { deviceName } from '../utils/deviceName';
 import { validatePrice } from '../utils/validation';
 import { latestRelevantOffer, dedupeOffersByTechnician } from '../utils/offerStatus';
 
@@ -85,7 +86,7 @@ export const submitOffer = async (
     if (order?.user_id) {
       void notifyUsers(order.user_id, {
         title: 'وصلك عرض جديد 💰',
-        body: `عرض بقيمة ${Math.round(amount)} ر.س على طلب ${order.device_brand ?? ''} ${order.device_model ?? ''}`.trim(),
+        body: `عرض بقيمة ${Math.round(amount)} ريال على طلب ${deviceName(order.device_brand, order.device_model)}`,
         data: { screen: 'order-offers', orderId },
       });
     }
@@ -104,7 +105,7 @@ export const getOffersForOrder = async (orderId: string): Promise<OrderOffer[]> 
     .order('created_at', { ascending: false });
   if (error) {
     logger.warn('getOffersForOrder failed', error);
-    return [];
+    throw error;
   }
   // Resubmission after rejection means a technician can have several
   // historical rows here — the customer sees one entry per technician
@@ -119,10 +120,10 @@ export const getOffersForOrder = async (orderId: string): Promise<OrderOffer[]> 
     if (techIds.length > 0) {
       const [{ data: cards }, { data: techs }] = await Promise.all([
         supabase.from('public_user_cards').select('id, name, avatar_url').in('id', techIds),
-        supabase.from('technicians').select('user_id, rating, total_jobs').in('user_id', techIds),
+        supabase.rpc('get_technician_cards', { p_user_ids: techIds }),
       ]);
       const cardById = new Map((cards ?? []).map((c: any) => [c.id, c]));
-      const techById = new Map((techs ?? []).map((t: any) => [t.user_id, t]));
+      const techById = new Map<string, any>((techs ?? []).map((t: any) => [t.user_id, t]));
       for (const o of offers) {
         const card = cardById.get(o.technician_id);
         const t = techById.get(o.technician_id);

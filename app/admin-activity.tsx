@@ -1,28 +1,27 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
-  Text,
   StyleSheet,
   SafeAreaView,
   FlatList,
-  TouchableOpacity,
   StatusBar,
   RefreshControl,
   ActivityIndicator,
-  ScrollView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { supabase } from '../services/supabaseClient';
 import { getColors, SPACING } from '../constants/theme';
 import { useApp } from '../contexts/AppContext';
-import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
 import { EmptyState } from '../components/ui/EmptyState';
-import { AdminActivityRow, AdminEmptyState } from '../components/admin/AdminUI';
+import { AdminActivityRow, AdminEmptyState, AdminFilterChips, ADMIN_GUTTER } from '../components/admin/AdminUI';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { logger } from '../utils/logger';
 import GearLoader from '../components/GearLoader';
 import { ORDER_STATUS_LABELS_AR, ORDER_STATUS_LABELS_EN } from '../types/order';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import { deviceName } from '../utils/deviceName';
+import ErrorState from '../components/ErrorState';
 
 type ActivityKind = 'order' | 'listing' | 'user';
 type Filter = 'all' | ActivityKind;
@@ -74,16 +73,17 @@ export default function AdminActivityScreen() {
   const [items, setItems] = useState<ActivityItem[]>([]);
   const [limit, setLimit] = useState(PAGE);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [hasMore, setHasMore] = useState(true);
 
-  const FILTERS: { id: Filter; ar: string; en: string }[] = useMemo(
+  const FILTERS: { key: Filter; ar: string; en: string }[] = useMemo(
     () => [
-      { id: 'all', ar: 'الكل', en: 'All' },
-      { id: 'order', ar: 'الطلبات', en: 'Orders' },
-      { id: 'listing', ar: 'الإعلانات', en: 'Listings' },
-      { id: 'user', ar: 'المستخدمون', en: 'Users' },
+      { key: 'all', ar: 'الكل', en: 'All' },
+      { key: 'order', ar: 'الطلبات', en: 'Orders' },
+      { key: 'listing', ar: 'الإعلانات', en: 'Listings' },
+      { key: 'user', ar: 'المستخدمون', en: 'Users' },
     ],
     []
   );
@@ -120,6 +120,10 @@ export default function AdminActivityScreen() {
           : Promise.resolve({ data: [] as any[] }),
       ]);
 
+      for (const res of [ord, lst, usr]) {
+        if ('error' in res && res.error) throw res.error;
+      }
+
       const orders = (ord.data ?? []) as any[];
       const listings = (lst.data ?? []) as any[];
       const users = (usr.data ?? []) as any[];
@@ -130,7 +134,7 @@ export default function AdminActivityScreen() {
           kind: 'order' as const,
           title:
             (o.order_number ? `#${o.order_number} · ` : '') +
-            ([o.device_brand, o.device_model].filter(Boolean).join(' ') ||
+            (deviceName(o.device_brand, o.device_model) ||
               (isRTL ? 'طلب' : 'Order')),
           meta:
             (isRTL ? 'الحالة: ' : 'Status: ') +
@@ -181,8 +185,10 @@ export default function AdminActivityScreen() {
         const { merged, more } = await fetchData(lim, f);
         setItems(merged);
         setHasMore(more);
+        setLoadFailed(false);
       } catch (e) {
         logger.warn('admin activity load failed', e);
+        setLoadFailed(true);
       } finally {
         setLoading(false);
         setRefreshing(false);
@@ -212,7 +218,7 @@ export default function AdminActivityScreen() {
   };
 
   const onEndReached = () => {
-    if (loadingMore || !hasMore || loading) return;
+    if (loadingMore || !hasMore || loading || loadFailed) return;
     setLoadingMore(true);
     const next = limit + PAGE;
     setLimit(next);
@@ -224,18 +230,7 @@ export default function AdminActivityScreen() {
   if (!adminChecking && !isAdmin) {
     return (
       <SafeAreaView style={styles.container}>
-        <View style={styles.header}>
-          <TouchableOpacity
-            accessibilityRole="button"
-            accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-            onPress={() => safeBack('/admin')}
-            style={styles.backButton}
-          >
-            <RTLIonicon name="arrow-back" size={24} color={COLORS.text} />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>{isRTL ? 'سجل النشاط' : 'Activity log'}</Text>
-          <View style={{ width: 40 }} />
-        </View>
+        <ScreenHeader title={isRTL ? 'سجل النشاط' : 'Activity log'} onBack={() => safeBack('/admin')} />
         <AdminEmptyState
           variant="error"
           icon="shield-alert-outline"
@@ -250,43 +245,9 @@ export default function AdminActivityScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={COLORS.background} />
 
-      <View style={styles.header}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-          onPress={() => safeBack('/admin')}
-          style={styles.backButton}
-        >
-          <RTLIonicon name="arrow-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>{isRTL ? 'سجل النشاط' : 'Activity log'}</Text>
-        <View style={{ width: 40 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'سجل النشاط' : 'Activity log'} onBack={() => safeBack('/admin')} />
 
-      {/* Filter chips */}
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.filterRow}
-        style={{ flexGrow: 0 }}
-      >
-        {FILTERS.map((f) => {
-          const active = filter === f.id;
-          return (
-            <TouchableOpacity
-              key={f.id}
-              onPress={() => setFilter(f.id)}
-              style={[styles.chip, active && styles.chipActive]}
-              accessibilityRole="button"
-              accessibilityState={{ selected: active }}
-            >
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                {isRTL ? f.ar : f.en}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
+      <AdminFilterChips filters={FILTERS} value={filter} onChange={setFilter} />
 
       {loading ? (
         <View style={styles.loader}>
@@ -312,7 +273,7 @@ export default function AdminActivityScreen() {
               onPress={a.onPress}
             />
           )}
-          contentContainerStyle={{ padding: SPACING.m, paddingBottom: 40, flexGrow: 1 }}
+          contentContainerStyle={{ padding: ADMIN_GUTTER, paddingBottom: 40, flexGrow: 1 }}
           showsVerticalScrollIndicator={false}
           onEndReachedThreshold={0.4}
           onEndReached={onEndReached}
@@ -327,7 +288,7 @@ export default function AdminActivityScreen() {
             ) : null
           }
           ListEmptyComponent={
-            <View style={{ marginTop: 60 }}>
+            loadFailed ? <ErrorState onRetry={() => { setLoading(true); void load(PAGE, filter); }} /> : <View style={{ marginTop: 60 }}>
               <EmptyState
                 icon="pulse"
                 title={isRTL ? 'لا يوجد نشاط' : 'No activity'}
@@ -346,32 +307,5 @@ export default function AdminActivityScreen() {
 const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      backgroundColor: C.background,
-    },
-    backButton: { padding: 8 },
-    headerTitle: { fontSize: 22, fontWeight: '800', color: C.text },
     loader: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-    filterRow: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      gap: 8,
-      paddingHorizontal: 16,
-      paddingBottom: 10,
-    },
-    chip: {
-      paddingHorizontal: 14,
-      paddingVertical: 7,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: C.border,
-      backgroundColor: C.card,
-    },
-    chipActive: { backgroundColor: C.primary, borderColor: C.primary },
-    chipText: { fontSize: 13, fontWeight: '700', color: C.textSecondary },
-    chipTextActive: { color: '#fff' },
   });

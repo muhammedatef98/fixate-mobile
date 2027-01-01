@@ -15,7 +15,14 @@ import {
 import { computeCourierStats, type CourierStats } from '../../utils/deliveryTasks';
 import { formatAppDateOnly } from '../../lib/formatDate';
 import { COURIER_NAV_HEIGHT } from '../../components/BottomNavCourier';
+import { ListGroup, ListRow } from '../../components/ui/ListGroup';
+import { StatTile } from '../../components/courier/ProfileParts';
+import HeroCard from '../../components/ui/HeroCard';
+import { Riyal, formatAmount } from '../../components/Riyal';
 import { logger } from '../../utils/logger';
+import { getFriendlyError } from '../../utils/errorMessages';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import { realEmail } from '../../utils/realEmail';
 
 const VEHICLE_LABELS: Record<string, { ar: string; en: string; icon: string }> = {
   car: { ar: 'سيارة', en: 'Car', icon: 'car' },
@@ -43,6 +50,7 @@ export default function CourierProfileScreen() {
   const [stats, setStats] = useState<CourierStats | null>(null);
   const [rating, setRating] = useState<{ average: number; count: number }>({ average: 0, count: 0 });
   const [refreshing, setRefreshing] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -55,10 +63,12 @@ export default function CourierProfileScreen() {
       setCourier(profile);
       setStats(computeCourierStats(tasks));
       setRating(ratingSummary);
+      setLoadError(null);
     } catch (e) {
       logger.warn('courier profile load failed', e);
+      setLoadError(getFriendlyError(e, language));
     }
-  }, [user]);
+  }, [user, language]);
 
   useEffect(() => {
     void load();
@@ -128,9 +138,10 @@ export default function CourierProfileScreen() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.background }} edges={['top']}>
+      <ScreenHeader title={isRTL ? 'حسابي' : 'My account'} />
       <ScrollView
         contentContainerStyle={{
-          padding: SPACING.lg,
+          padding: SPACING.md,
           paddingBottom: COURIER_NAV_HEIGHT + SPACING.lg,
           gap: SPACING.lg,
         }}
@@ -138,120 +149,95 @@ export default function CourierProfileScreen() {
           <RefreshControl refreshing={refreshing} onRefresh={handleRefresh} tintColor={COLORS.primary} />
         }
       >
-        {/* Identity card */}
-        <View style={[styles.card, { backgroundColor: COLORS.card, borderColor: COLORS.border }, SHADOWS.small]}>
+        {loadError && (
+          <Text style={{ color: COLORS.error, fontSize: 13, textAlign: isRTL ? 'right' : 'left' }} onPress={() => void load()}>
+            {loadError} {isRTL ? 'اضغط لإعادة المحاولة.' : 'Tap to retry.'}
+          </Text>
+        )}
+        <HeroCard watermark="moped">
           <View style={[styles.identity, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            <View style={[styles.avatar, { backgroundColor: COLORS.primary + '18' }]}>
-              <MaterialCommunityIcons name="moped" size={30} color={COLORS.primary} />
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>{displayName.trim().charAt(0).toUpperCase()}</Text>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={{ color: COLORS.text, fontSize: 18, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' }}>
+              <Text style={[styles.heroName, { textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
                 {displayName}
               </Text>
-              {!!userProfile?.email && (
-                <Text style={{ color: COLORS.textSecondary, fontSize: 13, marginTop: 2, textAlign: isRTL ? 'right' : 'left' }}>
-                  {userProfile.email}
+              {!!realEmail(userProfile?.email) && (
+                <Text style={[styles.heroEmail, { textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
+                  {realEmail(userProfile?.email)}
                 </Text>
               )}
-              <View
-                style={[
-                  styles.statusPill,
-                  {
-                    backgroundColor: isApproved ? '#10b98118' : '#f59e0b18',
-                    alignSelf: isRTL ? 'flex-end' : 'flex-start',
-                  },
-                ]}
-              >
-                <MaterialCommunityIcons
-                  name={isApproved ? 'check-decagram' : 'clock-outline'}
-                  size={13}
-                  color={isApproved ? '#10b981' : '#f59e0b'}
-                />
-                <Text style={{ color: isApproved ? '#10b981' : '#f59e0b', fontSize: 12, fontWeight: '700' }}>
+            </View>
+          </View>
+          {!!courier && (
+            <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
+              <View style={[styles.heroChip, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                <MaterialCommunityIcons name={isApproved ? 'check-decagram' : 'clock-outline'} size={15} color="#fff" />
+                <Text style={styles.heroChipText}>
                   {isApproved
                     ? isRTL ? 'مندوب معتمد' : 'Approved courier'
                     : isRTL ? 'قيد المراجعة' : 'Under review'}
                 </Text>
               </View>
-              {/* Working status — reflects the online/offline switch on the
-                  Available tab. Only meaningful once approved. */}
+              {/* Working status: mirrors the switch on the Available tab. */}
               {isApproved && (
-                <View
-                  style={[
-                    styles.statusPill,
-                    {
-                      backgroundColor: courier?.available ? '#10b98118' : COLORS.border + '55',
-                      alignSelf: isRTL ? 'flex-end' : 'flex-start',
-                    },
-                  ]}
-                >
-                  <View
-                    style={{
-                      width: 8,
-                      height: 8,
-                      borderRadius: 4,
-                      backgroundColor: courier?.available ? '#10b981' : '#9CA3AF',
-                    }}
-                  />
-                  <Text style={{ color: courier?.available ? '#10b981' : COLORS.textSecondary, fontSize: 12, fontWeight: '700' }}>
-                    {courier?.available
+                <View style={[styles.heroChip, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
+                  <View style={[styles.heroDot, { opacity: courier.available ? 1 : 0.45 }]} />
+                  <Text style={styles.heroChipText}>
+                    {courier.available
                       ? isRTL ? 'متاح الآن' : 'Online'
                       : isRTL ? 'غير متاح' : 'Offline'}
                   </Text>
                 </View>
               )}
             </View>
-          </View>
-        </View>
+          )}
+        </HeroCard>
 
         {/* Performance — real numbers from the courier's own tasks. */}
-        <View style={[styles.card, { backgroundColor: COLORS.card, borderColor: COLORS.border }, SHADOWS.small]}>
+        <View style={{ gap: 12 }}>
           <Text style={[styles.sectionTitle, { color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }]}>
             {isRTL ? 'أدائي' : 'My performance'}
           </Text>
-          <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 10 }}>
-            <View style={[styles.statTile, { backgroundColor: COLORS.primary + '0F' }]}>
-              <Text style={{ color: COLORS.primary, fontSize: 22, fontWeight: '900' }}>
-                {stats?.completed ?? 0}
-              </Text>
-              <Text style={[styles.statLabel, { color: COLORS.textSecondary }]}>
-                {isRTL ? 'توصيلة مكتملة' : 'Completed'}
-              </Text>
-            </View>
-            <View style={[styles.statTile, { backgroundColor: '#10b9810F' }]}>
-              <Text style={{ color: '#10b981', fontSize: 22, fontWeight: '900' }}>
-                {(stats?.feesEarned ?? 0).toLocaleString('en-US')}
-              </Text>
-              <Text style={[styles.statLabel, { color: COLORS.textSecondary }]}>
-                {isRTL ? 'أجور (ر.س)' : 'Fees (SAR)'}
-              </Text>
-            </View>
-            <View style={[styles.statTile, { backgroundColor: '#0EA5E90F' }]}>
-              <Text style={{ color: '#0EA5E9', fontSize: 22, fontWeight: '900' }}>
-                {stats?.active ?? 0}
-              </Text>
-              <Text style={[styles.statLabel, { color: COLORS.textSecondary }]}>
-                {isRTL ? 'نشطة الآن' : 'Active now'}
-              </Text>
-            </View>
-            <View style={[styles.statTile, { backgroundColor: '#F59E0B0F' }]}>
-              <Text style={{ color: '#F59E0B', fontSize: 22, fontWeight: '900' }}>
-                {rating.count > 0 ? `★ ${rating.average.toFixed(1)}` : '★ —'}
-              </Text>
-              <Text style={[styles.statLabel, { color: COLORS.textSecondary }]}>
-                {rating.count > 0
-                  ? (isRTL ? `التقييم (${rating.count})` : `Rating (${rating.count})`)
-                  : (isRTL ? 'التقييم' : 'Rating')}
-              </Text>
-            </View>
+          <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', flexWrap: 'wrap', gap: 12 }}>
+            <StatTile
+              icon="check-circle-outline"
+              color={COLORS.primary}
+              value={formatAmount(stats?.completed)}
+              label={isRTL ? 'توصيلة مكتملة' : 'Completed'}
+              hint={
+                isRTL
+                  ? `${stats?.pickupCompleted ?? 0} استلام · ${stats?.returnCompleted ?? 0} إعادة`
+                  : `${stats?.pickupCompleted ?? 0} pickups · ${stats?.returnCompleted ?? 0} returns`
+              }
+            />
+            <StatTile
+              icon="star-outline"
+              color={COLORS.orange}
+              value={rating.count > 0 ? rating.average.toFixed(1) : '—'}
+              label={isRTL ? 'التقييم' : 'Rating'}
+              hint={
+                rating.count > 0
+                  ? isRTL ? `عدد التقييمات: ${rating.count}` : `Reviews: ${rating.count}`
+                  : isRTL ? 'لا توجد تقييمات بعد' : 'No reviews yet'
+              }
+            />
+            <StatTile
+              icon="cash"
+              color={COLORS.purple}
+              value={<>{formatAmount(stats?.feesEarned)} <Riyal bold size={18} /></>}
+              label={isRTL ? 'الأجور' : 'Fees'}
+              hint={isRTL ? 'من المهمات المكتملة' : 'From completed tasks'}
+            />
+            <StatTile
+              icon="progress-clock"
+              color={COLORS.info}
+              value={formatAmount(stats?.active)}
+              label={isRTL ? 'مهمات نشطة' : 'Active tasks'}
+              hint={isRTL ? 'قيد التنفيذ الآن' : 'In progress now'}
+            />
           </View>
-          {(stats?.completed ?? 0) > 0 && (
-            <Text style={{ color: COLORS.textSecondary, fontSize: 12, marginTop: 10, textAlign: isRTL ? 'right' : 'left' }}>
-              {isRTL
-                ? `${stats?.pickupCompleted ?? 0} استلام · ${stats?.returnCompleted ?? 0} إعادة`
-                : `${stats?.pickupCompleted ?? 0} pickups · ${stats?.returnCompleted ?? 0} returns`}
-            </Text>
-          )}
         </View>
 
         {/* Work profile */}
@@ -291,7 +277,7 @@ export default function CourierProfileScreen() {
             />
           )}
           <TouchableOpacity
-            style={[styles.editBtn, { borderColor: COLORS.primary }]}
+            style={[styles.editBtn, { flexDirection: isRTL ? 'row-reverse' : 'row', borderColor: COLORS.primary }]}
             onPress={() => router.push('/courier-onboarding' as any)}
             accessibilityRole="button"
           >
@@ -303,79 +289,59 @@ export default function CourierProfileScreen() {
         </View>
 
         {/* Settings & session */}
-        <View style={[styles.card, { backgroundColor: COLORS.card, borderColor: COLORS.border }, SHADOWS.small]}>
-          <Text style={[styles.sectionTitle, { color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }]}>
-            {isRTL ? 'الإعدادات' : 'Settings'}
-          </Text>
+        <ListGroup title={isRTL ? 'الإعدادات' : 'Settings'}>
           {/* Dark mode — direct toggle, same preference the whole app uses. */}
-          <View style={[styles.actionRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-            <MaterialCommunityIcons
-              name={isDark ? 'weather-night' : 'white-balance-sunny'}
-              size={20}
-              color={COLORS.text}
-            />
-            <Text style={[styles.actionText, { color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }]}>
-              {isRTL ? 'الوضع الداكن' : 'Dark mode'}
-            </Text>
-            <Switch
-              value={isDark}
-              onValueChange={toggleTheme}
-              trackColor={{ false: COLORS.border, true: COLORS.primary }}
-              thumbColor="#fff"
-              accessibilityLabel={isRTL ? 'تبديل الوضع الداكن' : 'Toggle dark mode'}
-            />
-          </View>
-          <TouchableOpacity
-            style={[styles.actionRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+          <ListRow
+            icon={isDark ? 'weather-night' : 'white-balance-sunny'}
+            label={isRTL ? 'الوضع الداكن' : 'Dark mode'}
+            trailing={
+              <Switch
+                value={isDark}
+                onValueChange={toggleTheme}
+                style={{ alignSelf: 'center' }}
+                trackColor={{ false: COLORS.border, true: COLORS.primary }}
+                thumbColor="#fff"
+                accessibilityLabel={isRTL ? 'تبديل الوضع الداكن' : 'Toggle dark mode'}
+              />
+            }
+          />
+          <ListRow
+            icon="translate"
+            label={isRTL ? 'اللغة' : 'Language'}
             onPress={() => setLanguage(isRTL ? 'en' : 'ar')}
-            accessibilityRole="button"
-          >
-            <MaterialCommunityIcons name="translate" size={20} color={COLORS.text} />
-            <Text style={[styles.actionText, { color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }]}>
-              {isRTL ? 'English' : 'العربية'}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.actionRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+            trailing={
+              <Text style={{ color: COLORS.primary, fontSize: 14, fontWeight: '600' }}>
+                {isRTL ? 'English' : 'العربية'}
+              </Text>
+            }
+          />
+          <ListRow
+            icon="bell-outline"
+            label={isRTL ? 'إعدادات الإشعارات' : 'Notification preferences'}
             onPress={() => router.push('/notifications-settings')}
-            accessibilityRole="button"
-          >
-            <MaterialCommunityIcons name="bell-outline" size={20} color={COLORS.text} />
-            <Text style={[styles.actionText, { color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }]}>
-              {isRTL ? 'إعدادات الإشعارات' : 'Notification preferences'}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.actionRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+          />
+          <ListRow
+            icon="account-cog-outline"
+            label={isRTL ? 'إعدادات الحساب' : 'Account settings'}
+            onPress={() => router.push('/settings')}
+          />
+          <ListRow
+            icon="lifebuoy"
+            label={isRTL ? 'المساعدة والدعم' : 'Help & support'}
             onPress={() => router.push('/contact')}
-            accessibilityRole="button"
-          >
-            <MaterialCommunityIcons name="lifebuoy" size={20} color={COLORS.text} />
-            <Text style={[styles.actionText, { color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }]}>
-              {isRTL ? 'المساعدة والدعم' : 'Help & support'}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.actionRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+          />
+          <ListRow
+            icon="swap-horizontal"
+            label={isRTL ? 'تبديل الدور' : 'Switch role'}
             onPress={() => router.replace('/role-selection')}
-            accessibilityRole="button"
-          >
-            <MaterialCommunityIcons name="swap-horizontal" size={20} color={COLORS.text} />
-            <Text style={[styles.actionText, { color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }]}>
-              {isRTL ? 'تبديل الدور' : 'Switch role'}
-            </Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.actionRow, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+          />
+          <ListRow
+            icon="logout"
+            label={isRTL ? 'تسجيل الخروج' : 'Sign out'}
             onPress={confirmSignOut}
-            accessibilityRole="button"
-          >
-            <MaterialCommunityIcons name="logout" size={20} color={COLORS.error} />
-            <Text style={[styles.actionText, { color: COLORS.error, textAlign: isRTL ? 'right' : 'left' }]}>
-              {isRTL ? 'تسجيل الخروج' : 'Sign out'}
-            </Text>
-          </TouchableOpacity>
-        </View>
+            danger
+          />
+        </ListGroup>
       </ScrollView>
     </SafeAreaView>
   );
@@ -383,9 +349,10 @@ export default function CourierProfileScreen() {
 
 const styles = StyleSheet.create({
   card: {
-    borderRadius: BORDER_RADIUS.lg,
+    borderRadius: BORDER_RADIUS.xl,
     borderWidth: 1,
-    padding: SPACING.lg,
+    padding: 18,
+    gap: 2,
   },
   identity: { alignItems: 'center', gap: 14 },
   avatar: {
@@ -394,25 +361,24 @@ const styles = StyleSheet.create({
     borderRadius: 30,
     alignItems: 'center',
     justifyContent: 'center',
+    backgroundColor: '#ffffff2E',
+    borderWidth: 2,
+    borderColor: '#ffffff66',
   },
-  statusPill: {
-    flexDirection: 'row',
+  avatarText: { color: '#fff', fontSize: 24, fontWeight: '700' },
+  heroName: { color: '#fff', fontSize: 20, fontWeight: '700' },
+  heroEmail: { color: '#ffffffe6', fontSize: 13, marginTop: 2 },
+  heroChip: {
     alignItems: 'center',
-    gap: 4,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 10,
-    marginTop: 6,
+    gap: 6,
+    borderRadius: BORDER_RADIUS.full,
+    backgroundColor: '#ffffff2E',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
-  sectionTitle: { fontSize: 15, fontWeight: '800', marginBottom: 12 },
-  statTile: {
-    flex: 1,
-    borderRadius: 14,
-    paddingVertical: 14,
-    alignItems: 'center',
-    gap: 3,
-  },
-  statLabel: { fontSize: 11, fontWeight: '700' },
+  heroChipText: { color: '#fff', fontSize: 13, fontWeight: '600' },
+  heroDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#fff' },
+  sectionTitle: { fontSize: 18, fontWeight: '700' },
   row: { alignItems: 'center', gap: 12, paddingVertical: 8 },
   rowIcon: {
     width: 34,
@@ -431,6 +397,4 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     marginTop: 10,
   },
-  actionRow: { alignItems: 'center', gap: 12, paddingVertical: 12 },
-  actionText: { fontSize: 15, fontWeight: '600', flex: 1 },
 });

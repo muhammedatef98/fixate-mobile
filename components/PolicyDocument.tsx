@@ -16,7 +16,7 @@ function renderInline(text: string, style: any) {
   const parts = text.split(/(\*\*[^*]+\*\*)/g).filter((p) => p.length > 0);
   return parts.map((p, i) =>
     p.startsWith('**') && p.endsWith('**') ? (
-      <Text key={i} style={[style, { fontWeight: '800' }]}>
+      <Text key={i} style={[style, { fontWeight: '700' }]}>
         {p.slice(2, -2)}
       </Text>
     ) : (
@@ -77,7 +77,7 @@ const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     h1: {
       fontSize: 22,
-      fontWeight: '800',
+      fontWeight: '700',
       color: C.text,
       marginBottom: 8,
       textAlign: isRTL ? 'right' : 'left',
@@ -97,7 +97,7 @@ const createStyles = (C: any, isRTL: boolean) =>
     },
     h2: {
       fontSize: 16,
-      fontWeight: '800',
+      fontWeight: '700',
       color: C.text,
       flex: 1,
       textAlign: isRTL ? 'right' : 'left',

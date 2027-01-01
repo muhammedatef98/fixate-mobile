@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { deviceIcon } from '../utils/deviceIcon';
 import {
   View,
   Text,
@@ -21,14 +22,12 @@ import {
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { MaterialIcons, MaterialCommunityIcons, Ionicons } from '@expo/vector-icons';
-import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../constants/theme';
 import { useApp } from '../contexts/AppContext';
 import { requests, auth } from '../lib/supabase-api';
 import type { Order } from '../lib/supabase-api';
 import { logger } from '../utils/logger';
-import LiveTrackingMap from '../components/LiveTrackingMap';
 import * as reviewService from '../services/reviewService';
 import { supabase } from '../services/supabaseClient';
 import ImageViewer from '../components/ImageViewer';
@@ -57,6 +56,11 @@ import { getPendingOfferCount, subscribeToOrderOffers } from '../services/offerM
 import { formatAppDate } from '../lib/formatDate';
 import GearLoader from '../components/GearLoader';
 import { getOrderStatusColor, ORDER_STATUS_LABELS_AR, ORDER_STATUS_LABELS_EN } from '../types/order';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import { deviceName } from '../utils/deviceName';
+import HeroCard from '../components/ui/HeroCard';
+import ErrorState from '../components/ErrorState';
+import { EmptyState } from '../components/ui/EmptyState';
 
 const ORDER_TIMELINE: { status: string; arLabel: string; enLabel: string; icon: string }[] = [
   { status: 'pending', arLabel: 'بانتظار العروض', enLabel: 'Awaiting offers', icon: 'clock-outline' },
@@ -74,6 +78,8 @@ const ORDER_TIMELINE: { status: string; arLabel: string; enLabel: string; icon: 
   // happy-path stepper (filtered below alongside 'cancelled').
   { status: 'quoted', arLabel: 'بانتظار تأكيد السعر', enLabel: 'Price confirmation', icon: 'cash-check' },
 ];
+
+const PROGRESS_STEPS = ORDER_TIMELINE.filter((step) => step.status !== 'cancelled' && step.status !== 'quoted');
 
 // How many status-log rows a FINISHED order shows before "View more". Three is
 // enough to carry the ending (e.g. delivering → delivered → completed) without
@@ -94,6 +100,7 @@ export default function OrderDetailsScreen() {
 
   const [order, setOrder] = useState<Order | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [userType, setUserType] = useState<'customer' | 'technician'>('customer');
   const [myUserId, setMyUserId] = useState<string | null>(null);
   const [myRating, setMyRating] = useState<number>(0);
@@ -136,14 +143,11 @@ export default function OrderDetailsScreen() {
   };
 
   // FEAT-04/05 — refs + animation state for the status hero and stepper.
-  const timelineRef = useRef<ScrollView>(null);
   const statusAnim = useRef(new Animated.Value(1)).current;
   const statusTranslate = useRef(new Animated.Value(0)).current;
   const prevStatusRef = useRef<string | null>(null);
   const [reduceMotion, setReduceMotion] = useState(false);
 
-  // Approx width of one stepper item: circle (38) + connector block (28 + 12).
-  const STEP_ITEM_WIDTH = 78;
 
   useEffect(() => {
     AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion).catch(() => {});
@@ -196,23 +200,6 @@ export default function OrderDetailsScreen() {
     }
     prevStatusRef.current = order.status;
   }, [order?.status, reduceMotion]);
-
-  // FEAT-05 — on load / status change, scroll the horizontal stepper so the
-  // active stage is in view rather than the far end of the bar. RTL reverses
-  // the stage order (stage 1 on the right), so the active index is mirrored.
-  useEffect(() => {
-    if (!order) return;
-    const steps = ORDER_TIMELINE.filter((s) => s.status !== 'cancelled' && s.status !== 'quoted');
-    const cur = Math.min(
-      steps.findIndex((s) => s.status === order.status),
-      steps.length - 1
-    );
-    if (cur < 0) return;
-    const orderedIndex = isRTL ? steps.length - 1 - cur : cur;
-    const x = Math.max(0, orderedIndex * STEP_ITEM_WIDTH - STEP_ITEM_WIDTH);
-    const t = setTimeout(() => timelineRef.current?.scrollTo({ x, animated: true }), 350);
-    return () => clearTimeout(t);
-  }, [order?.status, isRTL]);
 
   useEffect(() => {
     if (!order) return;
@@ -358,9 +345,11 @@ export default function OrderDetailsScreen() {
     try {
       const orderData = await requests.getById(id as string);
       setOrder(orderData);
+      setLoadFailed(false);
       await resolveAndSetUrls(orderData);
     } catch (error) {
       logger.error('Error loading order:', error);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -385,15 +374,26 @@ export default function OrderDetailsScreen() {
     );
   }
 
+  if (!order && loadFailed) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
+        <ScreenHeader title={isRTL ? 'تفاصيل الطلب' : 'Order details'} onBack={() => safeBack('/(customer)/orders')} />
+        <ErrorState onRetry={() => { setLoading(true); void loadOrderDetails(); }} />
+      </SafeAreaView>
+    );
+  }
+
   if (!order) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
-        <View style={styles.errorContainer}>
-          <MaterialIcons name="error-outline" size={64} color={COLORS.textSecondary} />
-          <Text style={[styles.errorText, { color: COLORS.textSecondary }]}>
-            {isRTL ? 'لم يتم العثور على الطلب' : 'Order not found'}
-          </Text>
-        </View>
+        <ScreenHeader title={isRTL ? 'تفاصيل الطلب' : 'Order details'} onBack={() => safeBack('/(customer)/orders')} />
+        <EmptyState
+          icon="file-search-outline"
+          title={isRTL ? 'لم يتم العثور على الطلب' : 'Order not found'}
+          description={isRTL ? 'ربما تم حذفه أو لم تعد طرفاً فيه.' : "It may have been removed, or it's no longer yours to view."}
+          actionLabel={isRTL ? 'رجوع' : 'Go back'}
+          onAction={() => safeBack('/(customer)/orders')}
+        />
       </SafeAreaView>
     );
   }
@@ -420,7 +420,18 @@ export default function OrderDetailsScreen() {
     historyCollapsible && !historyExpanded
       ? timeline.slice(-HISTORY_COLLAPSED_COUNT)
       : timeline;
-  const statusColor = getStatusColor(order.status);
+  const statusMeta = ORDER_TIMELINE.find((step) => step.status === order.status);
+  const statusIcon = (statusMeta?.icon ??
+    (order.status === 'rejected'
+      ? 'close-octagon'
+      : order.status === 'expired'
+        ? 'timer-off-outline'
+        : 'progress-clock')) as keyof typeof MaterialCommunityIcons.glyphMap;
+  const statusLabel = isRTL
+    ? statusMeta?.arLabel ?? (order.status === 'rejected' ? 'مرفوض' : order.status === 'expired' ? 'انتهت المهلة' : '')
+    : statusMeta?.enLabel ?? (order.status === 'rejected' ? 'Rejected' : order.status === 'expired' ? 'Expired' : '');
+  const progressIndex = PROGRESS_STEPS.findIndex((step) => step.status === order.status);
+  const nextStep = PROGRESS_STEPS[progressIndex + 1];
   const orderFulfillment = (order as any).fulfillment_type ?? order.service_type;
   const usesServiceCenter = orderFulfillment === 'personal_handoff';
   // Payment architecture v2 — all money figures derive from one helper so
@@ -434,23 +445,10 @@ export default function OrderDetailsScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={COLORS.background} />
 
-      <View style={[
-        { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between',
-          paddingHorizontal: 16, paddingVertical: 12, backgroundColor: COLORS.card, borderBottomWidth: 1, borderBottomColor: COLORS.border }
-      ]}>
-        <TouchableOpacity
-          onPress={() => safeBack('/(customer)/orders')}
-          style={{ padding: 6 }}
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        >
-          <RTLIonicon name="chevron-back" size={26} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={{ fontSize: 17, fontWeight: '700', color: COLORS.text }}>
-          {isRTL ? 'تفاصيل الطلب' : 'Order Details'}
-        </Text>
-        <View style={{ width: 32 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'تفاصيل الطلب' : 'Order Details'}
+        onBack={() => safeBack('/(customer)/orders')}
+      />
 
       {/* Rating/review keyboard fix: the whole content column lives inside a
           KeyboardAvoidingView so the review input at the bottom stays visible
@@ -473,51 +471,55 @@ export default function OrderDetailsScreen() {
           />
         }
       >
-        {/* Prominent status hero (FEAT-04 animated on status change) */}
+        {/* Status hero: where the order stands and how far it has come. */}
         <Animated.View
-          style={[
-            styles.heroStatus,
-            { backgroundColor: statusColor, opacity: statusAnim, transform: [{ translateY: statusTranslate }] },
-          ]}
+          style={[styles.heroStatus, { opacity: statusAnim, transform: [{ translateY: statusTranslate }] }]}
         >
-          <MaterialCommunityIcons
-            name={
-              (ORDER_TIMELINE.find(t => t.status === order.status)?.icon as any) ||
-              (order.status === 'rejected'
-                ? 'close-octagon'
-                : order.status === 'expired'
-                  ? 'timer-off-outline'
-                  : 'progress-clock')
-            }
-            size={36}
-            color="#fff"
-          />
-          <Text style={styles.heroStatusLabel}>
-            {isRTL
-              ? ORDER_TIMELINE.find(t => t.status === order.status)?.arLabel ??
-                (order.status === 'rejected' ? 'مرفوض' : order.status === 'expired' ? 'انتهت المهلة' : '')
-              : ORDER_TIMELINE.find(t => t.status === order.status)?.enLabel ??
-                (order.status === 'rejected' ? 'Rejected' : order.status === 'expired' ? 'Expired' : '')}
-          </Text>
-          <TouchableOpacity
-            onPress={copyOrderRef}
-            activeOpacity={0.7}
-            accessibilityRole="button"
-            accessibilityLabel={isRTL ? 'نسخ رقم الطلب' : 'Copy order number'}
-            style={styles.heroOrderIdRow}
-          >
-            <Text style={styles.heroStatusOrderId}>
-              {(order as any).order_number ?? `#${order.id?.slice(0, 8)}`}
-            </Text>
-            <MaterialCommunityIcons
-              name={copiedRef ? 'check' : 'content-copy'}
-              size={13}
-              color="rgba(255,255,255,0.85)"
-            />
-            {copiedRef && (
-              <Text style={styles.heroCopiedText}>{isRTL ? 'تم النسخ' : 'Copied'}</Text>
+          <HeroCard watermark={statusIcon} muted={isCancelled}>
+            <View style={styles.heroTop}>
+              <View style={styles.heroStatusIcon}>
+                <MaterialCommunityIcons name={statusIcon} size={26} color="#fff" />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.heroStatusLabel}>{statusLabel}</Text>
+                <TouchableOpacity
+                  onPress={copyOrderRef}
+                  activeOpacity={0.7}
+                  hitSlop={10}
+                  accessibilityRole="button"
+                  accessibilityLabel={isRTL ? 'نسخ رقم الطلب' : 'Copy order number'}
+                  style={styles.heroOrderIdRow}
+                >
+                  <Text style={styles.heroStatusOrderId}>
+                    {(order as any).order_number ?? `#${order.id?.slice(0, 8)}`}
+                  </Text>
+                  <MaterialCommunityIcons name={copiedRef ? 'check' : 'content-copy'} size={14} color="#ffffffd9" />
+                  {copiedRef && (
+                    <Text style={styles.heroCopiedText}>{isRTL ? 'تم النسخ' : 'Copied'}</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            </View>
+            {!isCancelled && progressIndex >= 0 && (
+              <>
+                <View style={styles.heroBar}>
+                  {PROGRESS_STEPS.map((step, index) => (
+                    <View
+                      key={step.status}
+                      style={[styles.heroBarStep, index <= progressIndex && styles.heroBarStepDone]}
+                    />
+                  ))}
+                </View>
+                <Text style={styles.heroProgress}>
+                  {nextStep
+                    ? isRTL
+                      ? `خطوة ${progressIndex + 1} من ${PROGRESS_STEPS.length}، التالي: ${nextStep.arLabel}`
+                      : `Step ${progressIndex + 1} of ${PROGRESS_STEPS.length}, next: ${nextStep.enLabel}`
+                    : isRTL ? 'اكتملت كل الخطوات' : 'All steps done'}
+                </Text>
+              </>
             )}
-          </TouchableOpacity>
+          </HeroCard>
         </Animated.View>
 
         {/* Estimated repair time — the technician's repair-duration promise,
@@ -605,7 +607,7 @@ export default function OrderDetailsScreen() {
                   style={{
                     flex: 1,
                     color: COLORS.text,
-                    fontSize: 13.5,
+                    fontSize: 14,
                     fontWeight: '700',
                     lineHeight: 19,
                     textAlign: isRTL ? 'right' : 'left',
@@ -643,7 +645,7 @@ export default function OrderDetailsScreen() {
                     accessibilityLabel={label}
                   >
                     <MaterialCommunityIcons name="handshake" size={18} color="#fff" />
-                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13.5 }}>
+                    <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>
                       {label}
                     </Text>
                   </TouchableOpacity>
@@ -690,7 +692,7 @@ export default function OrderDetailsScreen() {
                       borderTopColor: COLORS.primary + '30',
                     }}
                   >
-                    <Text style={{ color: COLORS.textSecondary, fontSize: 12.5, fontWeight: '700' }}>
+                    <Text style={{ color: COLORS.textSecondary, fontSize: 13, fontWeight: '700' }}>
                       {given
                         ? (isRTL ? 'تقييمك للمندوب — اضغط للتعديل' : 'Your courier rating — tap to edit')
                         : (isRTL ? 'قيّم مندوب التوصيل' : 'Rate the courier')}
@@ -738,7 +740,7 @@ export default function OrderDetailsScreen() {
                     accessibilityLabel={isRTL ? 'مراسلة المندوب' : 'Chat with the courier'}
                   >
                     <MaterialCommunityIcons name="chat-outline" size={17} color="#fff" />
-                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13.5 }}>
+                    <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>
                       {isRTL ? 'مراسلة المندوب' : 'Chat courier'}
                     </Text>
                   </TouchableOpacity>
@@ -767,7 +769,7 @@ export default function OrderDetailsScreen() {
                       accessibilityLabel={isRTL ? 'تتبع المندوب' : 'Track courier'}
                     >
                       <MaterialCommunityIcons name="map-marker-path" size={17} color="#fff" />
-                      <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13.5 }}>
+                      <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>
                         {isRTL ? 'تتبع المندوب' : 'Track courier'}
                       </Text>
                     </TouchableOpacity>
@@ -778,110 +780,20 @@ export default function OrderDetailsScreen() {
           );
         })()}
 
-        {/* Technician live tracking — MOBILE technician orders only: he is the
-            one travelling to the customer. On pickup & delivery orders all the
-            movement is the courier's, tracked from the custody strip above. */}
-        {!isCancelled &&
-          order.technician_id &&
-          orderFulfillment === 'mobile' &&
-          ['accepted', 'picking_up', 'diagnosing', 'repairing', 'delivering'].includes(order.status) && (
-            <View style={{ paddingHorizontal: SPACING.lg, marginBottom: SPACING.md }}>
-              <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-                <MaterialCommunityIcons name="map-marker-account" size={18} color={COLORS.primary} />
-                <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 15 }}>
-                  {isRTL ? 'تتبّع الفني' : 'Track your technician'}
-                </Text>
-              </View>
-              <LiveTrackingMap
-                orderId={order.id as string}
-                customerLat={order.latitude as any}
-                customerLng={order.longitude as any}
-              />
-            </View>
-          )}
-
-        {!isCancelled && (() => {
-          // Drop the "cancelled" terminal state from the happy-path timeline
-          // so it doesn't show as a step every customer is heading toward.
-          const visibleSteps = ORDER_TIMELINE.filter((s) => s.status !== 'cancelled' && s.status !== 'quoted');
-          const visibleCurrent = Math.min(
-            visibleSteps.findIndex((s) => s.status === order.status),
-            visibleSteps.length - 1,
-          );
-          // FEAT-05 — compute the per-step nodes in logical order (so the
-          // completed / current / line-fill logic stays correct), then reverse
-          // the rendered order for RTL so stage 1 sits on the right and the
-          // progress flows leftward. Layout direction stays a plain 'row', which
-          // keeps scroll offsets predictable for the initial-scroll effect.
-          const nodes = visibleSteps.map((step, index) => {
-            const isCompleted = visibleCurrent >= 0 && index <= visibleCurrent;
-            const isCurrent = index === visibleCurrent;
-            const isLast = index === visibleSteps.length - 1;
-            const lineFilled = visibleCurrent >= 0 && index < visibleCurrent;
-            return (
-              <View key={step.status} style={styles.timelineItem}>
-                <View
-                  style={[
-                    styles.timelineCircle,
-                    {
-                      backgroundColor: isCompleted ? getStatusColor(step.status) : COLORS.border,
-                      borderColor: isCurrent ? getStatusColor(step.status) : 'transparent',
-                      borderWidth: isCurrent ? 3 : 0,
-                    },
-                  ]}
-                >
-                  <MaterialCommunityIcons
-                    name={step.icon as any}
-                    size={18}
-                    color={isCompleted ? '#fff' : COLORS.textSecondary}
-                  />
-                </View>
-                {!isLast && (
-                  <View
-                    style={[
-                      styles.timelineLine,
-                      { backgroundColor: lineFilled ? getStatusColor(step.status) : COLORS.border },
-                    ]}
-                  />
-                )}
-              </View>
-            );
-          });
-          const orderedNodes = isRTL ? [...nodes].reverse() : nodes;
-          return (
-            <Animated.View
-              style={[
-                styles.timelineCard,
-                { backgroundColor: COLORS.card, opacity: statusAnim, transform: [{ translateY: statusTranslate }] },
-                SHADOWS.small,
-              ]}
-            >
-              <ScrollView
-                ref={timelineRef}
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                contentContainerStyle={styles.timelineScroll}
-              >
-                {orderedNodes}
-              </ScrollView>
-            </Animated.View>
-          );
-        })()}
-
         {/* FEAT-03 — rejection notice shown to the client when a technician
             declined the request, with the reason they provided. Warm,
             apologetic tone + a CTA to encourage re-submitting a new request. */}
         {order.status === 'rejected' && (
-          <View style={[styles.card, { backgroundColor: '#FEF2F2', borderColor: '#FECACA', borderWidth: 1 }, SHADOWS.small]}>
+          <View style={[styles.card, { backgroundColor: COLORS.errorSoft, borderColor: COLORS.error, borderWidth: 1 }, SHADOWS.small]}>
             <View style={[styles.cardHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-              <MaterialCommunityIcons name="emoticon-sad-outline" size={24} color="#DC2626" />
-              <Text style={[styles.cardTitle, { color: '#991B1B' }]}>
+              <MaterialCommunityIcons name="emoticon-sad-outline" size={24} color={COLORS.error} />
+              <Text style={[styles.cardTitle, { color: COLORS.error }]}>
                 {isRTL ? 'نعتذر منك' : 'We’re sorry'}
               </Text>
             </View>
             <Text
               style={{
-                color: '#7F1D1D',
+                color: COLORS.text,
                 fontSize: 15,
                 lineHeight: 23,
                 marginTop: 8,
@@ -899,7 +811,7 @@ export default function OrderDetailsScreen() {
             </Text>
             <Text
               style={{
-                color: '#9F4444',
+                color: COLORS.textSecondary,
                 fontSize: 13,
                 lineHeight: 20,
                 marginTop: 8,
@@ -918,7 +830,7 @@ export default function OrderDetailsScreen() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 8,
-                backgroundColor: '#DC2626',
+                backgroundColor: COLORS.primary,
                 paddingVertical: 13,
                 borderRadius: BORDER_RADIUS.md,
                 marginTop: 14,
@@ -926,7 +838,7 @@ export default function OrderDetailsScreen() {
               accessibilityRole="button"
             >
               <Ionicons name="add-circle-outline" size={18} color="#fff" />
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>
+              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>
                 {isRTL ? 'إنشاء طلب جديد' : 'Create a new request'}
               </Text>
             </TouchableOpacity>
@@ -963,7 +875,7 @@ export default function OrderDetailsScreen() {
               accessibilityRole="button"
             >
               <Ionicons name="add-circle-outline" size={18} color="#fff" />
-              <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>
+              <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>
                 {isRTL ? 'إنشاء طلب جديد' : 'Create a new request'}
               </Text>
             </TouchableOpacity>
@@ -973,7 +885,7 @@ export default function OrderDetailsScreen() {
         {/* Device Information Card */}
         <View style={[styles.card, { backgroundColor: COLORS.card }, SHADOWS.small]}>
           <View style={styles.cardHeader}>
-            <MaterialCommunityIcons name="cellphone" size={24} color={COLORS.primary} />
+            <MaterialCommunityIcons name={deviceIcon(order?.service_id)} size={24} color={COLORS.primary} />
             <Text style={[styles.cardTitle, { color: COLORS.text }]}>
               {isRTL ? 'معلومات الجهاز' : 'Device Information'}
             </Text>
@@ -985,7 +897,7 @@ export default function OrderDetailsScreen() {
                 {isRTL ? 'الجهاز' : 'Device'}
               </Text>
               <Text style={[styles.infoValue, { color: COLORS.text }]}>
-                {order.device_brand} {order.device_model}
+                {deviceName(order.device_brand, order.device_model)}
               </Text>
             </View>
 
@@ -1019,7 +931,7 @@ export default function OrderDetailsScreen() {
                 </Text>
                 <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginTop: 4 }}>
                   {resolvedUrls.map((url, idx) => (
-                    <TouchableOpacity
+                    <TouchableOpacity accessibilityLabel={isRTL ? 'عرض الصورة' : 'View photo'}
                       key={idx}
                       onPress={() => { setViewerIndex(idx); setViewerOpen(true); }}
                       activeOpacity={0.85}
@@ -1237,7 +1149,7 @@ export default function OrderDetailsScreen() {
                   </View>
                 )}
                 <View style={styles.priceRow}>
-                  <Text style={[styles.priceLabel, { color: COLORS.text, fontWeight: '800' }]}>
+                  <Text style={[styles.priceLabel, { color: COLORS.text, fontWeight: '700' }]}>
                     {isRTL ? 'الإجمالي' : 'Total'}
                   </Text>
                   <Text style={[styles.priceAmount, { color: COLORS.primary }]}>
@@ -1476,17 +1388,9 @@ export default function OrderDetailsScreen() {
 
               <TouchableOpacity
                 style={[styles.actionButton, { backgroundColor: '#10B981', flex: 1 }, SHADOWS.small]}
-                onPress={async () => {
-                  let phone = order.technician_phone;
-                  if (!phone) {
-                    try {
-                      const { data } = await import('../lib/supabase').then(m => m.supabase
-                        .from('technicians').select('phone').eq('user_id', order.technician_id!).maybeSingle());
-                      phone = (data as any)?.phone;
-                    } catch (e) {
-                      logger.warn('order-details: technician phone lookup failed', e);
-                    }
-                  }
+                onPress={() => {
+                  // Filled by the DB when a technician is assigned.
+                  const phone = order.technician_phone;
                   if (!phone) {
                     Alert.alert(
                       isRTL ? 'تنبيه' : 'Notice',
@@ -1618,7 +1522,7 @@ export default function OrderDetailsScreen() {
                     marginTop: 12,
                     borderWidth: 1,
                     borderColor: COLORS.primary,
-                    borderRadius: 12,
+                    borderRadius: 14,
                     paddingVertical: 10,
                     alignItems: 'center',
                     flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -1628,7 +1532,7 @@ export default function OrderDetailsScreen() {
                   accessibilityRole="button"
                 >
                   <MaterialIcons name="edit" size={16} color={COLORS.primary} />
-                  <Text style={{ color: COLORS.primary, fontWeight: '800', fontSize: 13.5 }}>
+                  <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 14 }}>
                     {isRTL ? 'تعديل التقييم' : 'Edit rating'}
                   </Text>
                 </TouchableOpacity>
@@ -1648,7 +1552,7 @@ export default function OrderDetailsScreen() {
                   style={{
                     marginTop: 12,
                     minHeight: 70,
-                    borderRadius: 12,
+                    borderRadius: 14,
                     borderWidth: 1,
                     borderColor: COLORS.border,
                     backgroundColor: COLORS.background,
@@ -1665,14 +1569,14 @@ export default function OrderDetailsScreen() {
                   style={{
                     marginTop: 12,
                     backgroundColor: myRating < 1 ? COLORS.border : COLORS.primary,
-                    borderRadius: 12,
+                    borderRadius: 14,
                     paddingVertical: 12,
                     alignItems: 'center',
                     opacity: submittingRating ? 0.6 : 1,
                   }}
                   accessibilityRole="button"
                 >
-                  <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>
+                  <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>
                     {submittingRating
                       ? (isRTL ? 'جارٍ الإرسال...' : 'Submitting...')
                       : hasReviewed
@@ -1705,98 +1609,26 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   errorContainer: { flex: 1, justifyContent: 'center', alignItems: 'center' },
   errorText: { fontSize: 16, marginTop: 16 },
 
-  header: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    height: 56,
-    borderBottomWidth: 1,
-  },
-  backButton: { padding: 8 },
-
   scrollView: { flex: 1 },
 
-  heroStatus: {
-    margin: 16,
-    borderRadius: 20,
-    paddingVertical: 32,
-    paddingHorizontal: 20,
+  heroStatus: { margin: 16 },
+  heroTop: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 14 },
+  heroStatusIcon: {
+    width: 54,
+    height: 54,
+    borderRadius: 27,
     alignItems: 'center',
-    gap: 8,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 6,
-  },
-  heroStatusLabel: { color: '#fff', fontSize: 24, fontWeight: 'bold', textAlign: 'center' },
-  heroStatusOrderId: { color: 'rgba(255,255,255,0.85)', fontSize: 13, fontWeight: '600' },
-  heroOrderIdRow: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 4,
-    paddingVertical: 2,
-  },
-  heroCopiedText: { color: '#fff', fontSize: 11, fontWeight: '700' },
-
-  headerSection: {
-    paddingHorizontal: 16,
-    paddingVertical: 16,
-    gap: 12,
-  },
-  orderIdRow: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  orderIdLabel: { fontSize: 14, fontWeight: '500' },
-  orderId: { fontSize: 16, fontWeight: 'bold' },
-
-  statusBadge: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-    alignSelf: isRTL ? 'flex-end' : 'flex-start',
-    gap: 8,
-  },
-  statusDot: { width: 8, height: 8, borderRadius: 4 },
-  statusText: { fontSize: 13, fontWeight: '600' },
-
-  timelineCard: {
-    marginHorizontal: 16,
-    marginBottom: 16,
-    paddingVertical: 18,
-    borderRadius: BORDER_RADIUS.md,
-    overflow: 'hidden',
-  },
-  // Horizontal scroller — gives every step real breathing room instead of
-  // squashing 11 circles into ~32px each.
-  timelineScroll: {
-    alignItems: 'center',
-    paddingHorizontal: 18,
-  },
-  timelineItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  timelineCircle: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
     justifyContent: 'center',
-    alignItems: 'center',
+    backgroundColor: '#ffffff33',
   },
-  // Connector line lives between circles, not as a per-item flex child, so
-  // the spacing is a fixed visual gap regardless of how many steps render.
-  timelineLine: {
-    height: 2,
-    width: 28,
-    marginHorizontal: 6,
-    borderRadius: 2,
-  },
+  heroStatusLabel: { color: '#fff', fontSize: 22, lineHeight: 32, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
+  heroStatusOrderId: { color: '#ffffffd9', fontSize: 13, fontWeight: '600' },
+  heroOrderIdRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6 },
+  heroCopiedText: { color: '#fff', fontSize: 11, fontWeight: '700' },
+  heroBar: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 4, marginTop: 20 },
+  heroBarStep: { flex: 1, height: 5, borderRadius: 3, backgroundColor: '#ffffff40' },
+  heroBarStepDone: { backgroundColor: '#fff' },
+  heroProgress: { color: '#ffffffe6', fontSize: 13, lineHeight: 20, marginTop: 10, textAlign: isRTL ? 'right' : 'left' },
 
   card: {
     marginHorizontal: 16,
@@ -1820,7 +1652,6 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  infoBlock: { width: '100%' },
   infoLabel: { fontSize: 13, fontWeight: '500', textAlign: isRTL ? 'right' : 'left' },
   infoValue: {
     fontSize: 14,
@@ -1838,7 +1669,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     alignItems: 'center',
   },
   priceLabel: { fontSize: 14, fontWeight: '500', textAlign: isRTL ? 'right' : 'left' },
-  priceAmount: { fontSize: 20, fontWeight: 'bold' },
+  priceAmount: { fontSize: 20, fontWeight: '700' },
   historyCard: {
     marginHorizontal: 16,
     marginBottom: 12,
@@ -1847,13 +1678,13 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     padding: 16,
   },
   historyHeader: { alignItems: 'center', gap: 8, marginBottom: 14 },
-  historyTitle: { fontSize: 15, fontWeight: '800' },
+  historyTitle: { fontSize: 15, fontWeight: '700' },
   historyRow: { alignItems: 'stretch', gap: 12 },
   historyRail: { width: 14, alignItems: 'center' },
   historyDot: { width: 12, height: 12, borderRadius: 6, marginTop: 2 },
   historyLine: { width: 2, flex: 1, marginTop: 2 },
-  historyStatus: { fontSize: 14, fontWeight: '800' },
-  historyMeta: { fontSize: 11.5, fontWeight: '600', marginTop: 3 },
+  historyStatus: { fontSize: 14, fontWeight: '700' },
+  historyMeta: { fontSize: 12, fontWeight: '600', marginTop: 3 },
   historyNote: { fontSize: 12, marginTop: 3, lineHeight: 18 },
   historyCountPill: {
     minWidth: 22,
@@ -1863,7 +1694,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  historyCountText: { fontSize: 11, fontWeight: '800' },
+  historyCountText: { fontSize: 11, fontWeight: '700' },
   historyToggle: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
     alignItems: 'center',
@@ -1873,7 +1704,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     paddingTop: 12,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
-  historyToggleText: { fontSize: 13, fontWeight: '800' },
+  historyToggleText: { fontSize: 13, fontWeight: '700' },
 
   actionContainer: {
     paddingHorizontal: 16,

@@ -143,6 +143,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  title: { color: '#fff', fontSize: 13, fontWeight: '800' },
+  title: { color: '#fff', fontSize: 13, fontWeight: '700' },
   subtitle: { color: 'rgba(255,255,255,0.85)', fontSize: 11, marginTop: 1 },
 });

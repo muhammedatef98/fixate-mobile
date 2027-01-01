@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -12,7 +12,6 @@ import {
   Alert,
   Image,
   KeyboardAvoidingView,
-  Platform,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -20,7 +19,6 @@ import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../../constants/theme';
-import { RTLIonicon } from '../../components/RTLIcon';
 import ImagePickerSheet from '../../components/ImagePickerSheet';
 import { supabase } from '../../services/supabaseClient';
 import {
@@ -29,6 +27,9 @@ import {
 } from '../../services/technicianOnboardingService';
 import { getFriendlyError } from '../../utils/errorMessages';
 import { logger } from '../../utils/logger';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import { specialtyLabel } from '../../utils/specialtyLabel';
+import ErrorState from '../../components/ErrorState';
 
 /**
  * Skills & Experience — the approved technician's own editor for
@@ -54,6 +55,7 @@ export default function TechnicianSkillsScreen() {
   const styles = makeStyles(C, isRTL, SHADOWS);
 
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [saving, setSaving] = useState(false);
 
   const [specialties, setSpecialties] = useState<string[]>([]);
@@ -70,11 +72,11 @@ export default function TechnicianSkillsScreen() {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [addingCert, setAddingCert] = useState(false);
 
-  useEffect(() => {
-    (async () => {
+  const load = useCallback(async () => {
       if (!user) return;
       try {
         const t = await getMyTechnicianProfile(user.id);
+        setLoadFailed(false);
         if (t) {
           setSpecialties(Array.isArray(t.specialization) ? t.specialization : []);
           setYears(t.years_of_experience != null ? String(t.years_of_experience) : '');
@@ -83,11 +85,13 @@ export default function TechnicianSkillsScreen() {
         }
       } catch (e) {
         logger.warn('load technician skills failed', e);
+        setLoadFailed(true);
       } finally {
         setLoading(false);
       }
-    })();
   }, [user?.id]);
+
+  useEffect(() => { void load(); }, [load]);
 
   const addSpecialty = () => {
     const s = newSpecialty.trim();
@@ -199,16 +203,16 @@ export default function TechnicianSkillsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn} accessibilityRole="button">
-          <RTLIonicon name="chevron-back" size={22} color={C.text} />
-        </TouchableOpacity>
-        <Text style={styles.title}>{isRTL ? 'المهارات والخبرات' : 'Skills & Experience'}</Text>
-        <View style={{ width: 36 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'المهارات والخبرات' : 'Skills & Experience'}
+        onBack={() => router.back()}
+      />
 
       {loading ? (
         <ActivityIndicator color={C.primary} style={{ marginTop: 40 }} />
+      ) : loadFailed ? (
+        // An empty form here could be saved over the real profile.
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : (
         <KeyboardAvoidingView style={{ flex: 1 }} behavior="padding">
           <ScrollView contentContainerStyle={{ padding: SPACING.m, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
@@ -217,7 +221,7 @@ export default function TechnicianSkillsScreen() {
             <View style={styles.chipsWrap}>
               {specialties.map((s) => (
                 <View key={s} style={[styles.chip, { backgroundColor: C.primary + '14', borderColor: C.primary + '40' }]}>
-                  <Text style={[styles.chipText, { color: C.primary }]}>{s}</Text>
+                  <Text style={[styles.chipText, { color: C.primary }]}>{specialtyLabel(s, isRTL)}</Text>
                   <TouchableOpacity onPress={() => removeSpecialty(s)} accessibilityLabel={isRTL ? 'إزالة' : 'Remove'}>
                     <Ionicons name="close-circle" size={16} color={C.primary} />
                   </TouchableOpacity>
@@ -239,7 +243,7 @@ export default function TechnicianSkillsScreen() {
                 style={styles.input}
                 returnKeyType="done"
               />
-              <TouchableOpacity onPress={addSpecialty} style={[styles.addBtn, { backgroundColor: C.primary }]} accessibilityRole="button">
+              <TouchableOpacity accessibilityLabel={isRTL ? 'إضافة تخصص' : 'Add specialty'} onPress={addSpecialty} style={[styles.addBtn, { backgroundColor: C.primary }]} accessibilityRole="button">
                 <Ionicons name="add" size={22} color="#fff" />
               </TouchableOpacity>
             </View>
@@ -253,7 +257,7 @@ export default function TechnicianSkillsScreen() {
               maxLength={2}
               placeholder="5"
               placeholderTextColor={C.textSecondary}
-              style={[styles.input, { maxWidth: 120 }]}
+              style={[styles.input, { width: 120, alignSelf: isRTL ? 'flex-end' : 'flex-start' }]}
             />
 
             {/* Bio */}
@@ -342,7 +346,7 @@ export default function TechnicianSkillsScreen() {
                   accessibilityRole="button"
                 >
                   <Ionicons name="image-outline" size={16} color={C.primary} />
-                  <Text style={{ color: C.primary, fontSize: 12.5, fontWeight: '700' }}>
+                  <Text style={{ color: C.primary, fontSize: 13, fontWeight: '700' }}>
                     {certImageUri
                       ? (isRTL ? 'تغيير الصورة' : 'Change image')
                       : (isRTL ? 'إرفاق صورة' : 'Attach image')}
@@ -361,7 +365,7 @@ export default function TechnicianSkillsScreen() {
                   {addingCert ? (
                     <ActivityIndicator color="#fff" size="small" />
                   ) : (
-                    <Text style={{ color: '#fff', fontWeight: '800', fontSize: 13 }}>
+                    <Text style={{ color: '#fff', fontWeight: '700', fontSize: 13 }}>
                       {isRTL ? 'إضافة' : 'Add'}
                     </Text>
                   )}
@@ -401,18 +405,10 @@ export default function TechnicianSkillsScreen() {
 const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-    },
-    backBtn: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-    title: { fontSize: 20, fontWeight: '800', color: C.text },
+    title: { fontSize: 20, fontWeight: '700', color: C.text },
     sectionTitle: {
       fontSize: 15,
-      fontWeight: '800',
+      fontWeight: '700',
       color: C.text,
       marginTop: 18,
       marginBottom: 10,
@@ -477,7 +473,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    certTitle: { color: C.text, fontSize: 14, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' },
+    certTitle: { color: C.text, fontSize: 14, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     certSub: { color: C.textSecondary, fontSize: 12, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
     addCertCard: {
       backgroundColor: C.card,
@@ -504,5 +500,5 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       marginTop: 22,
       ...SHADOWS.small,
     },
-    saveText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+    saveText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   });

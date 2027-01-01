@@ -57,6 +57,39 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
  *   - Ensures Metro resolves our custom aliases correctly
  *   - Adds the shims path so RN polyfills load in the right order
  */
+/**
+ * Computer version of the admin area (web platform only). `expo-router/_ctx` is
+ * the route table: swapping it keeps every non-admin screen out of the bundle.
+ * The rest replaces phone-only modules with browser ones. iOS and Android never
+ * enter this branch.
+ */
+const WEB_DIR = path.resolve(__dirname, 'web');
+const WEB_MODULES = {
+  'expo-router/_ctx': 'routes.js',
+  'react-native-webview': 'shims/webview.tsx',
+  'expo-file-system/legacy': 'shims/files.ts',
+  'expo-sharing': 'shims/files.ts',
+  'expo-print': 'shims/files.ts',
+};
+const RNW_EXPORTS = path.join('react-native-web', 'dist', 'exports');
+const WEB_FILES = [
+  ...['Alert', 'Modal', 'ScrollView', 'Text', 'TextInput'].map((c) => [path.join(RNW_EXPORTS, c, 'index.js'), `${c}.tsx`]),
+  [path.join('components', 'ui', 'ScreenHeader.tsx'), 'ScreenHeader.tsx'],
+  [path.join('components', 'ImageViewer.tsx'), 'ImageViewer.tsx'],
+];
+
+const resolveForWeb = (context, moduleName, resolve) => {
+  if (WEB_MODULES[moduleName]) {
+    return { filePath: path.join(WEB_DIR, WEB_MODULES[moduleName]), type: 'sourceFile' };
+  }
+  const result = resolve();
+  // A shim reaches the component it wraps through the explicit `/index` path.
+  const isOriginal = moduleName.startsWith('react-native-web/') && moduleName.endsWith('/index');
+  const swap = WEB_FILES.find(([original]) => result.filePath?.endsWith(original));
+  if (!swap || isOriginal) return result;
+  return { filePath: path.join(WEB_DIR, 'shims', swap[1]), type: 'sourceFile' };
+};
+
 config.resolver.resolveRequest = (context, moduleName, platform) => {
   // Alias our internal shorthand `@text` to the AppText wrapper
   if (moduleName === '@text') {
@@ -65,10 +98,9 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
       type: 'sourceFile',
     };
   }
-  if (originalResolveRequest) {
-    return originalResolveRequest(context, moduleName, platform);
-  }
-  return context.resolveRequest(context, moduleName, platform);
+  const resolve = () =>
+    (originalResolveRequest ?? context.resolveRequest)(context, moduleName, platform);
+  return platform === 'web' ? resolveForWeb(context, moduleName, resolve) : resolve();
 };
 
 module.exports = config;

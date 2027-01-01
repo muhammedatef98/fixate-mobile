@@ -138,7 +138,7 @@ const styles = StyleSheet.create({
     minHeight: 88,
   },
   iconWrap: { width: 52, height: 52, borderRadius: 26, alignItems: 'center', justifyContent: 'center' },
-  title: { fontSize: 16, fontWeight: '800' },
+  title: { fontSize: 16, fontWeight: '700' },
   sub: { fontSize: 13, marginTop: 3, lineHeight: 18 },
   dots: { flexDirection: 'row', gap: 6, justifyContent: 'center', marginTop: 12 },
   dot: { height: 6, borderRadius: 3 },

@@ -186,7 +186,8 @@ const DEFAULTS: PlatformSettings = {
   inspectionFee: 0,
   inspectionEnabled: false,
   returnFee: DEFAULT_RETURN_FEE_SAR,
-  commissionRate: 0.15,
+  // Same fallback the database uses when the setting is missing.
+  commissionRate: 0.2,
   easternProvinceEnabled: false,
   serviceAreaMessageAr:
     'الخدمة حالياً في القطيف والمناطق القريبة فقط، وقريباً سنغطي كامل المنطقة الشرقية ثم جميع مناطق المملكة',
@@ -220,7 +221,9 @@ const loadRaw = async (): Promise<Record<string, any>> => {
   try {
     const { data, error } = await supabase
       .from('platform_settings')
-      .select('key, value');
+      .select('key, value')
+      // Long texts have their own loader (appContentService).
+      .not('key', 'like', 'content\\_%');
     if (error || !data) {
       logger.warn('platform_settings unavailable, using defaults', error);
       return {};

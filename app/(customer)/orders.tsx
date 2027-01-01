@@ -1,8 +1,17 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, StatusBar, Animated, ActivityIndicator, RefreshControl } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  StatusBar,
+  Animated,
+  RefreshControl,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { MaterialIcons, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../../contexts/AppContext';
 import { requests, auth } from '../../lib/supabase-api';
 import BottomNav from '../../components/BottomNav';
@@ -24,7 +33,11 @@ import { supabase } from '../../services/supabaseClient';
 import { subscribeUnique } from '../../utils/realtimeChannel';
 import InvoiceDownloadButton from '../../components/InvoiceDownloadButton';
 import { AdminFilterChips, type AdminFilterChip } from '../../components/admin/AdminUI';
+import { deviceIcon } from '../../utils/deviceIcon';
 import { Riyal } from '../../components/Riyal';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import { EmptyState } from '../../components/ui/EmptyState';
+import { deviceName } from '../../utils/deviceName';
 
 // Status filter for the requests list — same pill-chip style as the admin
 // orders-management screen (reuses AdminFilterChips). Each key maps to a set
@@ -132,7 +145,7 @@ export default function OrdersScreen() {
 
   const loadOrders = async () => {
     try {
-      setLoading(true);
+      // The skeleton shows only on first load; live updates refresh in place.
       setErrorMessage(null);
       const currentUser = await auth.getCurrentUser();
       if (!currentUser) {
@@ -286,9 +299,7 @@ export default function OrdersScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} backgroundColor={COLORS.background} />
       
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>{isRTL ? 'طلباتي' : 'My Orders'}</Text>
-      </View>
+      <ScreenHeader title={isRTL ? 'طلباتي' : 'My Orders'} />
 
       {/* Status filter bar — admin-style pill chips with per-status counts */}
       <AdminFilterChips filters={filterChips} value={filter} onChange={setFilter} />
@@ -296,7 +307,7 @@ export default function OrdersScreen() {
       <ScrollView 
         showsVerticalScrollIndicator={false} 
         contentContainerStyle={styles.scrollContent}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={loadOrders} colors={[COLORS.primary]} />}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => { setRefreshing(true); void loadOrders(); }} tintColor={COLORS.primary} colors={[COLORS.primary]} />}
       >
         {loading ? (
           <View style={{ paddingTop: 16 }}>
@@ -304,30 +315,22 @@ export default function OrdersScreen() {
             <SkeletonOrderCard />
             <SkeletonOrderCard />
           </View>
-        ) : errorMessage ? (
+        ) : errorMessage && orders.length === 0 ? (
           <ErrorState message={errorMessage} onRetry={loadOrders} />
         ) : visibleOrders.length === 0 ? (
-          <View style={styles.emptyState}>
-            <Ionicons name="construct-outline" size={80} color={COLORS.primary} />
-            <Text style={styles.emptyText}>
-              {orders.length === 0
+          <EmptyState
+            icon="clipboard-text-outline"
+            title={
+              orders.length === 0
                 ? (isRTL ? 'لا توجد طلبات بعد' : 'No orders yet')
-                : (isRTL ? 'لا توجد طلبات بهذه الحالة' : 'No orders with this status')}
-            </Text>
-            <Text style={[styles.emptyText, { fontSize: 13, color: COLORS.textSecondary, marginTop: 4 }]}>
-              {isRTL ? 'اطلب فني الآن — خدمة سريعة حتى باب منزلك' : 'Request a technician — fast service to your door'}
-            </Text>
-            <TouchableOpacity
-              style={styles.loginPromptBtn}
-              onPress={() => router.push(user ? '/request' : '/login-otp')}
-              accessibilityRole="button"
-              accessibilityLabel={isRTL ? 'اطلب صيانة الآن' : 'Request repair now'}
-            >
-              <Text style={styles.loginPromptText}>
-                {user ? (isRTL ? 'اطلب صيانة الآن' : 'Request repair now') : (isRTL ? 'سجل الدخول' : 'Login')}
-              </Text>
-            </TouchableOpacity>
-          </View>
+                : (isRTL ? 'لا توجد طلبات بهذه الحالة' : 'No orders with this status')
+            }
+            description={isRTL ? 'اطلب فني الآن — خدمة سريعة حتى باب منزلك' : 'Request a technician — fast service to your door'}
+            actionLabel={
+              user ? (isRTL ? 'اطلب صيانة الآن' : 'Request repair now') : (isRTL ? 'سجل الدخول' : 'Login')
+            }
+            onAction={() => router.push(user ? '/request' : '/login-otp')}
+          />
         ) : (
           <Animated.View style={{ opacity: fadeAnim, transform: [{ translateY: slideAnim }] }}>
             {visibleOrders.map((order) => {
@@ -339,7 +342,9 @@ export default function OrdersScreen() {
                 <PressableScale
                   key={order.id}
                   to={0.985}
-                  style={[styles.orderCard, { borderLeftColor: status.color, borderLeftWidth: 4 }]}
+                  style={[styles.orderCard, isRTL
+                    ? { borderRightColor: status.color, borderRightWidth: 4 }
+                    : { borderLeftColor: status.color, borderLeftWidth: 4 }]}
                   onPress={() => router.push(`/order-details?id=${order.id}`)}
                 >
                   {/* Top: status pill + live-offers signal */}
@@ -385,10 +390,10 @@ export default function OrdersScreen() {
                   {/* Device row: icon + name */}
                   <View style={styles.cardDeviceRow}>
                     <View style={styles.deviceIcon}>
-                      <MaterialCommunityIcons name="cellphone" size={22} color={COLORS.primary} />
+                      <MaterialCommunityIcons name={deviceIcon(order?.service_id)} size={22} color={COLORS.primary} />
                     </View>
                     <Text style={styles.deviceName} numberOfLines={1}>
-                      {order.device_brand} {order.device_model}
+                      {deviceName(order.device_brand, order.device_model)}
                     </Text>
                   </View>
 
@@ -453,13 +458,6 @@ export default function OrdersScreen() {
 
 const createStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
-  header: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 8, backgroundColor: COLORS.background },
-  headerTitle: { fontSize: 24, fontWeight: '800', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
-  filterBar: { flexDirection: isRTL ? 'row-reverse' : 'row', paddingHorizontal: 16, paddingVertical: 12, backgroundColor: COLORS.background, gap: 8 },
-  filterTab: { flex: 1, paddingVertical: 11, alignItems: 'center', borderRadius: 999, backgroundColor: COLORS.cardAlt },
-  activeFilterTab: { backgroundColor: COLORS.primary },
-  filterText: { fontSize: 14, fontWeight: '700', color: COLORS.textSecondary },
-  activeFilterText: { color: '#fff' },
   scrollContent: { paddingHorizontal: 16, paddingTop: 8 },
   offersChip: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -469,12 +467,8 @@ const createStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.c
     paddingVertical: 4,
     borderRadius: 999,
   },
-  offersChipText: { fontSize: 11.5, fontWeight: '800' },
+  offersChipText: { fontSize: 12, fontWeight: '700' },
   offersFreshDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: '#fff' },
-  emptyState: { alignItems: 'center', marginTop: 80 },
-  emptyText: { fontSize: 16, color: COLORS.textSecondary, marginTop: 16, marginBottom: 20 },
-  loginPromptBtn: { backgroundColor: COLORS.primary, paddingHorizontal: 24, minHeight: 48, justifyContent: 'center', borderRadius: BORDER_RADIUS.sm, ...SHADOWS.small },
-  loginPromptText: { color: '#fff', fontWeight: '700', fontSize: 15 },
   orderCard: {
     backgroundColor: COLORS.card,
     borderRadius: BORDER_RADIUS.md,
@@ -497,7 +491,6 @@ const createStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.c
     borderRadius: 999,
   },
   statusPillText: { fontSize: 11, fontWeight: '700' },
-  cardDate: { fontSize: 11, color: COLORS.textSecondary, fontWeight: '500' },
   cardDateTimeRow: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
     alignItems: 'center',
@@ -555,7 +548,7 @@ const createStyles = (COLORS: any, isRTL: boolean, SHADOWS: any) => StyleSheet.c
   },
   priceValue: {
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '700',
     color: COLORS.primary,
     textAlign: isRTL ? 'right' : 'left',
   },

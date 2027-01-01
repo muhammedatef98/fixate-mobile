@@ -9,21 +9,24 @@ import {
   StatusBar,
   KeyboardAvoidingView,
   Platform,
-  ActivityIndicator,
   Alert,
   ScrollView,
 } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { supabase } from '../services/supabaseClient';
 import { validateEmail, validatePassword } from '../utils/validation';
 import { isAdminUser } from '../constants/admin';
 import { getFriendlyError } from '../utils/errorMessages';
 import { tapMedium, success } from '../utils/haptics';
+import AuthIntro from '../components/auth/AuthIntro';
+import PasswordField from '../components/auth/PasswordField';
+import PasswordRequirements from '../components/PasswordRequirements';
+import { Button } from '../components/ui/Button';
+import { Input } from '../components/ui/Input';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 type Step = 'email' | 'otp' | 'newPassword';
 
@@ -38,7 +41,6 @@ export default function ForgotPasswordScreen() {
   const [email, setEmail] = useState('');
   const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [resendIn, setResendIn] = useState(0);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -193,21 +195,14 @@ export default function ForgotPasswordScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <TouchableOpacity
-          onPress={() =>
-            step === 'email' ? router.back() : setStep(step === 'newPassword' ? 'otp' : 'email')
-          }
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        >
-          <RTLIonicon name="chevron-back" size={26} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.title}>{isRTL ? 'استعادة كلمة المرور' : 'Reset password'}</Text>
-        <Text style={styles.stepBadge}>
+      <ScreenHeader
+        title={isRTL ? 'استعادة كلمة المرور' : 'Reset password'}
+        onBack={() =>
+            step === 'email' ? router.back() : setStep(step === 'newPassword' ? 'otp' : 'email')}
+        right={<Text style={styles.stepBadge}>
           {step === 'email' ? '1/3' : step === 'otp' ? '2/3' : '3/3'}
-        </Text>
-      </View>
+        </Text>}
+      />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -222,57 +217,45 @@ export default function ForgotPasswordScreen() {
           <View style={styles.content}>
             {step === 'email' && (
               <>
-                <Text style={styles.bigTitle}>
-                  {isRTL ? 'أدخل بريدك الإلكتروني' : 'Enter your email'}
-                </Text>
-                <Text style={styles.sub}>
-                  {isRTL
-                    ? 'سنرسل كود مكوّن من 6 أرقام لإعادة تعيين كلمة المرور'
-                    : "We'll send a 6-digit code to reset your password"}
-                </Text>
-                <TextInput
+                <AuthIntro
+                  icon="lock-reset"
+                  title={isRTL ? 'أدخل بريدك الإلكتروني' : 'Enter your email'}
+                  subtitle={isRTL
+                    ? 'نرسل لك كوداً من 6 أرقام لتعيين كلمة مرور جديدة.'
+                    : "We'll send a 6-digit code to reset your password."}
+                />
+                <Input
+                  label={isRTL ? 'البريد الإلكتروني' : 'Email'}
                   value={email}
                   onChangeText={setEmail}
                   placeholder="name@example.com"
-                  placeholderTextColor={COLORS.textSecondary}
                   keyboardType="email-address"
                   autoCapitalize="none"
                   autoCorrect={false}
-                  style={[styles.input, { color: COLORS.text, borderColor: COLORS.border }]}
-                  textAlign={isRTL ? 'right' : 'left'}
                   autoFocus
                 />
-                <TouchableOpacity
+                <Button
+                  title={isRTL ? 'إرسال الكود' : 'Send code'}
                   onPress={sendCode}
-                  disabled={!validateEmail(email.trim()) || loading}
-                  style={[
-                    styles.btn,
-                    {
-                      backgroundColor: COLORS.primary,
-                      opacity: !validateEmail(email.trim()) || loading ? 0.5 : 1,
-                    },
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel={isRTL ? 'إرسال الكود' : 'Send code'}
-                >
-                  {loading ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={styles.btnText}>{isRTL ? 'إرسال الكود' : 'Send code'}</Text>
-                  )}
-                </TouchableOpacity>
+                  disabled={!validateEmail(email.trim())}
+                  loading={loading}
+                  size="large"
+                  fullWidth
+                />
               </>
             )}
 
             {step === 'otp' && (
               <>
-                <Text style={styles.bigTitle}>{isRTL ? 'أدخل الكود' : 'Enter code'}</Text>
-                <Text style={styles.sub}>{isRTL ? `أُرسل إلى ${email}` : `Sent to ${email}`}</Text>
+                <AuthIntro
+                  icon="message-text-outline"
+                  title={isRTL ? 'أدخل الكود' : 'Enter code'}
+                  subtitle={isRTL ? `أرسلناه إلى \u2066${email}\u2069` : `Sent to ${email}`}
+                />
                 <TextInput
                   value={code}
                   onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 10))}
-                  placeholder="------"
-                  placeholderTextColor={COLORS.textSecondary}
+                  accessibilityLabel={isRTL ? 'كود التحقق' : 'Verification code'}
                   keyboardType="number-pad"
                   style={[
                     styles.otpInput,
@@ -282,25 +265,14 @@ export default function ForgotPasswordScreen() {
                   autoFocus
                   maxLength={10}
                 />
-                <TouchableOpacity
+                <Button
+                  title={isRTL ? 'تأكيد الكود' : 'Verify code'}
                   onPress={verifyCode}
-                  disabled={code.length < 4 || loading}
-                  style={[
-                    styles.btn,
-                    {
-                      backgroundColor: COLORS.primary,
-                      opacity: code.length < 4 || loading ? 0.5 : 1,
-                    },
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel={isRTL ? 'تأكيد' : 'Verify'}
-                >
-                  {loading ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={styles.btnText}>{isRTL ? 'تأكيد الكود' : 'Verify code'}</Text>
-                  )}
-                </TouchableOpacity>
+                  disabled={code.length < 4}
+                  loading={loading}
+                  size="large"
+                  fullWidth
+                />
                 {resendIn > 0 ? (
                   <Text style={styles.resendDisabled}>
                     {isRTL ? `إعادة الإرسال خلال ${resendIn}ث` : `Resend in ${resendIn}s`}
@@ -315,60 +287,25 @@ export default function ForgotPasswordScreen() {
 
             {step === 'newPassword' && (
               <>
-                <Text style={styles.bigTitle}>{isRTL ? 'كلمة مرور جديدة' : 'New password'}</Text>
-                <Text style={styles.sub}>
-                  {isRTL
-                    ? '8 أحرف، حرف كبير، صغير، رقم، ورمز خاص'
-                    : '8 chars with upper, lower, number, special'}
-                </Text>
-                <View style={styles.passwordRow}>
-                  <TextInput
-                    value={newPassword}
-                    onChangeText={setNewPassword}
-                    placeholder={isRTL ? 'كلمة مرور جديدة' : 'New password'}
-                    placeholderTextColor={COLORS.textSecondary}
-                    secureTextEntry={!showPassword}
-                    style={[
-                      styles.input,
-                      { flex: 1, color: COLORS.text, borderColor: COLORS.border },
-                    ]}
-                    textAlign={isRTL ? 'right' : 'left'}
-                    autoCapitalize="none"
-                    autoFocus
-                  />
-                  <TouchableOpacity
-                    onPress={() => setShowPassword((s) => !s)}
-                    accessibilityRole="button"
-                    accessibilityLabel={isRTL ? 'إظهار كلمة المرور' : 'Show password'}
-                  >
-                    <Ionicons
-                      name={showPassword ? 'eye-off' : 'eye'}
-                      size={22}
-                      color={COLORS.textSecondary}
-                    />
-                  </TouchableOpacity>
-                </View>
-                <TouchableOpacity
+                <AuthIntro
+                  icon="lock-outline"
+                  title={isRTL ? 'كلمة مرور جديدة' : 'New password'}
+                />
+                <PasswordField
+                  value={newPassword}
+                  onChangeText={setNewPassword}
+                  isValid={validatePassword(newPassword).isValid}
+                  autoFocus
+                />
+                <PasswordRequirements password={newPassword} isRTL={isRTL} COLORS={COLORS} />
+                <Button
+                  title={isRTL ? 'حفظ كلمة المرور' : 'Save password'}
                   onPress={setPassword}
-                  disabled={loading || !validatePassword(newPassword).isValid}
-                  style={[
-                    styles.btn,
-                    {
-                      backgroundColor: COLORS.primary,
-                      opacity: loading || !validatePassword(newPassword).isValid ? 0.5 : 1,
-                    },
-                  ]}
-                  accessibilityRole="button"
-                  accessibilityLabel={isRTL ? 'حفظ' : 'Save'}
-                >
-                  {loading ? (
-                    <ActivityIndicator color="#fff" />
-                  ) : (
-                    <Text style={styles.btnText}>
-                      {isRTL ? 'حفظ كلمة المرور' : 'Save password'}
-                    </Text>
-                  )}
-                </TouchableOpacity>
+                  disabled={!validatePassword(newPassword).isValid}
+                  loading={loading}
+                  size="large"
+                  fullWidth
+                />
               </>
             )}
           </View>
@@ -381,40 +318,16 @@ export default function ForgotPasswordScreen() {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: SPACING.lg,
-    },
-    title: { fontSize: 16, fontWeight: 'bold', color: C.text },
     stepBadge: { color: C.primary, fontWeight: '700' },
-    content: { flex: 1, padding: SPACING.lg, gap: SPACING.lg },
-    bigTitle: {
-      fontSize: 24,
-      fontWeight: 'bold',
-      color: C.text,
-      textAlign: isRTL ? 'right' : 'left',
-    },
-    sub: { fontSize: 14, color: C.textSecondary, textAlign: isRTL ? 'right' : 'left' },
-    input: { borderWidth: 1, borderRadius: BORDER_RADIUS.md, padding: 16, fontSize: 16 },
-    passwordRow: { flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8 },
+    content: { flex: 1, paddingHorizontal: SPACING.md, paddingTop: SPACING.md, gap: 14 },
     otpInput: {
-      borderWidth: 2,
-      borderRadius: BORDER_RADIUS.md,
-      padding: 18,
-      fontSize: 28,
-      letterSpacing: 12,
-      fontWeight: 'bold',
+      borderWidth: 1.5,
+      borderRadius: BORDER_RADIUS.lg,
+      backgroundColor: C.card,
+      padding: 16,
+      fontSize: 26,
+      fontWeight: '700',
     },
-    btn: {
-      paddingVertical: 16,
-      borderRadius: BORDER_RADIUS.md,
-      alignItems: 'center',
-      justifyContent: 'center',
-      minHeight: 56,
-    },
-    btnText: { color: '#fff', fontSize: 16, fontWeight: '700' },
     resend: { color: C.primary, fontWeight: '600', textAlign: 'center', marginTop: 8 },
     resendDisabled: { color: C.textSecondary, textAlign: 'center', marginTop: 8 },
   });

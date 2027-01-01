@@ -2,7 +2,7 @@ import { supabase } from './supabaseClient';
 import { logger } from '../utils/logger';
 import { ksaDateTimeToIso, ksaTodayDateString } from '../utils/ksaTime';
 
-export type ScheduledAudience = 'all' | 'customers' | 'technicians';
+export type ScheduledAudience = 'all' | 'customers' | 'technicians' | 'couriers';
 export type Recurrence = 'none' | 'daily' | 'weekly';
 
 export interface ScheduledNotification {

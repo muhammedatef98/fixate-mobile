@@ -14,7 +14,6 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
 import { supabase } from '../services/supabaseClient';
 import { getFriendlyError } from '../utils/errorMessages';
@@ -23,9 +22,11 @@ import { PAYMENT_MODE_LABELS } from '../utils/paymentPlan';
 import { notifyUsers } from '../services/notifyService';
 import { logger } from '../utils/logger';
 import {
+  canConfirmWithoutCharge,
   getPaymentPageMethods,
   type PaymentMethod,
 } from '../services/paymentMethodsService';
+import ScreenHeader from '../components/ui/ScreenHeader';
 
 /**
  * The payment page — reached immediately after the customer accepts a
@@ -114,6 +115,11 @@ export default function PaymentScreen() {
     }
   };
 
+  // Cash: nothing is paid on this page, so never call the amount "due now".
+  const isCash = methods?.find((m) => m.code === selected)?.code === 'cod';
+  const dueLabel = isCash
+    ? isRTL ? 'تدفعه نقداً عند الاستلام' : 'Pay in cash on delivery'
+    : isRTL ? 'المطلوب الآن' : 'Due now';
   const isSplitMode = totals != null && totals.paymentMode !== 'full_upfront';
   const remainderAfter = totals ? Math.max(0, totals.total - totals.dueNow) : 0;
 
@@ -127,16 +133,23 @@ export default function PaymentScreen() {
 
     setSubmitting(true);
     try {
-      // COD: nothing is actually collected here — the technician confirms the
-      // cash collection later (record_order_payment), so payment_status stays
-      // 'unpaid'. Card/Apple Pay record the chosen method as
-      // 'pending_payment' until a gateway webhook flips it to 'paid'.
-      const isCod = method.code === 'cod';
+      // Nothing is collected here: the technician records the cash later
+      // (record_order_payment). Online methods stay blocked until a gateway
+      // can really charge the customer; the DB guard enforces the same rule.
+      if (!canConfirmWithoutCharge(method.code)) {
+        Alert.alert(
+          isRTL ? 'غير متاحة حالياً' : 'Not available yet',
+          isRTL
+            ? 'الدفع الإلكتروني غير متاح حالياً. اختر الدفع عند الاستلام لتأكيد الطلب.'
+            : 'Online payment is not available yet. Choose cash on delivery to confirm the order.'
+        );
+        return;
+      }
       const { error } = await supabase
         .from('orders')
         .update({
           payment_method: method.code,
-          payment_status: isCod ? 'unpaid' : 'pending_payment',
+          payment_status: 'unpaid',
           status: 'accepted',
           updated_at: new Date().toISOString(),
         })
@@ -149,7 +162,7 @@ export default function PaymentScreen() {
         try {
           void notifyUsers(order.technician_id, {
             title: 'تم تأكيد الطلب ✅',
-            body: 'أكد العميل الدفع — يمكنك بدء العمل على الطلب.',
+            body: 'أكد العميل الطلب (دفع عند الاستلام) — يمكنك بدء العمل.',
             data: { screen: 'order-details', orderId },
           });
         } catch (e) {
@@ -161,21 +174,13 @@ export default function PaymentScreen() {
       const restTxt = fmtSAR(remainderAfter, isRTL);
       Alert.alert(
         isRTL ? 'تم تأكيد الطلب ✓' : 'Order confirmed ✓',
-        isCod
-          ? isSplitMode
-            ? isRTL
-              ? `سيُحصَّل ${dueNowTxt} نقداً عند بدء الخدمة، والمتبقي (${restTxt}) بعد إتمام الإصلاح.`
-              : `${dueNowTxt} will be collected in cash when the service starts, and the remaining ${restTxt} after the repair is done.`
-            : isRTL
-              ? 'تم تأكيد طلبك. سيتم تحصيل المبلغ نقداً عند إتمام الإصلاح.'
-              : 'Your order is confirmed. The amount will be collected in cash on completion.'
-          : isSplitMode
-            ? isRTL
-              ? `تم حفظ طريقة الدفع. سيتم تحصيل ${dueNowTxt} الآن والمتبقي (${restTxt}) بعد الإصلاح.`
-              : `Payment method saved. ${dueNowTxt} is charged now and the remaining ${restTxt} after the repair.`
-            : isRTL
-              ? 'تم حفظ طريقة الدفع. سيتم تحصيل المبلغ كاملاً.'
-              : 'Payment method saved. The full amount will be charged.',
+        isSplitMode
+          ? isRTL
+            ? `سيُحصَّل ${dueNowTxt} نقداً عند بدء الخدمة، والمتبقي (${restTxt}) بعد إتمام الإصلاح.`
+            : `${dueNowTxt} will be collected in cash when the service starts, and the remaining ${restTxt} after the repair is done.`
+          : isRTL
+            ? 'تم تأكيد طلبك. سيتم تحصيل المبلغ نقداً عند إتمام الإصلاح.'
+            : 'Your order is confirmed. The amount will be collected in cash on completion.',
         [{ text: 'OK', onPress: () => safeBack(`/order-details?id=${orderId}` as any) }]
       );
     } catch (e: any) {
@@ -193,21 +198,13 @@ export default function PaymentScreen() {
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
 
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => safeBack()} style={styles.backBtn}>
-          <RTLIonicon name="chevron-back" size={22} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={[styles.title, { color: COLORS.text }]}>
-          {isRTL ? 'الدفع' : 'Payment'}
-        </Text>
-        <View style={{ width: 36 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'الدفع' : 'Payment'} onBack={() => safeBack()} />
 
       <ScrollView contentContainerStyle={{ padding: SPACING.m, paddingBottom: 40 }}>
         {totals && (
           <View style={[styles.amountCard, { backgroundColor: COLORS.primary + '12', borderColor: COLORS.primary + '30' }]}>
             <Text style={[styles.amountLabel, { color: COLORS.textSecondary }]}>
-              {isRTL ? 'المطلوب الآن' : 'Due now'}
+              {isCash && isSplitMode ? (isRTL ? 'تدفعه نقداً عند بدء الخدمة' : 'Pay in cash when the service starts') : dueLabel}
             </Text>
             <Text style={[styles.amountValue, { color: COLORS.primary }]}>
               {fmtSAR(totals.dueNow, isRTL)}
@@ -289,21 +286,24 @@ export default function PaymentScreen() {
             )}
             <View style={[styles.bdDivider, { backgroundColor: COLORS.border }]} />
             <View style={styles.bdRow}>
-              <Text style={[styles.bdLabel, { color: COLORS.text, fontWeight: '900', fontSize: 15 }]}>
+              <Text style={[styles.bdLabel, { color: COLORS.text, fontWeight: '700', fontSize: 15 }]}>
                 {isRTL ? 'الإجمالي' : 'Total'}
               </Text>
-              <Text style={[styles.bdValue, { color: COLORS.text, fontSize: 16, fontWeight: '900' }]}>
+              <Text style={[styles.bdValue, { color: COLORS.text, fontSize: 16, fontWeight: '700' }]}>
                 {fmtSAR(totals.total, isRTL)}
               </Text>
             </View>
-            <View style={styles.bdRow}>
-              <Text style={[styles.bdLabel, { color: COLORS.text, fontWeight: '900', fontSize: 15 }]}>
-                {isRTL ? 'المطلوب الآن' : 'Due now'}
-              </Text>
-              <Text style={[styles.bdValue, { color: COLORS.primary, fontSize: 18, fontWeight: '900' }]}>
-                {fmtSAR(totals.dueNow, isRTL)}
-              </Text>
-            </View>
+            {/* A single full payment would only repeat the total above. */}
+            {isSplitMode && (
+              <View style={styles.bdRow}>
+                <Text style={[styles.bdLabel, { color: COLORS.text, fontWeight: '700', fontSize: 15 }]}>
+                  {isCash ? (isRTL ? 'عند بدء الخدمة' : 'When the service starts') : dueLabel}
+                </Text>
+                <Text style={[styles.bdValue, { color: COLORS.primary, fontSize: 18, fontWeight: '700' }]}>
+                  {fmtSAR(totals.dueNow, isRTL)}
+                </Text>
+              </View>
+            )}
             {isSplitMode && (
               <View style={styles.bdRow}>
                 <Text style={[styles.bdLabel, { color: COLORS.textSecondary }]}>
@@ -339,6 +339,9 @@ export default function PaymentScreen() {
                 key={m.id}
                 disabled={disabled}
                 onPress={() => setSelected(m.code)}
+                accessibilityRole="radio"
+                accessibilityState={{ selected: isSelected, disabled }}
+                accessibilityLabel={isRTL ? m.name_ar : m.name_en}
                 activeOpacity={0.85}
                 style={[
                   styles.methodRow,
@@ -365,14 +368,14 @@ export default function PaymentScreen() {
                     </Text>
                     {disabled && (
                       <View style={{ backgroundColor: COLORS.textSecondary + '20', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 }}>
-                        <Text style={{ color: COLORS.textSecondary, fontSize: 10, fontWeight: '800' }}>
+                        <Text style={{ color: COLORS.textSecondary, fontSize: 10, fontWeight: '700' }}>
                           {isRTL ? 'قريباً' : 'Soon'}
                         </Text>
                       </View>
                     )}
                     {m.code === 'cod' && !disabled && (
                       <View style={{ backgroundColor: '#10b98115', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 }}>
-                        <Text style={{ color: '#10b981', fontSize: 10, fontWeight: '800' }}>
+                        <Text style={{ color: '#10b981', fontSize: 10, fontWeight: '700' }}>
                           {isRTL ? 'موصى به' : 'Recommended'}
                         </Text>
                       </View>
@@ -432,19 +435,6 @@ export default function PaymentScreen() {
 const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      backgroundColor: C.background,
-    },
-    backBtn: {
-      width: 36, height: 36, borderRadius: 18,
-      alignItems: 'center', justifyContent: 'center',
-    },
-    title: { fontSize: 22, fontWeight: '800' },
     amountCard: {
       borderRadius: BORDER_RADIUS.md,
       borderWidth: 1,
@@ -453,7 +443,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       marginBottom: 20,
     },
     amountLabel: { fontSize: 12, fontWeight: '500' },
-    amountValue: { fontSize: 30, fontWeight: '800', marginTop: 4 },
+    amountValue: { fontSize: 30, fontWeight: '700', marginTop: 4 },
     breakdownCard: {
       borderRadius: BORDER_RADIUS.md,
       borderWidth: 1,
@@ -462,7 +452,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
     },
     breakdownTitle: {
       fontSize: 15,
-      fontWeight: '800',
+      fontWeight: '700',
       marginBottom: 10,
       textAlign: isRTL ? 'right' : 'left',
     },
@@ -494,7 +484,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
     bdRemoveBtn: { padding: 2 },
     sectionLabel: {
       fontSize: 18,
-      fontWeight: '800',
+      fontWeight: '700',
       marginBottom: 12,
       textAlign: isRTL ? 'right' : 'left',
     },
@@ -528,5 +518,5 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       justifyContent: 'center',
       ...SHADOWS.small,
     },
-    confirmText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+    confirmText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   });

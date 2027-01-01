@@ -700,10 +700,10 @@ export default function AdminServiceAreasScreen() {
                       <Ionicons name="remove" size={18} color={COLORS.text} />
                     </TouchableOpacity>
                     <View style={{ alignItems: 'center', minWidth: 110 }}>
-                      <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 16 }}>
+                      <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 16 }}>
                         {radius} {isRTL ? 'كم' : 'km'}
                       </Text>
-                      <Text style={{ color: COLORS.textSecondary, fontSize: 10.5 }}>
+                      <Text style={{ color: COLORS.textSecondary, fontSize: 11 }}>
                         {isRTL ? 'نصف قطر التغطية' : 'Coverage radius'}
                       </Text>
                     </View>
@@ -736,7 +736,7 @@ export default function AdminServiceAreasScreen() {
                 onPress={saveCoverage}
                 style={[styles.modalBtn, { backgroundColor: COLORS.primary }]}
               >
-                <Text style={{ color: '#fff', fontWeight: '800' }}>
+                <Text style={{ color: '#fff', fontWeight: '700' }}>
                   {isRTL ? 'حفظ' : 'Save'}
                 </Text>
               </AnimatedTouchable>
@@ -786,7 +786,7 @@ function StatTile({
       >
         <MaterialCommunityIcons name={icon as never} size={18} color={color} />
       </View>
-      <Text style={{ color: COLORS.text, fontSize: 16, fontWeight: '800' }}>{value}</Text>
+      <Text style={{ color: COLORS.text, fontSize: 16, fontWeight: '700' }}>{value}</Text>
       <Text style={{ color: COLORS.textSecondary, fontSize: 11, fontWeight: '600' }}>{label}</Text>
     </View>
   );
@@ -830,7 +830,7 @@ const createStyles = (COLORS: ReturnType<typeof getColors>, isRTL: boolean) =>
       alignItems: 'center',
       justifyContent: 'center',
     },
-    regionTitle: { fontSize: 15, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' },
+    regionTitle: { fontSize: 15, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     miniBadge: {
       paddingHorizontal: 8,
       paddingVertical: 3,
@@ -875,7 +875,7 @@ const createStyles = (COLORS: ReturnType<typeof getColors>, isRTL: boolean) =>
       gap: 8,
       flex: 1,
     },
-    cityName: { fontSize: 13.5, fontWeight: '700', flex: 1, textAlign: isRTL ? 'right' : 'left' },
+    cityName: { fontSize: 14, fontWeight: '700', flex: 1, textAlign: isRTL ? 'right' : 'left' },
     coverageBtn: {
       width: 30,
       height: 30,
@@ -920,7 +920,7 @@ const createStyles = (COLORS: ReturnType<typeof getColors>, isRTL: boolean) =>
     },
     nbName: {
       flex: 1,
-      fontSize: 12.5,
+      fontSize: 13,
       textAlign: isRTL ? 'right' : 'left',
     },
     nbFee: {
@@ -944,7 +944,7 @@ const createStyles = (COLORS: ReturnType<typeof getColors>, isRTL: boolean) =>
       padding: 20,
       gap: 6,
     },
-    modalTitle: { fontSize: 17, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' },
+    modalTitle: { fontSize: 18, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     modalSub: { fontSize: 13, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' },
     modalLabel: { fontSize: 12, fontWeight: '700', marginTop: 8, marginBottom: 4, textAlign: isRTL ? 'right' : 'left' },
     radiusRow: {

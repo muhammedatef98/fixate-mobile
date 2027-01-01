@@ -4,7 +4,8 @@
  * admin-verifications (technicians) but reads from the
  * user_verifications table.
  */
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { confirmAction } from '../utils/confirmStatusChange';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -26,7 +27,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING } from '../constants/theme';
 import { safeBack } from '../utils/navigation';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import { AdminEmptyState, AdminStatusPill } from '../components/admin/AdminUI';
 import { fmtAdminDate } from '../utils/dateFormat';
 import {
@@ -37,6 +37,9 @@ import {
   type UserVerificationRow,
   type VerificationStatus,
 } from '../services/userVerificationService';
+import SegmentedTabs from '../components/ui/SegmentedTabs';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import { getFriendlyError } from '../utils/errorMessages';
 
 type Tab = 'pending' | 'approved' | 'rejected';
 
@@ -67,8 +70,8 @@ export default function AdminUserVerificationsScreen() {
     try {
       const data = await adminListVerifications(tab);
       setRows(data);
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', String(e?.message ?? e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -79,14 +82,20 @@ export default function AdminUserVerificationsScreen() {
 
   const onApprove = async (row: UserVerificationRow) => {
     if (!user?.id) return;
+    const isOk = await confirmAction(
+      isRTL ? 'توثيق الهوية' : 'Verify identity',
+      isRTL ? 'ستظهر علامة التوثيق على حساب هذا المستخدم.' : 'This user will get the verified badge.',
+      isRTL
+    );
+    if (!isOk) return;
     setSubmitting(true);
     try {
       await adminApproveVerification(row.id, user.id);
       setActive(null);
       await load();
       Alert.alert(isRTL ? 'تم القبول' : 'Approved', isRTL ? 'تم توثيق المستخدم.' : 'User has been verified.');
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', String(e?.message ?? e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setSubmitting(false);
     }
@@ -105,8 +114,8 @@ export default function AdminUserVerificationsScreen() {
       setRejectReason('');
       setActive(null);
       await load();
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', String(e?.message ?? e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setSubmitting(false);
     }
@@ -123,7 +132,7 @@ export default function AdminUserVerificationsScreen() {
   if (!isAdmin) {
     return (
       <SafeAreaView style={styles.container}>
-        <Header isRTL={isRTL} COLORS={COLORS} title={isRTL ? 'توثيق المستخدمين' : 'User Verifications'} />
+        <ScreenHeader title={isRTL ? 'توثيق المستخدمين' : 'User Verifications'} onBack={() => safeBack('/admin')} />
         <AdminEmptyState
           variant="error"
           icon="shield-alert-outline"
@@ -137,34 +146,17 @@ export default function AdminUserVerificationsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <Header
-        isRTL={isRTL}
-        COLORS={COLORS}
+      <ScreenHeader
         title={isRTL ? 'توثيق المستخدمين' : 'User Verifications'}
-        subtitle={isRTL ? `${rows.length} ${TAB_META[tab].ar}` : `${rows.length} ${TAB_META[tab].en}`}
-      />
+        subtitle={isRTL ? `${rows.length} ${TAB_META[tab].ar}` : `${rows.length} ${TAB_META[tab].en}`} onBack={() => safeBack('/admin')} />
 
       {/* Tabs */}
-      <View style={styles.tabsRow}>
-        {(Object.keys(TAB_META) as Tab[]).map((t) => {
-          const active = t === tab;
-          return (
-            <TouchableOpacity
-              key={t}
-              onPress={() => { setLoading(true); setTab(t); }}
-              style={[
-                styles.tab,
-                { backgroundColor: active ? COLORS.primary : COLORS.card, borderColor: active ? COLORS.primary : COLORS.border },
-              ]}
-              activeOpacity={0.85}
-            >
-              <Text style={[styles.tabText, { color: active ? '#fff' : COLORS.text }]} numberOfLines={1}>
-                {isRTL ? TAB_META[t].ar : TAB_META[t].en}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <SegmentedTabs
+        value={tab}
+        onChange={(next) => { setLoading(true); setTab(next); }}
+        style={styles.tabsRow}
+        tabs={(Object.keys(TAB_META) as Tab[]).map((key) => ({ key, label: isRTL ? TAB_META[key].ar : TAB_META[key].en }))}
+      />
 
       <ScrollView
         refreshControl={
@@ -255,40 +247,6 @@ export default function AdminUserVerificationsScreen() {
   );
 }
 
-function Header({ isRTL, COLORS, title, subtitle }: { isRTL: boolean; COLORS: any; title: string; subtitle?: string }) {
-  return (
-    <View style={{
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.md,
-      paddingVertical: SPACING.sm,
-      backgroundColor: COLORS.card,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: COLORS.border,
-    }}>
-      <AnimatedBackButton
-        onPress={() => safeBack('/admin')}
-        color={COLORS.text}
-        backgroundColor={COLORS.surface ?? COLORS.background}
-        size={42}
-        iconSize={22}
-        rtl
-        accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-      />
-      <View style={{ flex: 1, alignItems: 'center', paddingHorizontal: 8 }}>
-        <Text style={{ color: COLORS.text, fontSize: 17, fontWeight: '800' }} numberOfLines={1}>{title}</Text>
-        {!!subtitle && (
-          <Text style={{ color: COLORS.textSecondary, fontSize: 11, fontWeight: '700', marginTop: 2 }} numberOfLines={1}>
-            {subtitle}
-          </Text>
-        )}
-      </View>
-      <View style={{ width: 42 }} />
-    </View>
-  );
-}
-
 function RowCard({ row, onPress, COLORS, isRTL }: {
   row: UserVerificationRow; onPress: () => void; COLORS: any; isRTL: boolean;
 }) {
@@ -309,9 +267,6 @@ function RowCard({ row, onPress, COLORS, isRTL }: {
         borderColor: COLORS.border,
         padding: 14,
         marginBottom: 12,
-        ...(isRTL
-          ? { borderRightWidth: 4, borderRightColor: COLORS.primary }
-          : { borderLeftWidth: 4, borderLeftColor: COLORS.primary }),
       }}
     >
       <View style={{
@@ -320,7 +275,7 @@ function RowCard({ row, onPress, COLORS, isRTL }: {
         justifyContent: 'space-between',
         marginBottom: 6,
       }}>
-        <Text style={{ color: COLORS.text, fontSize: 15, fontWeight: '800', flex: 1, textAlign: isRTL ? 'right' : 'left' }} numberOfLines={1}>
+        <Text style={{ color: COLORS.text, fontSize: 15, fontWeight: '700', flex: 1, textAlign: isRTL ? 'right' : 'left' }} numberOfLines={1}>
           {row.full_name}
         </Text>
         <AdminStatusPill
@@ -375,10 +330,10 @@ function ReviewBody({ row, COLORS, isRTL, onClose, onApprove, onReject, submitti
   return (
     <ScrollView contentContainerStyle={{ padding: SPACING.lg, paddingBottom: 30 }}>
       <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-        <Text style={{ color: COLORS.text, fontSize: 18, fontWeight: '800' }}>
+        <Text style={{ color: COLORS.text, fontSize: 18, fontWeight: '700' }}>
           {isRTL ? 'مراجعة الطلب' : 'Review application'}
         </Text>
-        <TouchableOpacity onPress={onClose}>
+        <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel={isRTL ? 'إغلاق' : 'Close'} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
           <MaterialIcons name="close" size={24} color={COLORS.text} />
         </TouchableOpacity>
       </View>
@@ -414,11 +369,11 @@ function ReviewBody({ row, COLORS, isRTL, onClose, onApprove, onReject, submitti
             {isRTL ? 'الصورة الشخصية مع التحدي' : 'Selfie with challenge'}
           </Text>
           {(row as any).challenge_text ? (
-            <View style={{ backgroundColor: COLORS.primary + '12', borderRadius: 12, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: COLORS.primary + '44' }}>
+            <View style={{ backgroundColor: COLORS.primary + '12', borderRadius: 14, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: COLORS.primary + '44' }}>
               <Text style={{ color: COLORS.textSecondary, fontSize: 11, fontWeight: '700', marginBottom: 4 }}>
                 {isRTL ? 'التحدي المطلوب' : 'Required challenge'}
               </Text>
-              <Text style={{ color: COLORS.text, fontSize: 15, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' }}>
+              <Text style={{ color: COLORS.text, fontSize: 15, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' }}>
                 {(row as any).challenge_text}
               </Text>
             </View>
@@ -428,11 +383,11 @@ function ReviewBody({ row, COLORS, isRTL, onClose, onApprove, onReject, submitti
       ) : null}
 
       {row.status === 'rejected' && row.rejection_reason ? (
-        <View style={{ backgroundColor: '#FEE2E2', borderRadius: 12, padding: 12, marginTop: 14, borderWidth: 1, borderColor: '#FCA5A5' }}>
-          <Text style={{ color: '#991B1B', fontSize: 12, fontWeight: '800', marginBottom: 4 }}>
+        <View style={{ backgroundColor: COLORS.errorSoft, borderRadius: 14, padding: 12, marginTop: 14, borderWidth: 1, borderColor: COLORS.error }}>
+          <Text style={{ color: COLORS.error, fontSize: 12, fontWeight: '700', marginBottom: 4 }}>
             {isRTL ? 'سبب الرفض' : 'Rejection reason'}
           </Text>
-          <Text style={{ color: '#7F1D1D', fontSize: 12, lineHeight: 18 }}>{row.rejection_reason}</Text>
+          <Text style={{ color: COLORS.text, fontSize: 12, lineHeight: 18 }}>{row.rejection_reason}</Text>
         </View>
       ) : null}
 
@@ -441,9 +396,9 @@ function ReviewBody({ row, COLORS, isRTL, onClose, onApprove, onReject, submitti
           <TouchableOpacity
             disabled={submitting}
             onPress={onReject}
-            style={{ flex: 1, paddingVertical: 14, borderRadius: 14, backgroundColor: '#FEE2E2', alignItems: 'center' }}
+            style={{ flex: 1, paddingVertical: 14, borderRadius: 14, backgroundColor: COLORS.errorSoft, alignItems: 'center' }}
           >
-            <Text style={{ color: '#991B1B', fontWeight: '800' }}>{isRTL ? 'رفض' : 'Reject'}</Text>
+            <Text style={{ color: COLORS.error, fontWeight: '700' }}>{isRTL ? 'رفض' : 'Reject'}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             disabled={submitting}
@@ -451,7 +406,7 @@ function ReviewBody({ row, COLORS, isRTL, onClose, onApprove, onReject, submitti
             style={{ flex: 1, paddingVertical: 14, borderRadius: 14, backgroundColor: COLORS.primary, alignItems: 'center', opacity: submitting ? 0.6 : 1 }}
           >
             {submitting ? <ActivityIndicator color="#fff" /> : (
-              <Text style={{ color: '#fff', fontWeight: '800' }}>{isRTL ? 'قبول وتوثيق' : 'Approve & verify'}</Text>
+              <Text style={{ color: '#fff', fontWeight: '700' }}>{isRTL ? 'قبول وتوثيق' : 'Approve & verify'}</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -544,7 +499,12 @@ function DocImage({ url, COLORS, onPreview, isRTL }: {
     );
   }
   return (
-    <TouchableOpacity activeOpacity={0.85} onPress={() => onPreview(url)}>
+    <TouchableOpacity
+      activeOpacity={0.85}
+      onPress={() => onPreview(url)}
+      accessibilityRole="button"
+      accessibilityLabel={isRTL ? 'تكبير الصورة' : 'Enlarge photo'}
+    >
       <Image
         source={{ uri: url }}
         style={{ width: '100%', height: 220, borderRadius: 14, resizeMode: 'cover' }}
@@ -563,18 +523,10 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
     paddingHorizontal: SPACING.lg,
     paddingVertical: SPACING.sm,
   },
-  tab: {
-    flex: 1,
-    paddingVertical: 9,
-    borderRadius: 999,
-    borderWidth: 1,
-    alignItems: 'center',
-  },
-  tabText: { fontSize: 12, fontWeight: '700' },
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
   modalContent: { borderTopLeftRadius: 24, borderTopRightRadius: 24, maxHeight: '92%' },
-  modalTitle: { fontSize: 16, fontWeight: '800', marginBottom: 10, padding: 14, paddingBottom: 0 },
-  input: { borderWidth: 1, borderColor: '#33333322', borderRadius: 12, padding: 12, marginHorizontal: 14, marginTop: 6 },
-  modalBtn: { flex: 1, paddingVertical: 12, borderRadius: 12, alignItems: 'center', marginHorizontal: 14 },
-  modalBtnText: { fontSize: 14, fontWeight: '800' },
+  modalTitle: { fontSize: 16, fontWeight: '700', marginBottom: 10, padding: 14, paddingBottom: 0 },
+  input: { borderWidth: 1, borderColor: '#33333322', borderRadius: 14, padding: 12, marginHorizontal: 14, marginTop: 6 },
+  modalBtn: { flex: 1, paddingVertical: 12, borderRadius: 14, alignItems: 'center', marginHorizontal: 14 },
+  modalBtnText: { fontSize: 14, fontWeight: '700' },
 });

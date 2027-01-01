@@ -45,13 +45,15 @@ const LIGHT_COLORS = {
   black: '#000000',
   // Soft, low-contrast hairlines — present enough to give inputs a clear
   // resting edge, quiet enough that dividers still whisper rather than divide.
-  border: '#E4E9EF',
+  border: '#E9EDF2',
   borderStrong: '#DBE1E9',
-  input: '#E4E9EF',
+  input: '#E1E7EE',
 
   success: '#16A34A',
   successSoft: '#E8F6EC',
   error: '#DC2626',
+  /** Red fill behind white text (delete buttons, count badges). */
+  errorSolid: '#DC2626',
   errorSoft: '#FCEBEB',
   warning: '#D97706',
   warningSoft: '#FBF0E2',
@@ -106,6 +108,7 @@ const DARK_COLORS = {
   success: '#22C55E',
   successSoft: '#10291B',
   error: '#F87171',
+  errorSolid: '#DC2626',
   errorSoft: '#2E1718',
   warning: '#FBBF24',
   warningSoft: '#2C2310',
@@ -205,14 +208,14 @@ export const TYPOGRAPHY = {
 };
 
 export const BORDER_RADIUS = {
-  sm: 8,
-  s: 8,
-  md: 12,
-  m: 12,
-  lg: 16,
-  l: 16,
-  xl: 20,
-  xxl: 24,
+  sm: 10,
+  s: 10,
+  md: 14,
+  m: 14,
+  lg: 18,
+  l: 18,
+  xl: 22,
+  xxl: 28,
   full: 999,
 };
 

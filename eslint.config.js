@@ -19,6 +19,7 @@ module.exports = defineConfig([
       'play-store-screenshots/*',
       'scripts/*',
       'supabase/functions/*',
+      'supabase/.temp/*',
     ],
   },
 ]);

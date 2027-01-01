@@ -241,6 +241,7 @@ export interface CreateOrderData {
   delivery_area?: string | null;
   delivery_fee?: number | null;
   loyalty_points_earned?: number | null;
+  commitment_fee?: number | null;
 }
 
 export const ORDER_STATUS_LABELS_AR: Record<OrderStatus, string> = {

@@ -79,21 +79,26 @@ export const toggleTechnicianAvailability = async (
   }
 };
 
-/**
- * Get all available technicians
- */
-export const getAvailableTechnicians = async () => {
-  try {
-    const { data, error } = await supabase
-      .from('technicians')
-      .select('*, users(*)')
-      .eq('available', true)
-      .order('rating', { ascending: false });
+/** Public display fields only; ID, IBAN and phone never leave the server. */
+export interface TechnicianCard {
+  user_id: string;
+  full_name: string | null;
+  avatar_url: string | null;
+  specialization: string[] | null;
+  rating: number | null;
+  total_jobs: number | null;
+  available: boolean | null;
+  city: string | null;
+}
 
+/** Approved technicians who are available now. */
+export const getAvailableTechnicians = async (): Promise<TechnicianCard[]> => {
+  try {
+    const { data, error } = await supabase.rpc('get_technician_cards');
     if (error) throw error;
-    return data || [];
+    return (data ?? []) as TechnicianCard[];
   } catch (error: any) {
     logger.error('Get available technicians error', error);
-    return [];
+    throw error;
   }
 };

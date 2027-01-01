@@ -26,14 +26,20 @@ import { usePermissions } from '../hooks/usePermissions';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
 import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
-import { adminTimeAgo } from '../components/admin/AdminUI';
+import { adminTimeAgo, ADMIN_GUTTER } from '../components/admin/AdminUI';
 import * as support from '../services/supportService';
-import { supabase } from '../services/supabaseClient';
 import { useScrollToEndOnKeyboard } from '../hooks/useScrollToEndOnKeyboard';
 import { formatAppTimeOnly } from '../lib/formatDate';
 import { logger } from '../utils/logger';
 import GearLoader from '../components/GearLoader';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import ChatHeader from '../components/ui/ChatHeader';
+import HeaderAction from '../components/ui/HeaderAction';
+import EmptyState from '../components/ui/EmptyState';
+import { AdminFilterChips } from '../components/admin/AdminUI';
+import { deviceName } from '../utils/deviceName';
+import ErrorState from '../components/ErrorState';
+import { realEmail } from '../utils/realEmail';
 
 type ThreadView = support.AdminThread;
 
@@ -61,6 +67,7 @@ export default function AdminSupportScreen() {
   const [statusFilter, setStatusFilter] = useState<support.ThreadFilter>('waiting');
   const [threads, setThreads] = useState<ThreadView[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [active, setActive] = useState<ThreadView | null>(null);
   const [messages, setMessages] = useState<support.SupportMessage[]>([]);
@@ -77,6 +84,9 @@ export default function AdminSupportScreen() {
     try {
       const data = await support.listAllThreads({ status });
       setThreads(data as any);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -85,11 +95,6 @@ export default function AdminSupportScreen() {
 
   useEffect(() => {
     if (!allowed) return;
-    // Opportunistic idle sweep each time an admin opens the inbox. The DB-side
-    // cron (support-idle-sweep) is authoritative; this keeps the list current
-    // in real time. It warns the user first, then closes after the grace
-    // window — never an abrupt close.
-    support.sweepIdleThreads(5, 1).catch(() => {});
     loadThreads(statusFilter);
     // subscribeAllThreads now returns its own cleanup callable.
     return support.subscribeAllThreads(() => loadThreads(statusFilter));
@@ -217,69 +222,36 @@ export default function AdminSupportScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-        <View style={styles.header}>
-          <AnimatedBackButton
-            onPress={() => safeBack('/admin')}
-            color={COLORS.text}
-            backgroundColor={COLORS.surface ?? COLORS.background}
-            size={42}
-            iconSize={22}
-            rtl
-          />
-          <Text style={[styles.title, { color: COLORS.text }]}>
-            {isRTL ? 'صندوق الدعم' : 'Support inbox'}
-          </Text>
-          <View style={{ width: 32 }} />
-        </View>
+        <ScreenHeader title={isRTL ? 'صندوق الدعم' : 'Support inbox'} onBack={() => safeBack('/admin')} />
 
-        <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', paddingHorizontal: SPACING.md, paddingTop: 6, gap: 8 }}>
-          {(['waiting', 'assigned', 'closed', 'all'] as const).map((s) => {
-            const active = statusFilter === s;
-            const label =
-              s === 'waiting' ? (isRTL ? 'بانتظار الرد' : 'Waiting')
-              : s === 'assigned' ? (isRTL ? 'قيد المعالجة' : 'Assigned')
-              : s === 'closed' ? (isRTL ? 'مغلقة' : 'Closed')
-              : (isRTL ? 'الكل' : 'All');
-            return (
-              <TouchableOpacity
-                key={s}
-                onPress={() => { setStatusFilter(s); setLoading(true); }}
-                style={{
-                  paddingHorizontal: 14,
-                  paddingVertical: 8,
-                  borderRadius: 999,
-                  backgroundColor: active ? COLORS.primary : COLORS.card,
-                  borderWidth: 1,
-                  borderColor: active ? COLORS.primary : COLORS.border,
-                }}
-              >
-                <Text style={{ color: active ? '#fff' : COLORS.text, fontWeight: '700', fontSize: 12 }}>{label}</Text>
-              </TouchableOpacity>
-            );
-          })}
-        </View>
+        <AdminFilterChips
+          filters={[
+            { key: 'waiting', ar: 'بانتظار الرد', en: 'Waiting' },
+            { key: 'assigned', ar: 'قيد المعالجة', en: 'Assigned' },
+            { key: 'closed', ar: 'مغلقة', en: 'Closed' },
+            { key: 'all', ar: 'الكل', en: 'All' },
+          ]}
+          value={statusFilter}
+          onChange={(next) => { setStatusFilter(next); setLoading(true); }}
+        />
 
         {loading ? (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
             <GearLoader size={48} />
           </View>
+        ) : loadFailed && threads.length === 0 ? (
+          <ErrorState onRetry={() => { setLoading(true); void loadThreads(); }} />
         ) : threads.length === 0 ? (
-          <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 32 }}>
-            <View style={{ width: 80, height: 80, borderRadius: 40, alignItems: 'center', justifyContent: 'center', backgroundColor: COLORS.primary + '15' }}>
-              <MaterialCommunityIcons name="forum-outline" size={40} color={COLORS.primary} />
-            </View>
-            <Text style={{ color: COLORS.text, fontWeight: '700', marginTop: 12, fontSize: 16 }}>
-              {isRTL ? 'لا توجد محادثات بعد' : 'No conversations yet'}
-            </Text>
-            <Text style={{ color: COLORS.textSecondary, marginTop: 6, textAlign: 'center' }}>
-              {isRTL ? 'ستظهر هنا عندما يبدأ العملاء بمراسلتك' : 'They appear here when customers reach out'}
-            </Text>
-          </View>
+          <EmptyState
+            icon="forum-outline"
+            title={isRTL ? 'لا توجد محادثات بعد' : 'No conversations yet'}
+            description={isRTL ? 'ستظهر هنا عندما يبدأ العملاء بمراسلتك' : 'They appear here when customers reach out'}
+          />
         ) : (
           <FlatList
             data={threads}
             keyExtractor={(t) => t.id}
-            contentContainerStyle={{ padding: SPACING.md }}
+            contentContainerStyle={{ padding: ADMIN_GUTTER }}
             refreshControl={
               <RefreshControl
                 refreshing={refreshing}
@@ -300,7 +272,7 @@ export default function AdminSupportScreen() {
                 ]}
               >
                 <View style={[styles.avatar, { backgroundColor: COLORS.primary }]}>
-                  <Text style={{ color: '#fff', fontWeight: '800' }}>
+                  <Text style={{ color: '#fff', fontWeight: '700' }}>
                     {(item.user_name?.[0] ?? item.user_email?.[0] ?? '?').toUpperCase()}
                   </Text>
                 </View>
@@ -319,7 +291,7 @@ export default function AdminSupportScreen() {
                       return (
                         <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 3, backgroundColor: m.color + '1A', paddingHorizontal: 8, paddingVertical: 3, borderRadius: 999 }}>
                           <MaterialCommunityIcons name={m.icon} size={11} color={m.color} />
-                          <Text style={{ color: m.color, fontSize: 10, fontWeight: '800' }}>{m.label}</Text>
+                          <Text style={{ color: m.color, fontSize: 10, fontWeight: '700' }}>{m.label}</Text>
                         </View>
                       );
                     })()}
@@ -345,54 +317,31 @@ export default function AdminSupportScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <AnimatedBackButton
-          onPress={leaveThread}
-          color={COLORS.text}
-          backgroundColor={COLORS.surface ?? COLORS.background}
-          size={42}
-          iconSize={22}
-          rtl
-        />
-        <TouchableOpacity style={{ flex: 1, alignItems: 'center' }} onPress={openContext} accessibilityRole="button" accessibilityLabel={isRTL ? 'معلومات العميل' : 'User info'}>
-          <Text style={[styles.title, { color: COLORS.text }]} numberOfLines={1}>
-            {active.user_name || active.user_email || 'User'}
-          </Text>
-          <Text style={{ color: COLORS.primary, fontSize: 11, marginTop: 2 }} numberOfLines={1}>
-            {isRTL ? 'عرض ملف العميل وطلباته ›' : 'View profile & orders ›'}
-          </Text>
-        </TouchableOpacity>
-        <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 4 }}>
-          <TouchableOpacity
-            onPress={openContext}
-            accessibilityRole="button"
-            accessibilityLabel={isRTL ? 'معلومات العميل' : 'User info'}
-            style={{ padding: 6 }}
-          >
-            <MaterialCommunityIcons name="information-outline" size={22} color={COLORS.primary} />
-          </TouchableOpacity>
-          {active.status !== 'closed' && active.assigned_admin_id !== user?.id && (
-            <TouchableOpacity
-              onPress={assignToMe}
-              accessibilityRole="button"
-              accessibilityLabel={isRTL ? 'إسناد لي' : 'Assign to me'}
-              style={{ padding: 6 }}
-            >
-              <MaterialCommunityIcons name="account-arrow-down-outline" size={22} color={COLORS.primary} />
-            </TouchableOpacity>
-          )}
-          {active.status !== 'closed' && (
-            <TouchableOpacity
-              onPress={handleCloseThread}
-              accessibilityRole="button"
-              accessibilityLabel={isRTL ? 'إغلاق المحادثة' : 'Close chat'}
-              style={{ padding: 6 }}
-            >
-              <MaterialCommunityIcons name="archive-arrow-down-outline" size={22} color={COLORS.text} />
-            </TouchableOpacity>
-          )}
-        </View>
-      </View>
+      <ChatHeader
+        title={active.user_name || active.user_email || 'User'}
+        subtitle={isRTL ? 'عرض الملف والطلبات' : 'View profile & orders'}
+        onBack={leaveThread}
+        onPressTitle={openContext}
+        titleAccessibilityLabel={isRTL ? 'معلومات العميل' : 'User info'}
+        right={
+          active.status !== 'closed' ? (
+            <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8 }}>
+              {active.assigned_admin_id !== user?.id && (
+                <HeaderAction
+                  icon="person-add-outline"
+                  onPress={assignToMe}
+                  accessibilityLabel={isRTL ? 'إسناد لي' : 'Assign to me'}
+                />
+              )}
+              <HeaderAction
+                icon="archive-outline"
+                onPress={handleCloseThread}
+                accessibilityLabel={isRTL ? 'إغلاق المحادثة' : 'Close chat'}
+              />
+            </View>
+          ) : undefined
+        }
+      />
 
       {active.status === 'closed' && (
         <View style={{ padding: 10, backgroundColor: COLORS.card, borderBottomWidth: 1, borderBottomColor: COLORS.border }}>
@@ -418,7 +367,7 @@ export default function AdminSupportScreen() {
             if (item.is_system) {
               return (
                 <View style={{ alignItems: 'center', marginVertical: 8 }}>
-                  <View style={{ maxWidth: '88%', backgroundColor: COLORS.primary + '12', borderRadius: 12, paddingVertical: 8, paddingHorizontal: 12, flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'flex-start', gap: 6 }}>
+                  <View style={{ maxWidth: '88%', backgroundColor: COLORS.primary + '12', borderRadius: 14, paddingVertical: 8, paddingHorizontal: 12, flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'flex-start', gap: 6 }}>
                     <MaterialCommunityIcons name="robot-happy-outline" size={14} color={COLORS.primary} style={{ marginTop: 2 }} />
                     <Text style={{ color: COLORS.textSecondary, fontSize: 12, lineHeight: 18, flexShrink: 1, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>
                       {item.content}
@@ -448,7 +397,7 @@ export default function AdminSupportScreen() {
           }}
         />
 
-        <View style={[styles.inputBar, { backgroundColor: COLORS.card, borderTopColor: COLORS.border }]}>
+        <View style={styles.inputBar}>
           <TextInput
             value={input}
             onChangeText={setInput}
@@ -461,6 +410,8 @@ export default function AdminSupportScreen() {
           />
           <TouchableOpacity
             onPress={send}
+            accessibilityRole="button"
+            accessibilityLabel={isRTL ? 'إرسال' : 'Send'}
             disabled={!input.trim() || sending}
             style={[styles.sendBtn, { backgroundColor: COLORS.primary, opacity: !input.trim() || sending ? 0.5 : 1 }]}
           >
@@ -475,10 +426,10 @@ export default function AdminSupportScreen() {
         <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#00000066' }}>
           <View style={{ backgroundColor: COLORS.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '85%', paddingBottom: 24 }}>
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', padding: SPACING.md, borderBottomWidth: 1, borderBottomColor: COLORS.border }}>
-              <Text style={{ color: COLORS.text, fontSize: 17, fontWeight: '800' }}>
+              <Text style={{ color: COLORS.text, fontSize: 18, fontWeight: '700' }}>
                 {isRTL ? 'ملف العميل' : 'User profile'}
               </Text>
-              <TouchableOpacity onPress={() => setContextOpen(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <TouchableOpacity onPress={() => setContextOpen(false)} accessibilityRole="button" accessibilityLabel={isRTL ? 'إغلاق' : 'Close'} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                 <Ionicons name="close" size={24} color={COLORS.text} />
               </TouchableOpacity>
             </View>
@@ -490,7 +441,7 @@ export default function AdminSupportScreen() {
                   <View style={{ backgroundColor: COLORS.card, borderRadius: BORDER_RADIUS.md, borderWidth: 1, borderColor: COLORS.border, padding: 14, marginBottom: 16 }}>
                     {[
                       [isRTL ? 'الاسم' : 'Name', context.profile.name || (isRTL ? 'غير متوفر' : 'N/A')],
-                      [isRTL ? 'البريد' : 'Email', context.profile.email || '—'],
+                      [isRTL ? 'البريد' : 'Email', realEmail(context.profile.email) || '—'],
                       [isRTL ? 'الهاتف' : 'Phone', context.profile.phone || '—'],
                       [isRTL ? 'الدور' : 'Role', context.profile.role || '—'],
                       [isRTL ? 'موثّق' : 'Verified', context.profile.is_verified ? (isRTL ? 'نعم' : 'Yes') : (isRTL ? 'لا' : 'No')],
@@ -503,7 +454,7 @@ export default function AdminSupportScreen() {
                     ))}
                   </View>
                 )}
-                <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 14, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' }}>
+                <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 14, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' }}>
                   {isRTL ? `الطلبات (${context?.orders.length ?? 0})` : `Orders (${context?.orders.length ?? 0})`}
                 </Text>
                 {(context?.orders ?? []).length === 0 ? (
@@ -523,7 +474,7 @@ export default function AdminSupportScreen() {
                       <MaterialCommunityIcons name="clipboard-text-outline" size={20} color={COLORS.primary} />
                       <View style={{ flex: 1 }}>
                         <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 13, textAlign: isRTL ? 'right' : 'left' }} numberOfLines={1}>
-                          {o.order_number ? `#${o.order_number} · ` : ''}{o.device_brand} {o.device_model}
+                          {o.order_number ? `#${o.order_number} · ` : ''}{deviceName(o.device_brand, o.device_model)}
                         </Text>
                         <Text style={{ color: COLORS.textSecondary, fontSize: 11, marginTop: 2, textAlign: isRTL ? 'right' : 'left' }}>
                           {(isRTL ? ORDER_STATUS_LABELS_AR : ORDER_STATUS_LABELS_EN)[o.status as keyof typeof ORDER_STATUS_LABELS_AR] ?? o.status}
@@ -546,15 +497,6 @@ export default function AdminSupportScreen() {
 const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      backgroundColor: C.background,
-    },
-    title: { fontSize: 22, fontWeight: '800' },
     threadRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -570,13 +512,13 @@ const makeStyles = (C: any, isRTL: boolean) =>
     },
     avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
     msgRow: { flexDirection: 'row', marginVertical: 4 },
-    bubble: { maxWidth: '78%', borderRadius: 16, paddingVertical: 8, paddingHorizontal: 12 },
+    bubble: { maxWidth: '78%', borderRadius: 18, paddingVertical: 8, paddingHorizontal: 12 },
     inputBar: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'flex-end',
-      padding: 8,
       gap: 8,
-      borderTopWidth: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
     },
     input: {
       flex: 1,

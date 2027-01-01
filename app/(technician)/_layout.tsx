@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Platform } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import LoadingScreen from '../../components/LoadingScreen';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
@@ -118,11 +118,8 @@ export default function TechnicianLayout() {
         }
         primaryLabel={isRTL ? 'بدء التسجيل' : 'Start registration'}
         onPrimary={() => router.replace('/technician-onboarding')}
-        secondaryLabel={isRTL ? 'تسجيل الخروج' : 'Sign out'}
-        onSecondary={async () => {
-          await signOut();
-          router.replace('/role-selection');
-        }}
+        secondaryLabel={isRTL ? 'المتابعة كعميل' : 'Continue as a customer'}
+        onSecondary={() => router.replace('/(customer)')}
       />
     );
   }
@@ -234,7 +231,7 @@ export default function TechnicianLayout() {
                 headerStyle: { backgroundColor: '#10b981' },
                 headerTintColor: '#fff',
               }),
-          headerTitleStyle: { fontWeight: 'bold' },
+          headerTitleStyle: { fontWeight: '700' },
           headerBackTitle: isRTL ? 'رجوع' : 'Back',
         }}
       >
@@ -290,7 +287,7 @@ function GateScreen({
         >
           <Text style={styles.gatePrimaryText}>{primaryLabel}</Text>
         </TouchableOpacity>
-        <TouchableOpacity onPress={onSecondary} style={{ marginTop: 12 }} accessibilityRole="button">
+        <TouchableOpacity onPress={onSecondary} hitSlop={12} style={{ marginTop: 12 }} accessibilityRole="button">
           <Text style={{ color: COLORS.textSecondary, fontSize: 14 }}>{secondaryLabel}</Text>
         </TouchableOpacity>
       </View>
@@ -299,7 +296,6 @@ function GateScreen({
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   gate: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.lg },
   gateCard: {
     width: '100%',
@@ -310,7 +306,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  gateTitle: { fontSize: 20, fontWeight: '800', textAlign: 'center', marginTop: 8 },
+  gateTitle: { fontSize: 20, fontWeight: '700', textAlign: 'center', marginTop: 8 },
   gateBody: { fontSize: 14, lineHeight: 22, textAlign: 'center', marginBottom: 12 },
   gatePrimary: {
     width: '100%',

@@ -16,18 +16,20 @@ import {
   ActivityIndicator,
   RefreshControl,
 } from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
 import { getColors, SPACING } from '../../constants/theme';
 import { safeBack } from '../../utils/navigation';
-import { AnimatedBackButton } from '../../components/AnimatedBackButton';
 import {
   getTechnicianRating,
   listTechnicianReviews,
   type TechnicianReview,
 } from '../../services/reviewService';
 import { formatAppDateOnly } from '../../lib/formatDate';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import { EmptyState } from '../../components/ui/EmptyState';
+import ErrorState from '../../components/ErrorState';
 
 export default function TechnicianRatingsScreen() {
   const { isDark, language } = useApp();
@@ -37,6 +39,7 @@ export default function TechnicianRatingsScreen() {
   const styles = createStyles(COLORS, isRTL);
 
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [average, setAverage] = useState(0);
   const [count, setCount] = useState(0);
@@ -52,6 +55,9 @@ export default function TechnicianRatingsScreen() {
       setAverage(Number((summary as any)?.average_rating ?? 0));
       setCount(Number((summary as any)?.rating_count ?? 0));
       setReviews(recent ?? []);
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -63,24 +69,13 @@ export default function TechnicianRatingsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <AnimatedBackButton
-          onPress={() => safeBack('/(technician)/profile')}
-          color={COLORS.text}
-          backgroundColor={COLORS.surface ?? COLORS.background}
-          size={42}
-          iconSize={22}
-          rtl
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        />
-        <Text style={styles.headerTitle}>
-          {isRTL ? 'التقييمات والمراجعات' : 'Ratings & Reviews'}
-        </Text>
-        <View style={{ width: 42 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'التقييمات والمراجعات' : 'Ratings & Reviews'}
+        onBack={() => safeBack('/(technician)/profile')}
+      />
 
       <ScrollView
-        contentContainerStyle={{ padding: SPACING.lg, paddingBottom: 60 }}
+        contentContainerStyle={{ padding: SPACING.md, paddingBottom: 60 }}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -120,6 +115,8 @@ export default function TechnicianRatingsScreen() {
         {/* Review list */}
         {loading ? (
           <ActivityIndicator color={COLORS.primary} style={{ marginTop: 30 }} />
+        ) : loadFailed && reviews.length === 0 ? (
+          <ErrorState onRetry={() => { setLoading(true); void load(); }} />
         ) : reviews.length > 0 ? (
           <View style={{ gap: 12 }}>
             {reviews.map((r) => (
@@ -155,14 +152,15 @@ export default function TechnicianRatingsScreen() {
             ))}
           </View>
         ) : (
-          <View style={styles.empty}>
-            <MaterialCommunityIcons name="star-outline" size={48} color={COLORS.border} />
-            <Text style={styles.emptyText}>
-              {isRTL
+          <EmptyState
+            icon="star-outline"
+            title={isRTL ? 'لا توجد تقييمات بعد' : 'No reviews yet'}
+            description={
+              isRTL
                 ? 'ستظهر تقييمات العملاء هنا بعد إتمام أول طلب'
-                : 'Customer reviews appear here after you complete your first job'}
-            </Text>
-          </View>
+                : 'Customer reviews appear here after you complete your first job'
+            }
+          />
         )}
       </ScrollView>
     </SafeAreaView>
@@ -171,16 +169,6 @@ export default function TechnicianRatingsScreen() {
 
 const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
-  header: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: SPACING.md,
-    paddingVertical: SPACING.sm,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: C.border,
-  },
-  headerTitle: { color: C.text, fontSize: 17, fontWeight: '800' },
   hero: {
     backgroundColor: C.card,
     borderRadius: 24,
@@ -200,14 +188,13 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
   bigNumber: {
     color: C.text,
     fontSize: 48,
-    fontWeight: '900',
-    letterSpacing: -1,
+    fontWeight: '700',
   },
   starsRow: { flexDirection: isRTL ? 'row-reverse' : 'row', marginTop: 8 },
   countText: { color: C.textSecondary, fontSize: 12, marginTop: 10, fontWeight: '600' },
   reviewCard: {
     backgroundColor: C.card,
-    borderRadius: 16,
+    borderRadius: 18,
     borderWidth: 1,
     borderColor: C.border,
     padding: 14,
@@ -218,7 +205,7 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
     justifyContent: 'space-between',
     marginBottom: 6,
   },
-  reviewName: { color: C.text, fontWeight: '700', fontSize: 13, flex: 1 },
+  reviewName: { color: C.text, fontWeight: '700', fontSize: 13, flex: 1, textAlign: isRTL ? 'right' : 'left' },
   reviewStars: { flexDirection: 'row' },
   reviewComment: {
     color: C.text,
@@ -231,17 +218,5 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
     fontSize: 11,
     marginTop: 8,
     textAlign: isRTL ? 'right' : 'left',
-  },
-  empty: {
-    alignItems: 'center',
-    paddingVertical: 40,
-    gap: 12,
-  },
-  emptyText: {
-    color: C.textSecondary,
-    fontSize: 13,
-    textAlign: 'center',
-    lineHeight: 19,
-    paddingHorizontal: 30,
   },
 });

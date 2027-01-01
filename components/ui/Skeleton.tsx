@@ -45,7 +45,7 @@ export const SkeletonCard: React.FC<{ lines?: number }> = ({ lines = 2 }) => {
     <View
       style={{
         backgroundColor: C.card,
-        borderRadius: 12,
+        borderRadius: 14,
         padding: 16,
         marginBottom: 12,
         flexDirection: 'row',

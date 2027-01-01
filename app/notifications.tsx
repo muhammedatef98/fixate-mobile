@@ -5,7 +5,6 @@ import {
   StyleSheet,
   SafeAreaView,
   SectionList,
-  TouchableOpacity,
   StatusBar,
   RefreshControl,
   LayoutAnimation,
@@ -14,10 +13,9 @@ import {
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../constants/theme';
+import { getColors, getShadows, SPACING } from '../constants/theme';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
-import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
 import { PressableScale } from '../components/ui/PressableScale';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -30,6 +28,9 @@ import {
 import { formatAppDateOnly } from '../lib/formatDate';
 import GearLoader from '../components/GearLoader';
 import { getLastRole, type AppRole } from '../utils/rolePreference';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import HeaderAction from '../components/ui/HeaderAction';
+import ErrorState from '../components/ErrorState';
 
 type IconPack = 'ion' | 'mci';
 // Filled glyphs read more strongly inside the small colored badge than
@@ -96,6 +97,7 @@ export default function NotificationsScreen() {
 
   const [items, setItems] = useState<AppNotification[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   // Flow guard — this screen is the customer notifications surface. With
@@ -120,9 +122,14 @@ export default function NotificationsScreen() {
       setLoading(false);
       return;
     }
-    const data = await fetchNotifications(user.id);
-    setItems(data);
-    setLoading(false);
+    try {
+      setItems(await fetchNotifications(user.id));
+      setLoadFailed(false);
+    } catch {
+      setLoadFailed(true);
+    } finally {
+      setLoading(false);
+    }
     // Note: we no longer auto-mark everything read on open. Unread items stay
     // highlighted until the user taps one or uses "Mark all as read", so the
     // highlight and the bell badge reflect real unread state.
@@ -218,39 +225,18 @@ export default function NotificationsScreen() {
         backgroundColor={COLORS.background}
       />
 
-      <View style={styles.header}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-          onPress={() => safeBack()}
-          style={styles.backButton}
-        >
-          <RTLIonicon name="arrow-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>
-          {isRTL ? 'الإشعارات' : 'Notifications'}
-        </Text>
-        {unreadCount > 0 ? (
-          <TouchableOpacity
-            onPress={handleMarkAll}
-            style={styles.markAllBtn}
-            accessibilityRole="button"
-            accessibilityLabel={isRTL ? 'تحديد الكل كمقروء' : 'Mark all as read'}
-          >
-            <Ionicons name="checkmark-done" size={16} color={COLORS.primary} />
-            <Text style={styles.markAllText} numberOfLines={1}>
-              {isRTL ? 'تحديد الكل' : 'Mark all'}
-            </Text>
-          </TouchableOpacity>
-        ) : (
-          <View style={{ width: 40 }} />
-        )}
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'الإشعارات' : 'Notifications'}
+        onBack={() => safeBack()}
+        right={unreadCount > 0 ? <HeaderAction icon="checkmark-done" onPress={handleMarkAll} accessibilityLabel={isRTL ? 'تحديد الكل كمقروء' : 'Mark all as read'} isPrimary /> : null}
+      />
 
       {loading ? (
         <View style={styles.loader}>
           <GearLoader size={48} />
         </View>
+      ) : loadFailed && items.length === 0 ? (
+        <ErrorState onRetry={() => { setLoading(true); void load(); }} />
       ) : (
         <SectionList
           sections={sections}
@@ -291,32 +277,11 @@ export default function NotificationsScreen() {
 const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-      backgroundColor: C.background,
-    },
-    backButton: { padding: 8 },
-    headerTitle: { fontSize: 22, fontWeight: '800', color: C.text },
-    markAllBtn: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 4,
-      paddingHorizontal: 10,
-      paddingVertical: 6,
-      borderRadius: 999,
-      backgroundColor: C.primary + '14',
-    },
-    markAllText: { fontSize: 12.5, fontWeight: '800', color: C.primary },
     sectionHeader: {
       fontSize: 12,
-      fontWeight: '800',
-      letterSpacing: 0.4,
+      fontWeight: '700',
       textTransform: 'uppercase',
-      color: C.textLight,
+      color: C.textSecondary,
       textAlign: isRTL ? 'right' : 'left',
       marginTop: 14,
       marginBottom: 8,
@@ -363,10 +328,10 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       textAlign: isRTL ? 'right' : 'left',
     },
     titleUnread: {
-      fontWeight: '800',
+      fontWeight: '700',
     },
     body: {
-      fontSize: 12.5,
+      fontSize: 13,
       color: C.textSecondary,
       textAlign: isRTL ? 'right' : 'left',
       lineHeight: 18,
@@ -374,7 +339,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
     time: {
       fontSize: 11,
       fontWeight: '600',
-      color: C.textLight,
+      color: C.textSecondary,
       // Fixed width keeps the timestamp from squeezing the title and gives the
       // whole column a clean right-edge rhythm.
       textAlign: isRTL ? 'left' : 'right',

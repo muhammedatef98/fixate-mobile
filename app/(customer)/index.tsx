@@ -13,8 +13,7 @@ import {
   RefreshControl,
 } from 'react-native';
 import { useRouter, useFocusEffect } from 'expo-router';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../../constants/theme';
 import { useApp } from '../../contexts/AppContext';
 import { useAuth } from '../../contexts/AuthContext';
@@ -37,6 +36,10 @@ import HomeHighlightsCarousel from '../../components/HomeHighlightsCarousel';
 import AnnouncementBanner from '../../components/AnnouncementBanner';
 import { Riyal } from '../../components/Riyal';
 import { deriveWarranty } from '../../utils/warranty';
+import NotificationBell from '../../components/NotificationBell';
+import HeaderAction from '../../components/ui/HeaderAction';
+import HeroCard from '../../components/ui/HeroCard';
+import { deviceName } from '../../utils/deviceName';
 
 const { width } = Dimensions.get('window');
 
@@ -210,7 +213,7 @@ export default function CustomerHomeScreen() {
         .from('orders')
         .select('id, status, device_brand, device_model')
         .eq('user_id', user.id)
-        .in('status', ['pending', 'accepted', 'picking_up', 'diagnosing', 'waiting_parts', 'repairing', 'testing', 'delivering'])
+        .in('status', ['pending', 'accepted', 'awaiting_payment', 'picking_up', 'diagnosing', 'waiting_parts', 'repairing', 'testing', 'delivering'])
         .order('created_at', { ascending: false })
         .limit(1);
       setActiveOrder(data?.[0] ?? null);
@@ -226,7 +229,7 @@ export default function CustomerHomeScreen() {
       // for returning customers (raises repeat-rate without nagging).
       const { data } = await supabase
         .from('orders')
-        .select('id, device_brand, device_model, issue_description, status, estimated_price, service_id, spare_part_quality, created_at, updated_at')
+        .select('id, device_brand, device_model, issue_description, status, estimated_price, service_id, spare_part_quality, created_at, updated_at, order_timeline(status, created_at)')
         .eq('user_id', user.id)
         .eq('status', 'completed')
         .order('created_at', { ascending: false })
@@ -287,44 +290,13 @@ export default function CustomerHomeScreen() {
 
       {/* Header */}
       <View style={styles.header}>
-        <AnimatedTouchable
+        <HeaderAction
+          icon="menu"
           onPress={() => setSidebarVisible(true)}
-          style={[styles.iconBtn, { backgroundColor: COLORS.card, borderColor: COLORS.border }]}
-          accessibilityRole="button"
           accessibilityLabel={isRTL ? 'القائمة' : 'Menu'}
-        >
-          <Ionicons name="menu" size={20} color={COLORS.text} />
-        </AnimatedTouchable>
-
+        />
         <Text style={[styles.logo, { color: COLORS.primary }]}>Fixate</Text>
-
-        <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: 8 }}>
-          {/* Language toggle intentionally removed from the header (lives in
-              the sidebar's Preferences, near the top) to declutter. */}
-          <AnimatedTouchable
-            onPress={() => router.push('/notifications')}
-            style={[styles.iconBtn, { backgroundColor: COLORS.card, borderColor: COLORS.border }]}
-            accessibilityRole="button"
-            accessibilityLabel={
-              unreadNotifications > 0
-                ? (isRTL ? `الإشعارات، ${unreadNotifications} غير مقروءة` : `Notifications, ${unreadNotifications} unread`)
-                : (isRTL ? 'الإشعارات' : 'Notifications')
-            }
-          >
-            <Ionicons
-              name={unreadNotifications > 0 ? 'notifications' : 'notifications-outline'}
-              size={18}
-              color={unreadNotifications > 0 ? COLORS.primary : COLORS.text}
-            />
-            {unreadNotifications > 0 && (
-              <View style={styles.bellBadge}>
-                <Text style={styles.bellBadgeText}>
-                  {unreadNotifications > 9 ? '9+' : unreadNotifications}
-                </Text>
-              </View>
-            )}
-          </AnimatedTouchable>
-        </View>
+        <NotificationBell />
       </View>
 
       {/* Clears BOTH floating layers — the nav bar and the assistant icon parked
@@ -379,7 +351,7 @@ export default function CustomerHomeScreen() {
               }}
             >
               <MaterialCommunityIcons name="wallet-outline" size={16} color={COLORS.primary} />
-              <Text style={{ color: COLORS.primary, fontWeight: '800', fontSize: 13.5 }}>
+              <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 14 }}>
                 {'\u2066'}<Riyal /> {walletBalance.toFixed(2)}{'\u2069'}
               </Text>
             </TouchableOpacity>
@@ -391,52 +363,29 @@ export default function CustomerHomeScreen() {
           {/* Primary CTA — the green action box under the welcome section */}
           <AnimatedTouchable
             onPress={() => router.push('/request')}
-            style={[styles.cta, { backgroundColor: COLORS.primary }]}
+            style={styles.cta}
             activeOpacity={0.92}
             accessibilityRole="button"
             accessibilityLabel={isRTL ? 'اطلب صيانة جديدة' : 'Request a new repair'}
           >
-            <LinearGradient
-              colors={[COLORS.gradientStart, COLORS.gradientEnd]}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 1 }}
-              style={StyleSheet.absoluteFill}
-            />
-            {/* Soft decorative circles + oversized watermark for depth */}
-            <View pointerEvents="none" style={styles.ctaBlob1} />
-            <View pointerEvents="none" style={styles.ctaBlob2} />
-            <MaterialCommunityIcons
-              name="tools"
-              size={128}
-              color="#ffffff14"
-              style={{ position: 'absolute', bottom: -18, [isRTL ? 'left' : 'right']: -14 }}
-            />
-            <View style={{ flex: 1 }}>
+            <HeroCard watermark="tools">
               <View style={styles.ctaEyebrowRow}>
-                <MaterialCommunityIcons name="lightning-bolt" size={13} color="#fff" />
+                <MaterialCommunityIcons name="lightning-bolt" size={14} color="#fff" />
                 <Text style={styles.ctaEyebrow}>
-                  {isRTL ? 'صيانة سريعة وسهلة' : 'Quick & easy repair'}
-                </Text>
-              </View>
-              <Text style={styles.ctaTitle}>
-                {isRTL ? 'اطلب صيانة جديدة' : 'Request a New Repair'}
-              </Text>
-              <View style={styles.ctaPill}>
-                <MaterialCommunityIcons name="clock-fast" size={14} color={COLORS.primary} />
-                <Text style={styles.ctaPillText}>
                   {isRTL ? 'خدمة سريعة حتى باب منزلك' : 'Fast service to your door'}
                 </Text>
               </View>
-            </View>
-            <View style={styles.ctaArrowWrap}>
-              <RTLIonicon name="arrow-forward" size={24} color={COLORS.primary} />
-            </View>
+              <Text style={styles.ctaTitle}>
+                {isRTL ? 'جهازك فيه عطل؟' : 'Something broken?'}
+              </Text>
+              <View style={styles.ctaPill}>
+                <Text style={styles.ctaPillText}>
+                  {isRTL ? 'اطلب صيانة الآن' : 'Request a repair'}
+                </Text>
+                <RTLIonicon name="arrow-forward" size={18} color="#047857" />
+              </View>
+            </HeroCard>
           </AnimatedTouchable>
-
-          {/* §13 — auto-rotating app highlights, below the primary CTA */}
-          <View style={{ marginTop: 18 }}>
-            <HomeHighlightsCarousel />
-          </View>
 
           {/* First-load skeleton (replaces blank flash before data lands) */}
           {loading && !activeOrder && !recentOrder && (
@@ -467,7 +416,7 @@ export default function CustomerHomeScreen() {
                   </Text>
                 </View>
                 <Text style={[styles.activeOrderSub, { color: COLORS.textSecondary }]} numberOfLines={1}>
-                  {activeOrder.device_brand} {activeOrder.device_model}
+                  {deviceName(activeOrder.device_brand, activeOrder.device_model)}
                 </Text>
               </View>
               <View style={[styles.activeTrackChip, { backgroundColor: COLORS.primary + '15' }]}>
@@ -478,6 +427,36 @@ export default function CustomerHomeScreen() {
               </View>
             </AnimatedTouchable>
           )}
+
+          {/* Section: Choose your device */}
+          <View style={styles.sectionHead}>
+            <Text style={[styles.sectionTitle, { color: COLORS.text }]}>
+              {isRTL ? 'اختر جهازك' : 'Choose device'}
+            </Text>
+          </View>
+
+          <View style={styles.deviceGrid}>
+            {DEVICE_CATEGORIES.map((cat) => (
+              <PressableScale
+                key={cat.id}
+                style={[styles.deviceCard, { backgroundColor: COLORS.card }]}
+                onPress={() => router.push({ pathname: '/request', params: { device: cat.id } } as any)}
+                accessibilityRole="button"
+              >
+                <View style={[styles.deviceIcon, { backgroundColor: cat.accent + '15' }]}>
+                  <MaterialCommunityIcons name={cat.icon as any} size={26} color={cat.accent} />
+                </View>
+                <Text style={[styles.deviceLabel, { color: COLORS.text }]} numberOfLines={1} adjustsFontSizeToFit>
+                  {isRTL ? cat.titleAr : cat.titleEn}
+                </Text>
+              </PressableScale>
+            ))}
+          </View>
+
+          {/* §13 — auto-rotating app highlights, below the primary CTA */}
+          <View>
+            <HomeHighlightsCarousel />
+          </View>
 
           {/* My Orders card removed — "طلباتي" now lives in the bottom tab bar
               (it replaced the Services tab). */}
@@ -579,31 +558,6 @@ export default function CustomerHomeScreen() {
                 {isRTL ? 'تصفّح أحدث العروض' : 'Browse the latest deals'}
               </Text>
             </PressableScale>
-          </View>
-
-          {/* Section: Choose your device */}
-          <View style={styles.sectionHead}>
-            <Text style={[styles.sectionTitle, { color: COLORS.text }]}>
-              {isRTL ? 'اختر جهازك' : 'Choose device'}
-            </Text>
-          </View>
-
-          <View style={styles.deviceGrid}>
-            {DEVICE_CATEGORIES.map((cat) => (
-              <PressableScale
-                key={cat.id}
-                style={[styles.deviceCard, { backgroundColor: COLORS.card }]}
-                onPress={() => router.push({ pathname: '/request', params: { device: cat.id } } as any)}
-                accessibilityRole="button"
-              >
-                <View style={[styles.deviceIcon, { backgroundColor: cat.accent + '15' }]}>
-                  <MaterialCommunityIcons name={cat.icon as any} size={26} color={cat.accent} />
-                </View>
-                <Text style={[styles.deviceLabel, { color: COLORS.text }]}>
-                  {isRTL ? cat.titleAr : cat.titleEn}
-                </Text>
-              </PressableScale>
-            ))}
           </View>
 
           {/* Section: Why Fixate — warranty / pickup / verified technicians */}
@@ -708,26 +662,6 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       paddingHorizontal: 16,
       paddingVertical: 10,
     },
-    iconBtn: {
-      width: 38, height: 38, borderRadius: 19,
-      alignItems: 'center', justifyContent: 'center',
-      borderWidth: 1,
-    },
-    bellBadge: {
-      position: 'absolute',
-      top: -3,
-      [isRTL ? 'left' : 'right']: -3,
-      minWidth: 18,
-      height: 18,
-      borderRadius: 9,
-      paddingHorizontal: 4,
-      backgroundColor: '#EF4444',
-      alignItems: 'center',
-      justifyContent: 'center',
-      borderWidth: 2,
-      borderColor: C.background,
-    },
-    bellBadgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
 
     tipBackdrop: {
       flex: 1,
@@ -755,7 +689,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       marginBottom: 14,
     },
     tipSheetTitle: {
-      fontSize: 19, fontWeight: '800', color: C.text,
+      fontSize: 20, fontWeight: '700', color: C.text,
       marginBottom: 8, textAlign: 'center',
     },
     tipSheetBody: {
@@ -768,71 +702,35 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       gap: 8, alignSelf: 'stretch',
       minHeight: 50, borderRadius: 14,
     },
-    tipCtaText: { color: '#fff', fontWeight: '800', fontSize: 15 },
+    tipCtaText: { color: '#fff', fontWeight: '700', fontSize: 15 },
     tipDismiss: { marginTop: 12, paddingVertical: 6 },
     tipDismissText: { fontSize: 14, fontWeight: '600' },
-    logo: { fontSize: 22, fontWeight: '900', letterSpacing: 0.5 },
+    logo: { fontSize: 22, fontWeight: '700', },
 
     greetingSmall: { fontSize: 14, fontWeight: '600', textAlign: isRTL ? 'right' : 'left' },
-    greetingName: { fontSize: 28, fontWeight: '800', marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
+    greetingName: { fontSize: 28, fontWeight: '700', marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
     greetingSub: { fontSize: 14, marginTop: 4, marginBottom: 20, textAlign: isRTL ? 'right' : 'left' },
 
-    cta: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 14,
-      borderRadius: 22,
-      padding: 18,
-      marginBottom: 14,
-      overflow: 'hidden',
-      shadowColor: C.primary,
-      shadowOpacity: 0.3,
-      shadowOffset: { width: 0, height: 10 },
-      shadowRadius: 20,
-      elevation: 8,
-      minHeight: 150,
-    },
+    cta: { marginBottom: 20 },
     ctaEyebrowRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
       gap: 5,
     },
-    ctaEyebrow: { color: '#ffffffdd', fontSize: 11, fontWeight: '800', letterSpacing: 0.8 },
-    ctaTitle: { color: '#fff', fontSize: 25, fontWeight: '900', marginTop: 6, textAlign: isRTL ? 'right' : 'left' },
+    ctaEyebrow: { color: '#ffffffe6', fontSize: 13, fontWeight: '700', },
+    ctaTitle: { color: '#fff', fontSize: 28, lineHeight: 42, fontWeight: '700', marginTop: 4, textAlign: isRTL ? 'right' : 'left' },
     ctaPill: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
       gap: 6,
       backgroundColor: '#fff',
-      paddingHorizontal: 12,
-      paddingVertical: 8,
+      paddingHorizontal: 18,
+      minHeight: 44,
       borderRadius: 999,
       alignSelf: isRTL ? 'flex-end' : 'flex-start',
-      marginTop: 16,
+      marginTop: 14,
     },
-    ctaPillText: { color: C.primary, fontSize: 12, fontWeight: '800' },
-    ctaArrowWrap: {
-      width: 52, height: 52, borderRadius: 26,
-      backgroundColor: '#fff',
-      alignItems: 'center', justifyContent: 'center',
-      shadowColor: '#000',
-      shadowOpacity: 0.18,
-      shadowOffset: { width: 0, height: 4 },
-      shadowRadius: 8,
-      elevation: 4,
-    },
-    ctaBlob1: {
-      position: 'absolute',
-      width: 150, height: 150, borderRadius: 75,
-      backgroundColor: '#ffffff14',
-      top: -55, [isRTL ? 'left' : 'right']: -35,
-    },
-    ctaBlob2: {
-      position: 'absolute',
-      width: 90, height: 90, borderRadius: 45,
-      backgroundColor: '#ffffff10',
-      bottom: -30, [isRTL ? 'left' : 'right']: 60,
-    },
+    ctaPillText: { color: '#047857', fontSize: 15, fontWeight: '700' },
 
     activeOrder: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -854,7 +752,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       gap: 6,
     },
     activePulseDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#f59e0b' },
-    activeOrderTitle: { fontSize: 14, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' },
+    activeOrderTitle: { fontSize: 14, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     activeOrderSub: { fontSize: 12, marginTop: 3, textAlign: isRTL ? 'right' : 'left' },
     activeTrackChip: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -864,18 +762,17 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       paddingVertical: 7,
       borderRadius: 999,
     },
-    activeTrackText: { fontSize: 12, fontWeight: '800' },
+    activeTrackText: { fontSize: 12, fontWeight: '700' },
 
     sectionHead: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       justifyContent: 'space-between',
       alignItems: 'center',
       marginBottom: 14,
-      marginTop: 8,
     },
     sectionTitle: {
-      fontSize: 20,
-      fontWeight: '800',
+      fontSize: 18,
+      fontWeight: '700',
       // Section titles must sit on the start edge of the section grid.
       // Without an explicit alignment, RN inherits the default (left) and
       // the title sat flush-left in Arabic above a row-reverse grid that
@@ -887,40 +784,25 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
     deviceGrid: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       flexWrap: 'wrap',
-      gap: 12,
+      gap: 10,
       marginBottom: 24,
     },
     deviceCard: {
-      width: (width - SPACING.m * 2 - 12) / 2,
-      borderRadius: BORDER_RADIUS.md,
-      padding: 16,
+      width: (width - SPACING.m * 2 - 30) / 4,
+      borderRadius: BORDER_RADIUS.lg,
+      borderWidth: 1,
+      borderColor: C.border,
+      paddingVertical: 14,
+      paddingHorizontal: 4,
       alignItems: 'center',
-      gap: 10,
+      gap: 8,
       ...SHADOWS.small,
     },
     deviceIcon: {
-      width: 52, height: 52, borderRadius: 14,
+      width: 48, height: 48, borderRadius: 16,
       alignItems: 'center', justifyContent: 'center',
     },
-    deviceLabel: { fontSize: 14, fontWeight: '700' },
-    devicePrice: { fontSize: 11, fontWeight: '700', marginTop: 2 },
-
-    // My Orders quick-access card
-    myOrdersCard: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      borderRadius: BORDER_RADIUS.md,
-      borderWidth: 1,
-      padding: 16,
-      marginBottom: 24,
-      ...SHADOWS.small,
-    },
-    myOrdersIcon: {
-      width: 48, height: 48, borderRadius: 14,
-      alignItems: 'center', justifyContent: 'center',
-    },
-    myOrdersTitle: { fontSize: 16, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' },
-    myOrdersSub: { fontSize: 12, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
+    deviceLabel: { fontSize: 13, fontWeight: '600', textAlign: 'center' },
 
     // Recent activity card
     // FEAT-02 Quick Actions row
@@ -955,7 +837,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
     },
     actionTitle: {
       fontSize: 14,
-      fontWeight: '800',
+      fontWeight: '700',
       marginBottom: 4,
       textAlign: isRTL ? 'right' : 'left',
       alignSelf: 'stretch',
@@ -974,38 +856,6 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       alignSelf: 'stretch',
     },
     actionDot: { width: 7, height: 7, borderRadius: 4 },
-    actionBadge: {
-      paddingHorizontal: 8,
-      paddingVertical: 3,
-      borderRadius: 999,
-    },
-    actionBadgeText: { fontSize: 11, fontWeight: '800' },
-    recentCard: {
-      borderRadius: BORDER_RADIUS.md,
-      padding: 16,
-      marginBottom: 24,
-      ...SHADOWS.small,
-    },
-    recentTop: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      justifyContent: 'space-between',
-      alignItems: 'center',
-      marginBottom: 6,
-    },
-    recentEyebrow: { fontSize: 11, fontWeight: '700', letterSpacing: 1 },
-    recentDate: { fontSize: 11, fontWeight: '500' },
-    recentTitle: { fontSize: 15, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' },
-    recentIssue: { fontSize: 12, marginTop: 4, textAlign: isRTL ? 'right' : 'left' },
-    recentBtn: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 6,
-      paddingHorizontal: 12,
-      paddingVertical: 8,
-      borderRadius: 999,
-      alignSelf: isRTL ? 'flex-end' : 'flex-start',
-      marginTop: 12,
-    },
 
     // Why Fixate — 3-column trust tiles. Last section on the page, so it
     // carries the bottom breathing room the Explore grid used to provide.
@@ -1027,7 +877,7 @@ const makeStyles = (C: any, isRTL: boolean, SHADOWS: any) =>
       width: 44, height: 44, borderRadius: 13,
       alignItems: 'center', justifyContent: 'center',
     },
-    trustTitle: { fontSize: 12, fontWeight: '800', textAlign: 'center' },
+    trustTitle: { fontSize: 12, fontWeight: '700', textAlign: 'center' },
     trustSub: { fontSize: 11, fontWeight: '500', textAlign: 'center' },
 
     // Smart-assistant puck. It is NOT positioned here — <BottomNav above={...}>

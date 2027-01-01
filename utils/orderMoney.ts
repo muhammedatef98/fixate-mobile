@@ -77,6 +77,19 @@ export const getOrderTotals = (order: MoneyFields): OrderTotals => {
   return { agreedAmount, total, addonsTotal, deliveryFee, discount, paymentMode, dueNow, paid, remaining };
 };
 
+/**
+ * Cash the courier collects when returning the device. Zero on the pickup leg,
+ * for online payment methods, and once the order is fully paid. Mirrors
+ * public.advance_delivery_task, which records the amount.
+ */
+export const cashDueOnReturn = (
+  order: MoneyFields & { payment_method?: string | null },
+  taskType: 'pickup' | 'return'
+): number => {
+  const isCash = ['cod', 'cash'].includes((order.payment_method ?? 'cod').toLowerCase());
+  return taskType === 'return' && isCash ? getOrderTotals(order).remaining : 0;
+};
+
 /** Format a SAR amount for the active locale. */
 export const fmtSAR = (amount: number, isRTL: boolean): string =>
-  `${amount.toLocaleString('en-US')} ${isRTL ? 'ر.س' : 'SAR'}`;
+  `${amount.toLocaleString('en-US')} ${isRTL ? 'ريال' : 'SAR'}`;

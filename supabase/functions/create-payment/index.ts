@@ -19,8 +19,6 @@ const corsHeaders = {
 
 interface CreatePaymentBody {
   orderId: string;
-  amount: number;
-  currency?: string;
 }
 
 serve(async (req) => {
@@ -65,7 +63,7 @@ serve(async (req) => {
     }
 
     const body: CreatePaymentBody = await req.json();
-    if (!body.orderId || !body.amount || body.amount <= 0) {
+    if (!body.orderId) {
       return new Response(JSON.stringify({ error: 'Invalid request body' }), {
         status: 400,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -76,7 +74,7 @@ serve(async (req) => {
     const adminClient = createClient(supabaseUrl, serviceRoleKey);
     const { data: order, error: orderError } = await adminClient
       .from('orders')
-      .select('id, user_id, status')
+      .select('id, user_id, status, amount_paid, upfront_amount_due, order_customer_total')
       .eq('id', body.orderId)
       .single();
     if (orderError || !order) {
@@ -92,12 +90,23 @@ serve(async (req) => {
       });
     }
 
+    // The amount always comes from the order, never from the client.
+    const paid = Number(order.amount_paid ?? 0);
+    const total = Number(order.order_customer_total ?? 0);
+    const due = paid > 0 ? total - paid : Number(order.upfront_amount_due ?? total);
+    if (['cancelled', 'rejected', 'expired', 'pending'].includes(order.status) || !(due > 0)) {
+      return new Response(JSON.stringify({ error: 'Nothing to pay' }), {
+        status: 409,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
     const stripe = new Stripe(stripeKey, { apiVersion: '2024-06-20' });
-    const currency = (body.currency || 'SAR').toLowerCase();
+    const currency = 'SAR';
 
     const intent = await stripe.paymentIntents.create({
-      amount: Math.round(body.amount * 100),
-      currency,
+      amount: Math.round(due * 100),
+      currency: currency.toLowerCase(),
       metadata: { order_id: body.orderId, user_id: user.id },
       automatic_payment_methods: { enabled: true },
     });
@@ -109,8 +118,8 @@ serve(async (req) => {
         user_id: user.id,
         provider: 'stripe',
         provider_payment_id: intent.id,
-        amount: body.amount,
-        currency: body.currency || 'SAR',
+        amount: due,
+        currency,
         status: 'pending',
       })
       .select()

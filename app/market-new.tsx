@@ -13,13 +13,12 @@ import {
   Platform,
  Image } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import {
   createListing,
   MARKET_DEVICE_TYPES,
@@ -31,6 +30,8 @@ import { uploadMarketMedia } from '../services/storageService';
 import SaudiCityPicker from '../components/SaudiCityPicker';
 import ImagePickerSheet from '../components/ImagePickerSheet';
 import SelectField from '../components/SelectField';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import { getFriendlyError } from '../utils/errorMessages';
 
 const CONDITIONS: { id: string; ar: string; en: string }[] = [
   { id: 'new', ar: 'جديد', en: 'New' },
@@ -104,8 +105,8 @@ export default function MarketNewScreen() {
           setImages((prev) => [...prev, ...result.assets.map((a) => a.uri)].slice(0, 8));
         }
       }
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     }
   };
 
@@ -176,8 +177,8 @@ export default function MarketNewScreen() {
           : 'Your listing is pending review and will appear once approved.',
         [{ text: 'OK', onPress: () => router.back() }]
       );
-    } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+    } catch (e) {
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setSubmitting(false);
       setSubmitStage('idle');
@@ -188,13 +189,7 @@ export default function MarketNewScreen() {
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <RTLIonicon name="chevron-back" size={26} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={styles.title}>{isRTL ? 'إعلان جديد' : 'New listing'}</Text>
-        <View style={{ width: 26 }} />
-      </View>
+      <ScreenHeader title={isRTL ? 'إعلان جديد' : 'New listing'} onBack={() => router.back()} />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -228,7 +223,7 @@ export default function MarketNewScreen() {
               {images.map((uri, i) => (
                 <View key={i} style={{ position: 'relative' }}>
                   <Image source={{ uri }} style={styles.imgThumb} />
-                  <TouchableOpacity
+                  <TouchableOpacity accessibilityLabel={isRTL ? 'إزالة الصورة' : 'Remove photo'}
                     style={styles.imgRemove}
                     onPress={() => setImages(images.filter((_, idx) => idx !== i))}
                   >
@@ -237,7 +232,7 @@ export default function MarketNewScreen() {
                 </View>
               ))}
             </View>
-            <Text style={{ color: COLORS.textSecondary, fontSize: 11, marginTop: 4 }}>
+            <Text style={{ color: COLORS.textSecondary, fontSize: 12, marginTop: 4, textAlign: isRTL ? 'right' : 'left' }}>
               {isRTL ? 'يمكنك إضافة حتى 8 صور' : 'You can add up to 8 photos'}
             </Text>
           </Field>
@@ -272,7 +267,7 @@ export default function MarketNewScreen() {
             />
           </Field>
 
-          <Field label={isRTL ? 'السعر (SAR)' : 'Price (SAR)'} COLORS={COLORS} isRTL={isRTL}>
+          <Field label={isRTL ? 'السعر بالريال' : 'Price in riyals'} COLORS={COLORS} isRTL={isRTL}>
             <TextInput
               value={price}
               onChangeText={setPrice}
@@ -414,15 +409,6 @@ function Field({ label, children, COLORS, isRTL }: any) {
 
 const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
   container: { flex: 1, backgroundColor: C.background },
-  header: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: SPACING.lg,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: C.border,
-  },
-  title: { fontSize: 17, fontWeight: '700', color: C.text },
   input: {
     borderWidth: 1,
     borderColor: C.border,

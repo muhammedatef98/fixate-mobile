@@ -8,6 +8,7 @@
  */
 import { supabase } from './supabaseClient';
 import { logger } from '../utils/logger';
+import { cashDueOnReturn } from '../utils/orderMoney';
 import { subscribeUnique } from '../utils/realtimeChannel';
 import { notifyUsers } from './notifyService';
 
@@ -95,7 +96,7 @@ export const getMyCourierProfile = async (
     .maybeSingle();
   if (error) {
     logger.warn('getMyCourierProfile failed', error);
-    return null;
+    throw error;
   }
   return data;
 };
@@ -241,6 +242,7 @@ export const setCourierAvailability = async (
 };
 
 // ── Tasks ────────────────────────────────────────────────────────────────────
+// Reads throw on failure so screens can tell "no tasks" from "couldn't load".
 
 export const getAvailableDeliveryTasks = async (): Promise<DeliveryTask[]> => {
   const { data, error } = await supabase
@@ -251,7 +253,7 @@ export const getAvailableDeliveryTasks = async (): Promise<DeliveryTask[]> => {
     .order('created_at', { ascending: false });
   if (error) {
     logger.warn('getAvailableDeliveryTasks failed', error);
-    return [];
+    throw error;
   }
   return data ?? [];
 };
@@ -266,7 +268,7 @@ export const getMyDeliveryTasks = async (
     .order('created_at', { ascending: false });
   if (error) {
     logger.warn('getMyDeliveryTasks failed', error);
-    return [];
+    throw error;
   }
   return data ?? [];
 };
@@ -281,9 +283,28 @@ export const getDeliveryTaskById = async (
     .maybeSingle();
   if (error) {
     logger.warn('getDeliveryTaskById failed', error);
-    return null;
+    throw error;
   }
   return data;
+};
+
+/** Cash the courier must collect for this task (0 when nothing is due). */
+export const getCashToCollect = async (
+  task: Pick<DeliveryTask, 'order_id' | 'task_type'>
+): Promise<number> => {
+  if (task.task_type !== 'return') return 0;
+  const { data, error } = await supabase
+    .from('orders')
+    .select(
+      'payment_method, accepted_offer_amount, final_price, estimated_price, delivery_fee, discount_amount, accessories, protection_addons, amount_paid'
+    )
+    .eq('id', task.order_id)
+    .single();
+  if (error) {
+    logger.warn('getCashToCollect failed', error);
+    throw error;
+  }
+  return cashDueOnReturn(data, task.task_type);
 };
 
 /** Tasks attached to an order — used by order-details / admin views. */

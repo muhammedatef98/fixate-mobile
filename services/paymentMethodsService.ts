@@ -14,6 +14,15 @@ export interface PaymentMethod {
   sort_order: number;
 }
 
+/**
+ * Methods that can confirm an order without charging anything in the app. Add
+ * an online method only together with a gateway that charges it server-side.
+ */
+const NO_CHARGE_METHOD_CODES: readonly string[] = ['cod'];
+
+export const canConfirmWithoutCharge = (code: string): boolean =>
+  NO_CHARGE_METHOD_CODES.includes(code);
+
 /** All payment methods, ordered. Admin screen uses this. */
 export const listPaymentMethods = async (): Promise<PaymentMethod[]> => {
   try {

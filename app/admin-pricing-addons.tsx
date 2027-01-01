@@ -20,7 +20,7 @@ import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { AdminScreenHeader, AdminEmptyState } from '../components/admin/AdminUI';
+import { AdminScreenHeader, AdminEmptyState, ADMIN_GUTTER } from '../components/admin/AdminUI';
 import {
   adminListAddons,
   adminSaveAddon,
@@ -231,7 +231,7 @@ export default function AdminPricingAddonsScreen() {
         onRightPress={openNew}
       />
       <ScrollView
-        contentContainerStyle={{ padding: SPACING.m, paddingBottom: 60 }}
+        contentContainerStyle={{ padding: ADMIN_GUTTER, paddingBottom: 60 }}
         refreshControl={
           <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={COLORS.primary} colors={[COLORS.primary]} />
         }
@@ -278,7 +278,7 @@ export default function AdminPricingAddonsScreen() {
                     </Text>
                   </View>
                   <Text style={styles.price}>{'\u2066'}<Riyal /> {Math.round(r.price)}{'\u2069'}</Text>
-                  <TouchableOpacity onPress={() => remove(r)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+                  <TouchableOpacity onPress={() => remove(r)} accessibilityRole="button" accessibilityLabel={isRTL ? 'حذف الإضافة' : 'Delete add-on'} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                     <MaterialCommunityIcons name="trash-can-outline" size={20} color="#EF4444" />
                   </TouchableOpacity>
                 </TouchableOpacity>
@@ -341,7 +341,7 @@ export default function AdminPricingAddonsScreen() {
               )}
               <Field label={isRTL ? 'الاسم بالعربية' : 'Name (Arabic)'} value={nameAr} onChange={setNameAr} styles={styles} />
               <Field label={isRTL ? 'الاسم بالإنجليزية' : 'Name (English)'} value={nameEn} onChange={setNameEn} styles={styles} />
-              <Field label={isRTL ? 'السعر (ر.س)' : 'Price (SAR)'} value={price} onChange={(v) => setPrice(v.replace(/[^0-9.]/g, ''))} styles={styles} keyboardType="numeric" />
+              <Field label={isRTL ? 'السعر (ريال)' : 'Price (SAR)'} value={price} onChange={(v) => setPrice(v.replace(/[^0-9.]/g, ''))} styles={styles} keyboardType="numeric" />
               <Field label={isRTL ? 'الترتيب' : 'Sort'} value={sort} onChange={(v) => setSort(v.replace(/[^0-9]/g, ''))} styles={styles} keyboardType="numeric" />
 
               <View style={styles.switchRow}>
@@ -408,7 +408,7 @@ function Field({
 const createStyles = (COLORS: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: COLORS.background },
-    sectionTitle: { fontSize: 15, fontWeight: '800', color: COLORS.text, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' },
+    sectionTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text, marginBottom: 8, textAlign: isRTL ? 'right' : 'left' },
     row: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
       alignItems: 'center',
@@ -422,10 +422,10 @@ const createStyles = (COLORS: any, isRTL: boolean) =>
     },
     rowTitle: { fontSize: 15, fontWeight: '700', color: COLORS.text, textAlign: isRTL ? 'right' : 'left' },
     rowSub: { fontSize: 12, color: COLORS.textSecondary, marginTop: 2, textAlign: isRTL ? 'right' : 'left' },
-    price: { fontSize: 15, fontWeight: '800', color: COLORS.primary },
+    price: { fontSize: 15, fontWeight: '700', color: COLORS.primary },
     modalWrap: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#00000066' },
     modalCard: { backgroundColor: COLORS.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: SPACING.l, maxHeight: '90%' },
-    modalTitle: { fontSize: 18, fontWeight: '800', color: COLORS.text, marginBottom: 16, textAlign: isRTL ? 'right' : 'left' },
+    modalTitle: { fontSize: 18, fontWeight: '700', color: COLORS.text, marginBottom: 16, textAlign: isRTL ? 'right' : 'left' },
     label: { fontSize: 13, fontWeight: '600', color: COLORS.textSecondary, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' },
     input: {
       backgroundColor: COLORS.card,

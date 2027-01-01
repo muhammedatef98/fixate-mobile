@@ -11,23 +11,21 @@ import { useRouter, useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 import { useApp } from '../contexts/AppContext';
-import { getColors } from '../constants/theme';
+import { getColors, getShadows } from '../constants/theme';
 import { getUnreadCount, subscribeToNotifications } from '../utils/notifications';
 
 interface NotificationBellProps {
-  color?: string;
-  size?: number;
   style?: StyleProp<ViewStyle>;
 }
 
-export default function NotificationBell({
-  color,
-  size = 24,
-  style,
-}: NotificationBellProps) {
+const ICON_SIZE = 21;
+
+/** Round notifications button with the live unread count, for screen headers. */
+export default function NotificationBell({ style }: NotificationBellProps) {
   const router = useRouter();
   const { user, userProfile } = useAuth();
-  const { isDark } = useApp();
+  const { language, isDark } = useApp();
+  const isRTL = language === 'ar';
   const COLORS = getColors(isDark);
   const [count, setCount] = useState(0);
 
@@ -66,13 +64,17 @@ export default function NotificationBell({
     <TouchableOpacity
       onPress={() => router.push(notifPath as any)}
       accessibilityRole="button"
-      accessibilityLabel="Notifications"
-      style={style}
+      accessibilityLabel={
+        count > 0
+          ? isRTL ? `الإشعارات، ${count} غير مقروءة` : `Notifications, ${count} unread`
+          : isRTL ? 'الإشعارات' : 'Notifications'
+      }
+      style={[styles.button, { backgroundColor: COLORS.card }, getShadows(isDark).neuInset, style]}
     >
       <Ionicons
         name="notifications-outline"
-        size={size}
-        color={color ?? COLORS.text}
+        size={ICON_SIZE}
+        color={COLORS.text}
       />
       {count > 0 && (
         <View style={[styles.badge, { borderColor: COLORS.card }]}>
@@ -84,10 +86,11 @@ export default function NotificationBell({
 }
 
 const styles = StyleSheet.create({
+  button: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   badge: {
     position: 'absolute',
-    top: -5,
-    right: -5,
+    top: -2,
+    right: -2,
     minWidth: 18,
     height: 18,
     borderRadius: 9,
@@ -100,6 +103,6 @@ const styles = StyleSheet.create({
   badgeText: {
     color: '#fff',
     fontSize: 10,
-    fontWeight: '800',
+    fontWeight: '700',
   },
 });

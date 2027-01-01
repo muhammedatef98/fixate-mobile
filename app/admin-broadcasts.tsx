@@ -1,3 +1,4 @@
+import { AUDIENCES, audienceLabel } from '../utils/audiences';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
@@ -20,10 +21,7 @@ import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { safeBack } from '../utils/navigation';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
-import { supabase } from '../services/supabaseClient';
 import { fmtAdminDate } from '../utils/dateFormat';
 import {
   listBroadcasts,
@@ -38,6 +36,8 @@ import {
   type PushResult,
   type PushStats,
 } from '../services/notifyService';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import { getFriendlyError } from '../utils/errorMessages';
 
 export default function AdminBroadcastsScreen() {
   const router = useRouter();
@@ -66,6 +66,8 @@ export default function AdminBroadcastsScreen() {
     try {
       const items = await listBroadcasts();
       setBroadcasts(items);
+    } catch {
+      // The recent list is secondary here; the full history screen shows the error.
     } finally {
       setLoading(false);
       setRefreshing(false);
@@ -89,8 +91,8 @@ export default function AdminBroadcastsScreen() {
       const result = await sendTestPush();
       setTestResult(result);
       loadStats();
-    } catch (e: any) {
-      setTestResult({ sent: 0, failed: 0, errors: [e?.message ?? String(e)] });
+    } catch (e) {
+      setTestResult({ sent: 0, failed: 0, errors: [getFriendlyError(e, isRTL ? 'ar' : 'en')] });
     } finally {
       setTesting(false);
     }
@@ -143,8 +145,8 @@ export default function AdminBroadcastsScreen() {
                     : `Delivered to ${sent.sent_count} of ${sent.recipients} devices${sent.failed_count ? ` (${sent.failed_count} failed)` : ''}.`
                 );
               }
-            } catch (e: any) {
-              Alert.alert(isRTL ? 'فشل الإرسال' : 'Send failed', e?.message ?? String(e));
+            } catch (e) {
+              Alert.alert(isRTL ? 'فشل الإرسال' : 'Send failed', getFriendlyError(e, isRTL ? 'ar' : 'en'));
             } finally {
               setSending(false);
             }
@@ -167,7 +169,7 @@ export default function AdminBroadcastsScreen() {
     return (
       <SafeAreaView style={[styles.container, styles.center]}>
         <MaterialCommunityIcons name="shield-lock-outline" size={56} color={COLORS.textSecondary} />
-        <Text style={{ color: COLORS.text, fontWeight: '800', marginTop: 12 }}>
+        <Text style={{ color: COLORS.text, fontWeight: '700', marginTop: 12 }}>
           {isRTL ? 'غير مصرّح' : 'Unauthorized'}
         </Text>
       </SafeAreaView>
@@ -177,18 +179,10 @@ export default function AdminBroadcastsScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <AnimatedBackButton
-          onPress={() => safeBack('/admin')}
-          color={COLORS.text}
-          backgroundColor={COLORS.surface ?? COLORS.background}
-          size={42}
-          iconSize={22}
-          rtl
-        />
-        <Text style={styles.title}>{isRTL ? 'الإشعارات والإعلانات' : 'Broadcasts'}</Text>
-        <View style={{ width: 32 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'الإشعارات والإعلانات' : 'Broadcasts'}
+        onBack={() => safeBack('/admin')}
+      />
 
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView
@@ -247,7 +241,7 @@ export default function AdminBroadcastsScreen() {
 
             <Text style={[styles.label, { marginTop: 12 }]}>{isRTL ? 'الجمهور' : 'Audience'}</Text>
             <View style={styles.chipsRow}>
-              {(['all', 'customers', 'technicians'] as BroadcastAudience[]).map((a) => (
+              {AUDIENCES.map(({ key: a }) => (
                 <Chip
                   key={a}
                   active={audience === a}
@@ -387,7 +381,7 @@ function NavTile({ icon, label, onPress, COLORS }: any) {
       accessibilityLabel={label}
     >
       <MaterialCommunityIcons name={icon} size={22} color={COLORS.primary} />
-      <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 11.5, textAlign: 'center' }} numberOfLines={1}>
+      <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 12, textAlign: 'center' }} numberOfLines={1}>
         {label}
       </Text>
     </TouchableOpacity>
@@ -402,12 +396,12 @@ function Chip({ active, label, onPress, COLORS }: any) {
         paddingHorizontal: 14,
         paddingVertical: 8,
         borderRadius: 999,
-        backgroundColor: active ? COLORS.primary : COLORS.card,
+        backgroundColor: active ? COLORS.text : COLORS.card,
         borderWidth: 1,
-        borderColor: active ? COLORS.primary : COLORS.border,
+        borderColor: active ? COLORS.text : COLORS.border,
       }}
     >
-      <Text style={{ color: active ? '#fff' : COLORS.text, fontWeight: '700', fontSize: 12 }}>{label}</Text>
+      <Text style={{ color: active ? COLORS.background : COLORS.text, fontWeight: '700', fontSize: 12 }}>{label}</Text>
     </TouchableOpacity>
   );
 }
@@ -426,12 +420,6 @@ function Pill({ text, COLORS, tone }: { text: string; COLORS: any; tone?: 'error
   );
 }
 
-const audienceLabel = (a: BroadcastAudience, isRTL: boolean) => {
-  if (a === 'all') return isRTL ? 'الجميع' : 'All users';
-  if (a === 'customers') return isRTL ? 'العملاء' : 'Customers';
-  return isRTL ? 'الفنيون' : 'Technicians';
-};
-
 const categoryLabel = (c: BroadcastCategory, isRTL: boolean) => {
   if (c === 'announcement') return isRTL ? 'إعلان' : 'Announcement';
   if (c === 'promo') return isRTL ? 'عرض' : 'Promo';
@@ -443,17 +431,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
     center: { alignItems: 'center', justifyContent: 'center' },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.lg,
-      paddingVertical: SPACING.md,
-      backgroundColor: C.card,
-      borderBottomWidth: 1,
-      borderBottomColor: C.border,
-    },
-    title: { fontSize: 17, fontWeight: '800', color: C.text },
+    title: { fontSize: 18, fontWeight: '700', color: C.text },
     card: {
       backgroundColor: C.card,
       borderRadius: BORDER_RADIUS.lg ?? 14,
@@ -461,11 +439,11 @@ const makeStyles = (C: any, isRTL: boolean) =>
       borderColor: C.border,
       padding: SPACING.lg,
     },
-    sectionTitle: { color: C.text, fontWeight: '800', fontSize: 15, marginBottom: 10, textAlign: isRTL ? 'right' : 'left' },
-    sectionTitleOutside: { color: C.text, fontWeight: '800', fontSize: 15, textAlign: isRTL ? 'right' : 'left' },
+    sectionTitle: { color: C.text, fontWeight: '700', fontSize: 15, marginBottom: 10, textAlign: isRTL ? 'right' : 'left' },
+    sectionTitleOutside: { color: C.text, fontWeight: '700', fontSize: 15, textAlign: isRTL ? 'right' : 'left' },
     navRow: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 10 },
     rowBetween: { justifyContent: 'space-between', alignItems: 'center' },
-    linkText: { color: C.primary, fontWeight: '800', fontSize: 13 },
+    linkText: { color: C.primary, fontWeight: '700', fontSize: 13 },
     label: { color: C.textSecondary, fontWeight: '700', fontSize: 12, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' },
     input: {
       borderWidth: 1,
@@ -486,8 +464,8 @@ const makeStyles = (C: any, isRTL: boolean) =>
       borderRadius: BORDER_RADIUS.md,
       marginTop: 16,
     },
-    sendBtnText: { color: '#fff', fontWeight: '800', fontSize: 15 },
-    itemTitle: { color: C.text, fontWeight: '800', fontSize: 14, flex: 1 },
+    sendBtnText: { color: '#fff', fontWeight: '700', fontSize: 15 },
+    itemTitle: { color: C.text, fontWeight: '700', fontSize: 14, flex: 1 },
     itemDate: { color: C.textSecondary, fontSize: 11, [isRTL ? 'marginRight' : 'marginLeft']: 8 },
     itemBody: { color: C.text, fontSize: 13, marginTop: 6, textAlign: isRTL ? 'right' : 'left' },
     debugRow: {
@@ -495,11 +473,11 @@ const makeStyles = (C: any, isRTL: boolean) =>
       justifyContent: 'space-between',
       alignItems: 'center',
       paddingVertical: 6,
-      borderBottomWidth: 1,
+      borderBottomWidth: StyleSheet.hairlineWidth,
       borderBottomColor: C.border,
     },
     debugLabel: { color: C.textSecondary, fontSize: 13, fontWeight: '600' },
-    debugValue: { color: C.text, fontSize: 16, fontWeight: '800' },
+    debugValue: { color: C.text, fontSize: 16, fontWeight: '700' },
     debugCode: {
       backgroundColor: C.background,
       borderWidth: 1,

@@ -108,15 +108,20 @@ const timePiece = (
 export const formatAppDate = (input: DateInput, isRTL = true): string => {
   const date = toDate(input);
   if (!date) return '';
-  const parts = partsFor(date, isRTL, { ...DATE_OPTIONS, ...TIME_OPTIONS });
-  return `${datePiece(parts, isRTL)} - ${timePiece(parts, isRTL)}`;
+  // Two passes on purpose. Asked for both at once, English comes back as
+  // "18 June 2026 at 11:20 am", and Hermes on iOS stops labelling the parts at
+  // the quoted "at", which left the time blank on screen.
+  const day = datePiece(partsFor(date, isRTL, DATE_OPTIONS), isRTL);
+  const time = timePiece(partsFor(date, isRTL, TIME_OPTIONS), isRTL);
+  return `${day} - ${time}`;
 };
 
-/** Date only — "18 يونيو، 2026" */
-export const formatAppDateOnly = (input: DateInput, isRTL = true): string => {
+/** Date only — "18 يونيو، 2026". Documents pass a fixed `timeZone`. */
+export const formatAppDateOnly = (input: DateInput, isRTL = true, timeZone?: string): string => {
   const date = toDate(input);
   if (!date) return '';
-  return datePiece(partsFor(date, isRTL, DATE_OPTIONS), isRTL);
+  const options = timeZone ? { ...DATE_OPTIONS, timeZone } : DATE_OPTIONS;
+  return datePiece(partsFor(date, isRTL, options), isRTL);
 };
 
 /** Time only — "11:20 ص" */

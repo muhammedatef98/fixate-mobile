@@ -7,6 +7,11 @@ export type SocialProvider = 'google' | 'facebook' | 'apple' | 'twitter';
 
 const REDIRECT_URL = Linking.createURL('/auth/callback');
 
+// On Android the redirect also opens the /auth/callback route, which needs to
+// know that this sign-in was started here and not by a link someone sent.
+let isPending = false;
+export const isSocialSignInPending = (): boolean => isPending;
+
 /**
  * Sign in with a social OAuth provider via Supabase.
  * Opens an in-app browser to the provider's auth page; on success Supabase
@@ -16,6 +21,7 @@ const REDIRECT_URL = Linking.createURL('/auth/callback');
  *   Supabase Dashboard → Authentication → Providers
  */
 export const signInWithSocial = async (provider: SocialProvider): Promise<void> => {
+  isPending = true;
   try {
     const { data, error } = await supabase.auth.signInWithOAuth({
       provider,
@@ -44,5 +50,7 @@ export const signInWithSocial = async (provider: SocialProvider): Promise<void> 
   } catch (err: any) {
     logger.error(`signInWithSocial(${provider}) error`, err);
     throw err;
+  } finally {
+    isPending = false;
   }
 };

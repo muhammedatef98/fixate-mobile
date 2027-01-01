@@ -1,3 +1,4 @@
+import { confirmAction } from '../utils/confirmStatusChange';
 import React, { useEffect, useState, useCallback } from 'react';
 import {
   View,
@@ -19,13 +20,11 @@ import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useIsAdmin } from '../hooks/useAdminGuard';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import { supabase } from '../services/supabaseClient';
 import { getFriendlyError } from '../utils/errorMessages';
 import { logger } from '../utils/logger';
 import { success, warning } from '../utils/haptics';
 import { safeBack } from '../utils/navigation';
-import { AnimatedBackButton } from '../components/AnimatedBackButton';
 import {
   setTechnicianStatus,
   setTechnicianNotes,
@@ -33,7 +32,13 @@ import {
 } from '../services/moderationService';
 import { notifyUsers } from '../services/notifyService';
 import { buildVerificationUpdate } from '../utils/technicianVerification';
+import PersonControls from '../components/admin/PersonControls';
+import type { AdminFormField } from '../utils/adminForm';
 import GearLoader from '../components/GearLoader';
+import ScreenHeader from '../components/ui/ScreenHeader';
+import { AdminFilterChips } from '../components/admin/AdminUI';
+import EmptyState from '../components/ui/EmptyState';
+import { specialtyLabel } from '../utils/specialtyLabel';
 
 interface Technician {
   id: string;
@@ -81,6 +86,15 @@ const STATUS_META = (s: string, isRTL: boolean) => {
 
 // The verification decisions an admin can take on a submitted application.
 type VerificationDecision = 'approved' | 'rejected' | 'changes_requested';
+
+const profileFields = (it: Technician, isRTL: boolean): AdminFormField[] => [
+  { key: 'full_name', label: isRTL ? 'الاسم' : 'Name', kind: 'text', isRequired: true, initial: it.full_name ?? '' },
+  { key: 'phone', label: isRTL ? 'هاتف التواصل' : 'Contact phone', kind: 'phone', initial: it.phone ?? '' },
+  { key: 'city', label: isRTL ? 'المدينة' : 'City', kind: 'text', initial: it.city ?? '' },
+  { key: 'years_of_experience', label: isRTL ? 'سنوات الخبرة' : 'Years of experience', kind: 'number', initial: String(it.years_of_experience ?? 0) },
+  { key: 'iban', label: isRTL ? 'الآيبان (حساب استلام أرباحه)' : 'IBAN (where he is paid)', kind: 'text', initial: it.iban ?? '' },
+  { key: 'bio', label: isRTL ? 'نبذة' : 'Bio', kind: 'multiline', initial: it.bio ?? '' },
+];
 
 export default function AdminTechniciansScreen() {
   const { language, isDark } = useApp();
@@ -190,6 +204,15 @@ export default function AdminTechniciansScreen() {
     }
   };
 
+  const approve = async (item: Technician) => {
+    const isOk = await confirmAction(
+      isRTL ? 'اعتماد الفني' : 'Approve technician',
+      isRTL ? 'سيتمكن من استقبال طلبات العملاء، وستصله رسالة بالموافقة.' : 'They will be able to take customer requests and will be told by email.',
+      isRTL
+    );
+    if (isOk) await decide(item, 'approved');
+  };
+
   // Confirm handler for the reject / request-changes reason modal.
   const submitReason = async () => {
     if (!reasonModal) return;
@@ -224,6 +247,15 @@ export default function AdminTechniciansScreen() {
 
   const setLifecycle = async (item: Technician, status: TechnicianStatus) => {
     if (status === (item.technician_status ?? 'active')) return;
+    const isOk = await confirmAction(
+      isRTL ? 'تغيير حالة الفني' : 'Change technician status',
+      status === 'active'
+        ? isRTL ? 'سيعود الفني لاستقبال الطلبات.' : 'The technician will receive requests again.'
+        : isRTL ? 'قد يتوقف وصول الطلبات إلى هذا الفني. هل تريد المتابعة؟' : 'This technician may stop receiving requests. Continue?',
+      isRTL,
+      status !== 'active'
+    );
+    if (!isOk) return;
     const prev = item.technician_status;
     setItems((p) => p.map((x) => (x.id === item.id ? { ...x, technician_status: status } : x)));
     try {
@@ -267,18 +299,7 @@ export default function AdminTechniciansScreen() {
     return (
       <SafeAreaView style={styles.container}>
         <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-        <View style={styles.header}>
-          <AnimatedBackButton
-            onPress={() => safeBack()}
-            color={COLORS.text}
-            backgroundColor={COLORS.surface ?? COLORS.background}
-            size={42}
-            iconSize={22}
-            rtl
-          />
-          <Text style={styles.title}>{isRTL ? 'الإدارة' : 'Admin'}</Text>
-          <View style={{ width: 26 }} />
-        </View>
+        <ScreenHeader title={isRTL ? 'الإدارة' : 'Admin'} onBack={() => safeBack()} />
         <View style={styles.unauthorized}>
           <MaterialCommunityIcons name="shield-alert-outline" size={64} color={COLORS.error} />
           <Text style={[styles.unauthText, { color: COLORS.text }]}>
@@ -292,47 +313,20 @@ export default function AdminTechniciansScreen() {
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <AnimatedBackButton
-          onPress={() => safeBack('/admin')}
-          color={COLORS.text}
-          backgroundColor={COLORS.surface ?? COLORS.background}
-          size={42}
-          iconSize={22}
-          rtl
-        />
-        <Text style={styles.title}>{isRTL ? 'إدارة الفنيين' : 'Technician Management'}</Text>
-        <View style={{ width: 26 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'إدارة الفنيين' : 'Technician Management'}
+        onBack={() => safeBack('/admin')}
+      />
 
-      {/* Filter chips */}
-      <View style={styles.filterRow}>
-        {(['pending', 'approved', 'all'] as FilterKey[]).map((f) => {
-          const active = filter === f;
-          const label =
-            f === 'pending'
-              ? isRTL ? 'قيد المراجعة' : 'Pending'
-              : f === 'approved'
-              ? isRTL ? 'المعتمدون' : 'Approved'
-              : isRTL ? 'الكل' : 'All';
-          return (
-            <TouchableOpacity
-              key={f}
-              onPress={() => setFilter(f)}
-              style={[styles.filterChip, active && { backgroundColor: COLORS.primary, borderColor: COLORS.primary }]}
-            >
-              <Text style={[styles.filterChipText, active && { color: '#fff' }]}>{label}</Text>
-              {f === 'pending' && pendingCount > 0 && (
-                <View style={[styles.filterBadge, active && { backgroundColor: '#fff' }]}>
-                  <Text style={[styles.filterBadgeText, active && { color: COLORS.primary }]}>
-                    {pendingCount}
-                  </Text>
-                </View>
-              )}
-            </TouchableOpacity>
-          );
-        })}
-      </View>
+      <AdminFilterChips
+        filters={[
+          { key: 'pending', ar: 'قيد المراجعة', en: 'Pending', count: pendingCount || undefined },
+          { key: 'approved', ar: 'المعتمدون', en: 'Approved' },
+          { key: 'all', ar: 'الكل', en: 'All' },
+        ]}
+        value={filter}
+        onChange={setFilter}
+      />
 
       <ScrollView
         contentContainerStyle={{ padding: SPACING.lg, paddingBottom: 40 }}
@@ -347,12 +341,10 @@ export default function AdminTechniciansScreen() {
         {loading ? (
           <GearLoader size={48} style={{ marginTop: 40 }} />
         ) : visible.length === 0 ? (
-          <View style={styles.empty}>
-            <MaterialCommunityIcons name="account-wrench-outline" size={64} color={COLORS.textSecondary} />
-            <Text style={{ color: COLORS.text, fontSize: 16, fontWeight: '600', marginTop: 12 }}>
-              {isRTL ? 'لا يوجد فنيون هنا' : 'No technicians here'}
-            </Text>
-          </View>
+          <EmptyState
+            icon="account-wrench-outline"
+            title={isRTL ? 'لا يوجد فنيون هنا' : 'No technicians here'}
+          />
         ) : (
           visible.map((it) => {
             const status = STATUS_META(it.verification_status, isRTL);
@@ -372,7 +364,7 @@ export default function AdminTechniciansScreen() {
                 </View>
 
                 <View style={styles.row}>
-                  <Field label={isRTL ? 'التخصّص' : 'Specialty'} value={it.specialty || '—'} C={COLORS} />
+                  <Field label={isRTL ? 'التخصّص' : 'Specialty'} value={it.specialty?.split(', ').map((x) => specialtyLabel(x, isRTL)).join(isRTL ? '، ' : ', ') || '—'} C={COLORS} />
                   <Field label={isRTL ? 'الخبرة' : 'Experience'} value={`${it.years_of_experience ?? 0} ${isRTL ? 'سنة' : 'yr'}`} C={COLORS} />
                 </View>
                 <View style={styles.row}>
@@ -382,6 +374,18 @@ export default function AdminTechniciansScreen() {
                 {it.bio ? (
                   <Text style={{ color: COLORS.text, marginTop: 8, fontSize: 13, lineHeight: 20 }}>{it.bio}</Text>
                 ) : null}
+
+                <View style={{ marginTop: 12 }}>
+                  <PersonControls
+                    userId={it.user_id}
+                    name={it.full_name}
+                    profile={{ table: 'technicians', rowId: it.id, fields: profileFields(it, isRTL) }}
+                    hasWallet
+                    onProfileSaved={(changes) =>
+                      setItems((prev) => prev.map((x) => (x.id === it.id ? ({ ...x, ...changes } as Technician) : x)))
+                    }
+                  />
+                </View>
 
                 {/* Mobile-technician toggle */}
                 <View style={[styles.mobileRow, { borderTopColor: COLORS.border }]}>
@@ -483,7 +487,7 @@ export default function AdminTechniciansScreen() {
                         <Text style={{ color: COLORS.error, fontWeight: '700' }}>{isRTL ? 'رفض' : 'Reject'}</Text>
                       </TouchableOpacity>
                       <TouchableOpacity
-                        onPress={() => decide(it, 'approved')}
+                        onPress={() => void approve(it)}
                         disabled={busyId === it.id}
                         style={[styles.btn, { backgroundColor: COLORS.success }]}
                       >
@@ -559,7 +563,7 @@ export default function AdminTechniciansScreen() {
               </TouchableOpacity>
               <TouchableOpacity
                 onPress={submitReason}
-                style={[styles.btn, { backgroundColor: reasonModal?.mode === 'changes_requested' ? '#2563EB' : COLORS.error }]}
+                style={[styles.btn, { backgroundColor: reasonModal?.mode === 'changes_requested' ? '#2563EB' : COLORS.errorSolid }]}
               >
                 <Text style={{ color: '#fff', fontWeight: '700' }}>
                   {reasonModal?.mode === 'changes_requested'
@@ -587,43 +591,6 @@ function Field({ label, value, C }: { label: string; value: string; C: any }) {
 const createStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: SPACING.m,
-      paddingVertical: SPACING.m,
-      backgroundColor: C.background,
-    },
-    title: { fontSize: 20, fontWeight: '800', color: C.text },
-    filterRow: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      gap: 8,
-      paddingHorizontal: SPACING.lg,
-      paddingBottom: SPACING.s,
-    },
-    filterChip: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 6,
-      paddingHorizontal: 14,
-      paddingVertical: 8,
-      borderRadius: 999,
-      borderWidth: 1,
-      borderColor: C.border,
-      backgroundColor: C.card,
-    },
-    filterChipText: { color: C.text, fontWeight: '700', fontSize: 13 },
-    filterBadge: {
-      minWidth: 18,
-      height: 18,
-      borderRadius: 9,
-      paddingHorizontal: 5,
-      backgroundColor: C.primary,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    filterBadgeText: { color: '#fff', fontSize: 10, fontWeight: '800' },
     card: {
       borderRadius: BORDER_RADIUS.md,
       borderWidth: 1,
@@ -640,9 +607,9 @@ const createStyles = (C: any, isRTL: boolean) =>
       alignItems: 'center',
       gap: 10,
     },
-    name: { fontSize: 16, fontWeight: '800' },
+    name: { fontSize: 16, fontWeight: '700' },
     statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-    statusPillText: { fontSize: 11, fontWeight: '800' },
+    statusPillText: { fontSize: 11, fontWeight: '700' },
     row: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 12 },
     mobileRow: {
       flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -658,7 +625,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       paddingTop: 12,
       borderTopWidth: StyleSheet.hairlineWidth,
     },
-    blockLabel: { fontWeight: '800', fontSize: 13, textAlign: isRTL ? 'right' : 'left' },
+    blockLabel: { fontWeight: '700', fontSize: 13, textAlign: isRTL ? 'right' : 'left' },
     blockHint: {
       color: C.textSecondary,
       fontSize: 11,
@@ -673,7 +640,7 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderRadius: 999,
       borderWidth: 1.5,
     },
-    lcChipText: { fontWeight: '800', fontSize: 12 },
+    lcChipText: { fontWeight: '700', fontSize: 12 },
     notesInput: {
       borderWidth: 1,
       borderRadius: BORDER_RADIUS.sm,
@@ -718,15 +685,14 @@ const createStyles = (C: any, isRTL: boolean) =>
       borderRadius: BORDER_RADIUS.lg,
       padding: SPACING.lg,
     },
-    modalTitle: { fontSize: 17, fontWeight: '800', textAlign: isRTL ? 'right' : 'left' },
+    modalTitle: { fontSize: 18, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
     modalHint: {
-      fontSize: 12.5,
+      fontSize: 13,
       lineHeight: 19,
       marginTop: 6,
       marginBottom: 12,
       textAlign: isRTL ? 'right' : 'left',
     },
-    empty: { alignItems: 'center', paddingVertical: 60 },
     unauthorized: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: SPACING.xl },
-    unauthText: { fontSize: 18, fontWeight: 'bold', marginTop: 12 },
+    unauthText: { fontSize: 18, fontWeight: '700', marginTop: 12 },
   });

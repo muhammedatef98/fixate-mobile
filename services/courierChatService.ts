@@ -42,7 +42,7 @@ export const getCourierChatMessages = async (
     .order('created_at', { ascending: true });
   if (error) {
     logger.warn('getCourierChatMessages failed', error);
-    return [];
+    throw error;
   }
   return (data ?? []) as CourierChatMessage[];
 };

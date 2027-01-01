@@ -17,11 +17,13 @@ import { canAccessAdmin } from '../constants/admin';
 import { decideAuthFlowTarget } from '../utils/routeDecision';
 import { OrdersProvider } from '../contexts/OrdersContext';
 import { LoyaltyProvider } from '../contexts/LoyaltyContext';
-import { supabase } from '../lib/supabase';
 import ErrorBoundary from '../components/ErrorBoundary';
 import OfflineBanner from '../components/OfflineBanner';
 import BlockedScreen from '../components/BlockedScreen';
+import SecondStepScreen from '../components/admin/SecondStepScreen';
+import { isSecondStepPending } from '../services/secondStepService';
 import AppGateScreen from '../components/AppGateScreen';
+import { usePushNavigation } from '../hooks/usePushNavigation';
 import { getPlatformSettings } from '../services/platformSettingsService';
 import { isUpdateRequired } from '../utils/appVersion';
 import {
@@ -49,6 +51,11 @@ import '../i18n';
 
 initSentry();
 
+const FRAMED_METRICS = initialWindowMetrics && {
+  ...initialWindowMetrics,
+  insets: { top: 0, right: 0, bottom: 0, left: 0 },
+};
+
 /**
  * Root safe-area frame.
  *
@@ -74,16 +81,19 @@ function ScreenFrame({ children }: { children: ReactNode }) {
       style={{ flex: 1, backgroundColor: COLORS.background }}
       edges={['top', 'bottom', 'left', 'right']}
     >
-      {children}
+      {/* Measures again from inside the frame, so a screen with its own
+          SafeAreaView (or useSafeAreaInsets) does not add the space twice. */}
+      <SafeAreaProvider initialMetrics={FRAMED_METRICS}>{children}</SafeAreaProvider>
     </SafeAreaView>
   );
 }
 
 function RootLayoutContent() {
   const { language, isDark } = useApp();
-  const { user, userProfile, loading, adminPermissions, adminPermissionsLoaded } = useAuth();
+  const { user, userProfile, loading, adminPermissions, adminPermissionsLoaded, secondStep } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  usePushNavigation();
 
   // App-wide gates driven by platform settings (maintenance / force-update).
   // Loaded once on mount and refreshed when the app returns to foreground, so
@@ -290,6 +300,8 @@ function RootLayoutContent() {
     animationDuration: 200,
   };
 
+  const isOnAdminScreen = segments[0] === 'admin' || !!segments[0]?.startsWith('admin-');
+
   return (
     <ScreenFrame>
       {/* Status-bar icon colour only. `backgroundColor` / `translucent` are
@@ -323,7 +335,7 @@ function RootLayoutContent() {
                 headerTintColor: '#fff',
               }),
           headerTitleStyle: {
-            fontWeight: 'bold',
+            fontWeight: '700',
           },
           headerBackTitle: language === 'ar' ? 'رجوع' : 'Back',
           animation: language === 'ar' ? 'slide_from_left' : 'slide_from_right',
@@ -368,6 +380,14 @@ function RootLayoutContent() {
             headerShown: false
           }}
         />
+        {/* These screens draw their own ScreenHeader; without an entry here the
+            native header appears on top of it with the raw route name. */}
+        <Stack.Screen name="my-orders" options={{ headerShown: false }} />
+        <Stack.Screen name="chat" options={{ headerShown: false }} />
+        <Stack.Screen name="privacy" options={{ headerShown: false }} />
+        <Stack.Screen name="terms" options={{ headerShown: false }} />
+        <Stack.Screen name="available-requests" options={{ headerShown: false }} />
+        <Stack.Screen name="+not-found" options={{ headerShown: false }} />
         <Stack.Screen name="courier-auth" options={{ headerShown: false }} />
         <Stack.Screen name="courier-onboarding" options={{ headerShown: false }} />
         <Stack.Screen name="order-offers" options={{ headerShown: false }} />
@@ -410,7 +430,7 @@ function RootLayoutContent() {
         />
         <Stack.Screen
           name="track/[id]"
-          options={{ title: 'تتبع الطلب' }}
+          options={{ headerShown: false }}
         />
         {/* The customer profile lives at app/(customer)/profile.tsx (the richer
             profile with wallet/loyalty/stats). The old root-level app/profile.tsx
@@ -482,6 +502,8 @@ function RootLayoutContent() {
         {/* Customer identity verification screen renders its own in-screen
             header; hide the native Stack header so it isn't duplicated. */}
         <Stack.Screen name="verify-identity" options={{ headerShown: false }} />
+        <Stack.Screen name="admin-payouts" options={{ headerShown: false }} />
+        <Stack.Screen name="admin-content" options={{ headerShown: false }} />
         <Stack.Screen name="admin-accounting" options={{ headerShown: false }} />
         <Stack.Screen name="admin-suppliers" options={{ headerShown: false }} />
         <Stack.Screen name="admin-service-areas" options={{ headerShown: false }} />
@@ -497,6 +519,7 @@ function RootLayoutContent() {
         <Stack.Screen name="admin-broadcast-history" options={{ headerShown: false }} />
         <Stack.Screen name="admin-scheduled-notifications" options={{ headerShown: false }} />
       </Stack>
+      {!!user && isOnAdminScreen && isSecondStepPending(secondStep) && <SecondStepScreen />}
     </ScreenFrame>
   );
 }

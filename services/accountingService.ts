@@ -1,3 +1,4 @@
+import { csvCell } from '../utils/csv';
 import { supabase } from './supabaseClient';
 import { logger } from '../utils/logger';
 import * as FileSystem from 'expo-file-system/legacy';
@@ -297,11 +298,6 @@ export const getAccountingData = async (
   };
 };
 
-const csvCell = (v: string | number): string => {
-  const s = String(v ?? '');
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
-
 const shareCsv = async (lines: string[], filePrefix: string): Promise<void> => {
   // Prepend a BOM so Excel renders Arabic correctly.
   const csv = '﻿' + lines.join('\n');
@@ -324,7 +320,7 @@ export const exportAccountingCsv = async (
   isRTL: boolean,
   commissionRate = 0
 ): Promise<void> => {
-  const sar = isRTL ? 'ر.س' : 'SAR';
+  const sar = isRTL ? 'ريال' : 'SAR';
   // Commission is the platform's % of SERVICE revenue only; delivery is added
   // on top (platform keeps 100% of delivery). Technician share is the rest.
   const platformCommission = (data.totalRevenue * commissionRate) / 100;

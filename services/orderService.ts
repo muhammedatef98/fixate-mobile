@@ -1,5 +1,7 @@
 import { supabase } from './supabaseClient';
+import { COMPLETION_TIMELINE_SELECT } from '../utils/completionDate';
 import { logger } from '../utils/logger';
+import { deviceName } from '../utils/deviceName';
 import { validatePrice, validateCoordinates, validateDescription } from '../utils/validation';
 import type { Order, CreateOrderData, OrderStatus } from '../types/order';
 import { notifyAudience, notifyUsers } from './notifyService';
@@ -100,7 +102,7 @@ export const createOrder = async (userId: string, orderData: CreateOrderData): P
   // Fire-and-forget: a push failure must never fail order creation.
   void notifyAudience('technicians', {
     title: 'طلب جديد متاح للعروض 🛠️',
-    body: `${data.device_brand || 'جهاز'} ${data.device_model || ''} — قدّم عرض سعرك الآن`.trim(),
+    body: `${deviceName(data.device_brand, data.device_model) || 'جهاز'}، قدّم عرض سعرك الآن`,
     data: { screen: 'available-orders', orderId: data.id },
   });
 
@@ -116,7 +118,7 @@ export const getMyOrders = async (userId: string): Promise<Order[]> => {
 
   if (error) {
     logger.warn('Get my orders failed', error);
-    return [];
+    throw error;
   }
   return data || [];
 };
@@ -131,7 +133,7 @@ export const getAvailableOrders = async (): Promise<Order[]> => {
 
   if (error) {
     logger.warn('Get available orders failed', error);
-    return [];
+    throw error;
   }
   return data || [];
 };
@@ -144,7 +146,7 @@ export const getOrderById = async (orderId: string): Promise<Order | null> => {
     .maybeSingle();
   if (error) {
     logger.warn('Get order by ID failed', error);
-    return null;
+    throw error;
   }
   return data;
 };
@@ -299,13 +301,13 @@ export const recordOrderPayment = async (
 export const getTechnicianOrders = async (technicianId: string): Promise<Order[]> => {
   const { data, error } = await supabase
     .from('orders')
-    .select('*')
+    .select(`*, ${COMPLETION_TIMELINE_SELECT}`)
     .eq('technician_id', technicianId)
     .order('created_at', { ascending: false });
 
   if (error) {
     logger.warn('Get technician orders failed', error);
-    return [];
+    throw error;
   }
   return data || [];
 };

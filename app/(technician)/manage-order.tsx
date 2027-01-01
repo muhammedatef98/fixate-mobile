@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import { confirmStatusChange } from '../../utils/confirmStatusChange';
+import HorizontalStrip from '../../components/HorizontalStrip';
+import { deviceIcon } from '../../utils/deviceIcon';
 import {
   View,
   Text,
@@ -10,8 +13,6 @@ import {
   Alert,
   Image,
   Linking,
-  I18nManager,
-  Platform,
   TextInput,
   Modal,
 } from 'react-native';
@@ -23,7 +24,6 @@ import { useApp } from '../../contexts/AppContext';
 import * as ImagePicker from 'expo-image-picker';
 import { requests, auth } from '../../lib/supabase-api';
 import type { Order } from '../../lib/supabase-api';
-import { notifyUsers } from '../../services/notifyService';
 import { getUserProfile } from '../../services/userService';
 import {
   submitOffer,
@@ -42,7 +42,6 @@ import {
   type AddonItem,
 } from '../../types/order';
 import { safeBack } from '../../utils/navigation';
-import { RTLIonicon } from '../../components/RTLIcon';
 import ImageViewer from '../../components/ImageViewer';
 import ImagePickerSheet from '../../components/ImagePickerSheet';
 import SparePartRequestSheet from '../../components/SparePartRequestSheet';
@@ -72,6 +71,14 @@ import {
   customerEstimateDisplay,
   type OfferStatus,
 } from '../../utils/offerStatus';
+import ScreenHeader from '../../components/ui/ScreenHeader';
+import { deviceName } from '../../utils/deviceName';
+import HeroCard from '../../components/ui/HeroCard';
+import { ListRow } from '../../components/ui/ListGroup';
+import { technicianNextStep, technicianStepIndex, technicianSteps } from '../../utils/technicianOrderSteps';
+import { getFriendlyError } from '../../utils/errorMessages';
+import ErrorState from '../../components/ErrorState';
+import { EmptyState } from '../../components/ui/EmptyState';
 
 // Human-readable label for how the customer wants the device serviced.
 // Mirrors fulfillmentLabel in available-orders.tsx.
@@ -96,13 +103,13 @@ function fulfillmentLabel(type: string | null | undefined, ar: boolean): string 
 // entry: assignment happens only through the marketplace (the customer
 // accepts one technician's offer via the atomic accept_order_offer RPC).
 const STATUS_ACTIONS = [
-  { status: 'picking_up', arLabel: 'جاري الاستلام', enLabel: 'Picking Up', icon: 'car', color: '#3B82F6', description: 'التوجه لاستلام الجهاز من العميل' },
-  { status: 'diagnosing', arLabel: 'بدء الفحص', enLabel: 'Start Diagnosing', icon: 'magnify', color: '#8B5CF6', description: 'فحص الجهاز وتحديد الأعطال بدقة' },
-  { status: 'waiting_parts', arLabel: 'انتظار قطع غيار', enLabel: 'Waiting for Parts', icon: 'clock-outline', color: '#F59E0B', description: 'الطلب معلق لحين توفر قطع الغيار' },
-  { status: 'repairing', arLabel: 'بدء الإصلاح', enLabel: 'Start Repairing', icon: 'tools', color: '#EC4899', description: 'البدء في عملية الإصلاح الفعلية' },
-  { status: 'testing', arLabel: 'اختبار الجودة', enLabel: 'Quality Testing', icon: 'flask', color: '#6366F1', description: 'اختبار الجهاز بعد الإصلاح لضمان الجودة' },
-  { status: 'delivering', arLabel: 'جاري التوصيل', enLabel: 'Out for Delivery', icon: 'truck-delivery', color: '#06B6D4', description: 'الجهاز جاهز وجاري توصيله للعميل' },
-  { status: 'completed', arLabel: 'إكمال الطلب', enLabel: 'Complete Order', icon: 'check-all', color: '#10B981', description: 'تم تسليم الجهاز وإغلاق الطلب' },
+  { status: 'picking_up', arLabel: 'بدء الاستلام', enLabel: 'Start Pickup', icon: 'car', color: '#3B82F6', arDesc: 'التوجه لاستلام الجهاز من العميل', enDesc: 'Collect the device from the customer' },
+  { status: 'diagnosing', arLabel: 'بدء الفحص', enLabel: 'Start Diagnosing', icon: 'magnify', color: '#8B5CF6', arDesc: 'فحص الجهاز وتحديد الأعطال بدقة', enDesc: 'Inspect the device and find the fault' },
+  { status: 'waiting_parts', arLabel: 'انتظار قطع غيار', enLabel: 'Waiting for Parts', icon: 'clock-outline', color: '#F59E0B', arDesc: 'الطلب معلق لحين توفر قطع الغيار', enDesc: 'On hold until the parts arrive' },
+  { status: 'repairing', arLabel: 'بدء الإصلاح', enLabel: 'Start Repairing', icon: 'tools', color: '#EC4899', arDesc: 'البدء في عملية الإصلاح الفعلية', enDesc: 'Begin the repair work' },
+  { status: 'testing', arLabel: 'اختبار الجودة', enLabel: 'Quality Testing', icon: 'flask', color: '#6366F1', arDesc: 'اختبار الجهاز بعد الإصلاح لضمان الجودة', enDesc: 'Test the device after the repair' },
+  { status: 'delivering', arLabel: 'بدء التوصيل', enLabel: 'Start Delivery', icon: 'truck-delivery', color: '#06B6D4', arDesc: 'توصيل الجهاز للعميل بعد الإصلاح', enDesc: 'Return the repaired device to the customer' },
+  { status: 'completed', arLabel: 'إكمال الطلب', enLabel: 'Complete Order', icon: 'check-all', color: '#10B981', arDesc: 'تسليم الجهاز وإغلاق الطلب', enDesc: 'Hand over the device and close the order' },
 ];
 
 export default function ManageOrderScreen() {
@@ -117,7 +124,9 @@ export default function ManageOrderScreen() {
   const [order, setOrder] = useState<Order | null>(null);
   const [customer, setCustomer] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [updating, setUpdating] = useState(false);
+  const [showOtherStatuses, setShowOtherStatuses] = useState(false);
   const [mapReady, setMapReady] = useState(false);
   const [viewerOpen, setViewerOpen] = useState(false);
   const [viewerIndex, setViewerIndex] = useState(0);
@@ -241,6 +250,7 @@ export default function ManageOrderScreen() {
         auth.getCurrentUser(),
       ]);
       setOrder(orderData);
+      setLoadFailed(false);
       // Check at open-time whether another technician already claimed it.
       if (
         orderData &&
@@ -299,6 +309,7 @@ export default function ManageOrderScreen() {
       }
     } catch (error) {
       logger.error('Error loading order:', error);
+      setLoadFailed(true);
     } finally {
       setLoading(false);
     }
@@ -411,11 +422,13 @@ export default function ManageOrderScreen() {
       setCloseSheetOpen(true);
       return;
     }
+    const statusAction = STATUS_ACTIONS.find(a => a.status === newStatus);
+    const label = (isRTL ? statusAction?.arLabel : statusAction?.enLabel) ?? newStatus;
+    if (!(await confirmStatusChange(label, isRTL))) return;
     try {
       setUpdating(true);
       await requests.updateStatus(id as string, newStatus as any);
-      
-      const statusAction = STATUS_ACTIONS.find(a => a.status === newStatus);
+
       Alert.alert(
         isRTL ? 'نجح' : 'Success',
         isRTL 
@@ -497,7 +510,7 @@ export default function ManageOrderScreen() {
       if (error) throw error;
       Alert.alert(isRTL ? 'تم' : 'Saved', isRTL ? 'تم حفظ الملاحظات' : 'Notes saved');
     } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setSavingNotes(false);
     }
@@ -548,7 +561,7 @@ export default function ManageOrderScreen() {
       if (photoTarget === 'before') setResolvedBefore(resolved);
       else setResolvedAfter(resolved);
     } catch (e: any) {
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setUploadingPhotos(false);
     }
@@ -576,7 +589,7 @@ export default function ManageOrderScreen() {
       else setAfterPhotos(current);
       if (kind === 'before') setResolvedBefore(currentResolved);
       else setResolvedAfter(currentResolved);
-      Alert.alert(isRTL ? 'خطأ' : 'Error', e?.message ?? String(e));
+      Alert.alert(isRTL ? 'خطأ' : 'Error', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     }
   };
 
@@ -638,15 +651,26 @@ export default function ManageOrderScreen() {
     );
   }
 
+  if (!order && loadFailed) {
+    return (
+      <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
+        <ScreenHeader title={isRTL ? 'تفاصيل الطلب' : 'Order details'} onBack={() => safeBack('/(technician)')} />
+        <ErrorState onRetry={() => { setLoading(true); void loadOrderDetails(); }} />
+      </SafeAreaView>
+    );
+  }
+
   if (!order) {
     return (
       <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
-        <View style={styles.errorContainer}>
-          <MaterialIcons name="error-outline" size={64} color={COLORS.textSecondary} />
-          <Text style={[styles.errorText, { color: COLORS.textSecondary }]}>
-            {isRTL ? 'لم يتم العثور على الطلب' : 'Order not found'}
-          </Text>
-        </View>
+        <ScreenHeader title={isRTL ? 'تفاصيل الطلب' : 'Order details'} onBack={() => safeBack('/(technician)')} />
+        <EmptyState
+          icon="file-search-outline"
+          title={isRTL ? 'لم يتم العثور على الطلب' : 'Order not found'}
+          description={isRTL ? 'ربما تم حذفه أو لم تعد طرفاً فيه.' : "It may have been removed, or it's no longer yours to view."}
+          actionLabel={isRTL ? 'رجوع' : 'Go back'}
+          onAction={() => safeBack('/(technician)')}
+        />
       </SafeAreaView>
     );
   }
@@ -654,59 +678,53 @@ export default function ManageOrderScreen() {
   const nextActions = getNextActions();
   // Terminal states — no call/contact actions once the order is closed (Fix 2).
   const isTerminal = ['rejected', 'cancelled', 'completed'].includes(order.status);
+  const isStopped = claimedByOther || ['rejected', 'cancelled', 'expired'].includes(order.status);
+  const fulfillment = (order as any).fulfillment_type ?? order.service_type;
+  const steps = technicianSteps(fulfillment);
+  const stepIndex = technicianStepIndex(order.status, fulfillment);
+  const nextStatus = technicianNextStep(order.status, fulfillment);
+  const nextAction = nextActions.find((a) => a.status === nextStatus);
+  const otherActions = nextActions.filter((a) => a !== nextAction);
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: COLORS.background }]}>
       {/* Custom header with safeBack — the native Stack header was leaving
           the back button frozen on iOS when this screen was reached via a
           replace from /(technician)/index. */}
-      <View style={{
-        flexDirection: isRTL ? 'row-reverse' : 'row',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        paddingHorizontal: 12,
-        paddingVertical: 10,
-        backgroundColor: COLORS.card,
-        borderBottomWidth: 1,
-        borderBottomColor: COLORS.border,
-      }}>
-        <TouchableOpacity
-          onPress={() => safeBack('/(technician)')}
-          style={{
-            width: 36, height: 36, borderRadius: 18,
-            backgroundColor: COLORS.background,
-            alignItems: 'center', justifyContent: 'center',
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'رجوع' : 'Back'}
-        >
-          <RTLIonicon name="chevron-back" size={22} color={COLORS.text} />
-        </TouchableOpacity>
-        <Text style={{ fontSize: 17, fontWeight: '700', color: COLORS.text }}>
-          {isRTL ? 'إدارة الطلب' : 'Manage order'}
-        </Text>
-        <View style={{ width: 36 }} />
-      </View>
+      <ScreenHeader
+        title={isRTL ? 'إدارة الطلب' : 'Manage order'}
+        onBack={() => safeBack('/(technician)')}
+      />
 
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-        {/* Current status chip */}
-        <View style={[styles.card, { backgroundColor: COLORS.card, flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }, SHADOWS.medium]}>
-          <MaterialCommunityIcons name="information-outline" size={22} color={COLORS.primary} />
-          <Text style={{ color: COLORS.textSecondary, fontSize: 13 }}>
-            {isRTL ? 'الحالة الحالية:' : 'Current status:'}
-          </Text>
-          <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 14 }}>
+        <HeroCard watermark={deviceIcon(order.service_id)} muted={isStopped} style={{ marginBottom: SPACING.m }}>
+          <Text style={styles.heroStatus}>
             {isRTL ? ORDER_STATUS_LABELS_AR[order.status] : ORDER_STATUS_LABELS_EN[order.status]}
           </Text>
-        </View>
+          <Text style={styles.heroDevice}>
+            {[deviceName(order.device_brand, order.device_model), (order as any).order_number].filter(Boolean).join(' · ')}
+          </Text>
+          {!isStopped && stepIndex >= 0 && (
+            <>
+              <View style={styles.heroBar}>
+                {steps.map((step, i) => (
+                  <View key={step} style={[styles.heroBarStep, i <= stepIndex && styles.heroBarStepDone]} />
+                ))}
+              </View>
+              <Text style={styles.heroProgress}>
+                {isRTL ? `خطوة ${stepIndex + 1} من ${steps.length}` : `Step ${stepIndex + 1} of ${steps.length}`}
+              </Text>
+            </>
+          )}
+        </HeroCard>
 
         {/* Claimed-by-other banner — shown when this technician opened the
             order from a push notification but another tech already accepted. */}
         {claimedByOther && (
-          <View style={[styles.card, { backgroundColor: '#FEF3C7', borderWidth: 1, borderColor: '#F59E0B' }, SHADOWS.small]}>
+          <View style={[styles.card, { backgroundColor: COLORS.warningSoft, borderWidth: 1, borderColor: COLORS.warning }, SHADOWS.small]}>
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }}>
-              <MaterialCommunityIcons name="account-clock-outline" size={24} color="#B45309" />
-              <Text style={{ flex: 1, color: '#92400E', fontWeight: '800', fontSize: 15, textAlign: isRTL ? 'right' : 'left' }}>
+              <MaterialCommunityIcons name="account-clock-outline" size={24} color={COLORS.warning} />
+              <Text style={{ flex: 1, color: COLORS.text, fontWeight: '700', fontSize: 15, textAlign: isRTL ? 'right' : 'left' }}>
                 {isRTL ? 'اختار العميل فنياً آخر لهذا الطلب' : 'The customer chose another technician for this request'}
               </Text>
             </View>
@@ -718,7 +736,7 @@ export default function ManageOrderScreen() {
           <View style={[styles.card, { backgroundColor: COLORS.card }, SHADOWS.medium]}>
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 8, marginBottom: 6 }}>
               <MaterialCommunityIcons name="cash-plus" size={22} color={COLORS.primary} />
-              <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 16 }}>
+              <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 16 }}>
                 {isRTL ? 'قدّم عرض سعر' : 'Submit your offer'}
               </Text>
             </View>
@@ -742,12 +760,12 @@ export default function ManageOrderScreen() {
               }}
             >
               <MaterialCommunityIcons name="calculator-variant-outline" size={18} color={COLORS.primary} />
-              <Text style={{ flex: 1, color: COLORS.text, fontSize: 12.5, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' }}>
+              <Text style={{ flex: 1, color: COLORS.text, fontSize: 13, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' }}>
                 {customerEstimateDisplay((order as any).estimated_price, isRTL).label}
                 {': '}
                 {customerEstimateDisplay((order as any).estimated_price, isRTL).value}
               </Text>
-              <Text style={{ color: COLORS.textSecondary, fontSize: 10.5, fontWeight: '700' }}>
+              <Text style={{ color: COLORS.textSecondary, fontSize: 11, fontWeight: '700' }}>
                 {isRTL ? 'ليس سعراً نهائياً' : 'Not a final price'}
               </Text>
             </View>
@@ -775,7 +793,7 @@ export default function ManageOrderScreen() {
                   style={{
                     flex: 1,
                     color: myOffer.status === 'rejected' ? '#B91C1C' : COLORS.textSecondary,
-                    fontSize: 12.5,
+                    fontSize: 13,
                     fontWeight: '700',
                     lineHeight: 18,
                     textAlign: isRTL ? 'right' : 'left',
@@ -783,7 +801,7 @@ export default function ManageOrderScreen() {
                 >
                   {myOffer.status === 'rejected'
                     ? (isRTL
-                        ? `رفض العميل عرضك السابق (${Math.round(myOffer.amount)} ر.س) — يمكنك تقديم عرض جديد بسعر مختلف.`
+                        ? `رفض العميل عرضك السابق (${Math.round(myOffer.amount)} ريال) — يمكنك تقديم عرض جديد بسعر مختلف.`
                         : `The customer declined your previous offer (${Math.round(myOffer.amount)} SAR) — you can send a new one at a different price.`)
                     : technicianOfferStateMeta(myOffer.status as OfferStatus)[isRTL ? 'ar' : 'en']}
                 </Text>
@@ -795,7 +813,7 @@ export default function ManageOrderScreen() {
                 <MaterialCommunityIcons name="check-circle-outline" size={18} color={COLORS.primary} />
                 <Text style={{ color: COLORS.text, fontSize: 13, fontWeight: '700', flex: 1, textAlign: isRTL ? 'right' : 'left' }}>
                   {isRTL
-                    ? `عرضك الحالي: ${Math.round(myOffer.amount)} ر.س — يمكنك تعديله أو سحبه.`
+                    ? `عرضك الحالي: ${Math.round(myOffer.amount)} ريال — يمكنك تعديله أو سحبه.`
                     : `Your current offer: ${Math.round(myOffer.amount)} SAR — you can revise or withdraw it.`}
                 </Text>
                 <TouchableOpacity onPress={handleWithdrawOffer} accessibilityRole="button">
@@ -838,7 +856,7 @@ export default function ManageOrderScreen() {
               {submittingOffer ? (
                 <ActivityIndicator color="#fff" />
               ) : (
-                <Text style={{ color: '#fff', fontWeight: '800', fontSize: 15 }}>
+                <Text style={{ color: '#fff', fontWeight: '700', fontSize: 15 }}>
                   {myOffer?.status === 'pending'
                     ? isRTL ? 'تحديث العرض' : 'Update offer'
                     : myOffer?.status === 'rejected' || myOffer?.status === 'withdrawn'
@@ -853,26 +871,26 @@ export default function ManageOrderScreen() {
         {/* Fix 4 — REJECTED order: read-only terminal summary. No quote, no
             workflow actions; the device/client info below stays visible. */}
         {order.status === 'rejected' && (
-          <View style={[styles.card, { backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA' }, SHADOWS.small]}>
+          <View style={[styles.card, { backgroundColor: COLORS.errorSoft, borderWidth: 1, borderColor: COLORS.error }, SHADOWS.small]}>
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }}>
-              <MaterialCommunityIcons name="close-octagon" size={24} color="#DC2626" />
-              <Text style={{ flex: 1, color: '#991B1B', fontWeight: '800', fontSize: 16, textAlign: isRTL ? 'right' : 'left' }}>
+              <MaterialCommunityIcons name="close-octagon" size={24} color={COLORS.error} />
+              <Text style={{ flex: 1, color: COLORS.error, fontWeight: '700', fontSize: 16, textAlign: isRTL ? 'right' : 'left' }}>
                 {isRTL ? 'الطلب مرفوض' : 'Request rejected'}
               </Text>
             </View>
-            <Text style={{ color: '#7F1D1D', fontSize: 14, lineHeight: 22, marginTop: 10, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>
+            <Text style={{ color: COLORS.text, fontSize: 14, lineHeight: 22, marginTop: 10, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>
               {isRTL ? 'السبب: ' : 'Reason: '}
               {(order as any).rejection_reason || (isRTL ? 'لم يُذكر سبب محدد' : 'No specific reason given')}
             </Text>
             {(order as any).updated_at ? (
               <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
-                <MaterialCommunityIcons name="clock-outline" size={15} color="#B91C1C" />
-                <Text style={{ color: '#B91C1C', fontSize: 12.5, fontWeight: '600' }}>
+                <MaterialCommunityIcons name="clock-outline" size={15} color={COLORS.textSecondary} />
+                <Text style={{ color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' }}>
                   {fmtRequestDateTime((order as any).updated_at, isRTL)}
                 </Text>
               </View>
             ) : null}
-            <Text style={{ color: '#9F4444', fontSize: 12.5, marginTop: 10, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ color: COLORS.textSecondary, fontSize: 13, marginTop: 10, textAlign: isRTL ? 'right' : 'left' }}>
               {isRTL ? 'هذا الطلب مُغلق ولا يمكن اتخاذ أي إجراء عليه.' : 'This request is closed — no further action is possible.'}
             </Text>
           </View>
@@ -902,43 +920,58 @@ export default function ManageOrderScreen() {
           order.status !== 'rejected' && (
           <View style={[styles.card, { backgroundColor: COLORS.card }, SHADOWS.medium]}>
             <Text style={[styles.cardTitle, { color: COLORS.text }]}>
-              {isRTL ? 'لوحة التحكم في سير العمل' : 'Workflow Control Panel'}
+              {isRTL ? 'الخطوة التالية' : 'Next step'}
             </Text>
-            <Text style={[styles.sectionSubtitle, { color: COLORS.textSecondary, marginBottom: SPACING.m }]}>
-              {isRTL ? 'قم بتحديث حالة الطلب بدقة لضمان تتبع العميل' : 'Update order status precisely for client tracking'}
-            </Text>
-
-            <View style={styles.workflowGrid}>
-              {getNextActions().length === 0 ? (
-                <Text style={{ color: COLORS.textSecondary, fontSize: 13 }}>
-                  {isRTL ? 'لا إجراءات متاحة حالياً' : 'No actions available right now'}
+            {nextActions.length === 0 && (
+              <Text style={[styles.sectionSubtitle, { color: COLORS.textSecondary }]}>
+                {isRTL ? 'لا إجراءات متاحة حالياً' : 'No actions available right now'}
+              </Text>
+            )}
+            {nextAction && (
+              <>
+                <Text style={[styles.sectionSubtitle, { color: COLORS.textSecondary, marginBottom: SPACING.m }]}>
+                  {isRTL ? nextAction.arDesc : nextAction.enDesc}
                 </Text>
-              ) : (
-                getNextActions().map((action) => (
-                  <TouchableOpacity
-                    key={action.status}
-                    style={[
-                      styles.workflowButton,
-                      { borderColor: action.color, backgroundColor: 'transparent' },
-                    ]}
-                    onPress={() => handleUpdateStatus(action.status)}
-                    disabled={updating}
-                  >
-                    <View style={[styles.iconContainer, { backgroundColor: action.color }]}>
-                      <MaterialCommunityIcons name={action.icon as any} size={20} color="#FFFFFF" />
-                    </View>
-                    <View style={styles.workflowTextContainer}>
-                      <Text style={[styles.workflowTitle, { color: COLORS.text }]}>
-                        {isRTL ? action.arLabel : action.enLabel}
-                      </Text>
-                      <Text style={[styles.workflowDesc, { color: COLORS.textSecondary }]}>
-                        {action.description}
-                      </Text>
-                    </View>
-                  </TouchableOpacity>
-                ))
-              )}
-            </View>
+                <TouchableOpacity
+                  style={[styles.nextButton, { backgroundColor: COLORS.primary, opacity: updating ? 0.6 : 1 }]}
+                  onPress={() => handleUpdateStatus(nextAction.status)}
+                  disabled={updating}
+                  accessibilityRole="button"
+                >
+                  <MaterialCommunityIcons name={nextAction.icon as any} size={22} color="#FFFFFF" />
+                  <Text style={styles.nextButtonText}>{isRTL ? nextAction.arLabel : nextAction.enLabel}</Text>
+                </TouchableOpacity>
+              </>
+            )}
+            {otherActions.length > 0 && (
+              <TouchableOpacity
+                style={styles.otherToggle}
+                onPress={() => setShowOtherStatuses((v) => !v)}
+                accessibilityRole="button"
+                accessibilityState={{ expanded: showOtherStatuses }}
+              >
+                <Text style={{ color: COLORS.textSecondary, fontSize: 14, fontWeight: '600' }}>
+                  {isRTL ? 'اختيار حالة أخرى' : 'Choose another status'}
+                </Text>
+                <MaterialCommunityIcons
+                  name={showOtherStatuses ? 'chevron-up' : 'chevron-down'}
+                  size={20}
+                  color={COLORS.textSecondary}
+                />
+              </TouchableOpacity>
+            )}
+            {showOtherStatuses &&
+              otherActions.map((action) => (
+                <ListRow
+                  key={action.status}
+                  icon={action.icon as any}
+                  label={isRTL ? action.arLabel : action.enLabel}
+                  caption={isRTL ? action.arDesc : action.enDesc}
+                  onPress={() => {
+                    if (!updating) void handleUpdateStatus(action.status);
+                  }}
+                />
+              ))}
 
             {/* Pickup&delivery: request the return-leg courier once the
                 device heads back to the customer. Idempotent server-side. */}
@@ -964,7 +997,7 @@ export default function ManageOrderScreen() {
                   accessibilityRole="button"
                 >
                   <MaterialCommunityIcons name="moped" size={18} color={COLORS.primary} />
-                  <Text style={{ color: COLORS.primary, fontWeight: '800', fontSize: 14 }}>
+                  <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 14 }}>
                     {returnCourierRequested
                       ? isRTL ? 'تم طلب مندوب الإعادة ✓' : 'Return courier requested ✓'
                       : isRTL ? 'طلب مندوب لإعادة الجهاز' : 'Request return courier'}
@@ -1014,20 +1047,20 @@ export default function ManageOrderScreen() {
         {deliveryTask && isCourierChatOpen(deliveryTask.status) && (
           <View style={[styles.actionButtonRow, { marginBottom: SPACING.m }]}>
             <TouchableOpacity
-              style={[styles.chatButton, { backgroundColor: '#0EA5E9', flex: 1 }, SHADOWS.small]}
+              style={[styles.chatButton, { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, flex: 1 }]}
               onPress={() => router.push({
                 pathname: '/courier-chat/[taskId]',
                 params: { taskId: deliveryTask.id },
               } as any)}
               accessibilityRole="button"
             >
-              <MaterialCommunityIcons name="moped" size={22} color="#FFFFFF" />
-              <Text style={styles.chatButtonText}>
+              <MaterialCommunityIcons name="moped" size={22} color={COLORS.primary} />
+              <Text style={[styles.chatButtonText, { color: COLORS.text }]}>
                 {isRTL ? 'مراسلة المندوب' : 'Chat courier'}
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
-              style={[styles.chatButton, { backgroundColor: '#8B5CF6', flex: 1 }, SHADOWS.small]}
+              style={[styles.chatButton, { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, flex: 1 }]}
               onPress={() => router.push({
                 pathname: '/track-courier/[taskId]',
                 params: { taskId: deliveryTask.id },
@@ -1035,8 +1068,8 @@ export default function ManageOrderScreen() {
               accessibilityRole="button"
               accessibilityLabel={isRTL ? 'تتبع المندوب' : 'Track courier'}
             >
-              <MaterialCommunityIcons name="map-marker-path" size={22} color="#FFFFFF" />
-              <Text style={styles.chatButtonText}>
+              <MaterialCommunityIcons name="map-marker-path" size={22} color={COLORS.primary} />
+              <Text style={[styles.chatButtonText, { color: COLORS.text }]}>
                 {isRTL ? 'تتبع المندوب' : 'Track courier'}
               </Text>
             </TouchableOpacity>
@@ -1044,28 +1077,28 @@ export default function ManageOrderScreen() {
         )}
 
         {/* Action Buttons — hidden on terminal/rejected orders (Fix 4). */}
-        {order.status !== 'pending' && order.status !== 'cancelled' && order.status !== 'rejected' && (
+        {!claimedByOther && order.status !== 'pending' && order.status !== 'cancelled' && order.status !== 'rejected' && (
           <View style={styles.actionButtonRow}>
             <TouchableOpacity
-              style={[styles.chatButton, { backgroundColor: COLORS.primary, flex: 1 }, SHADOWS.small]}
+              style={[styles.chatButton, { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, flex: 1 }]}
               onPress={() => router.push({
                 pathname: `/chat/${order.id}`,
                 params: { otherUserName: isRTL ? 'العميل' : 'Customer' }
               })}
             >
-              <MaterialIcons name="chat" size={24} color="#FFFFFF" />
-              <Text style={styles.chatButtonText}>
+              <MaterialIcons name="chat" size={24} color={COLORS.primary} />
+              <Text style={[styles.chatButtonText, { color: COLORS.text }]}>
                 {isRTL ? 'مراسلة العميل' : 'Chat'}
               </Text>
             </TouchableOpacity>
 
             {!isTerminal && order.customer_phone && (
               <TouchableOpacity
-                style={[styles.chatButton, { backgroundColor: '#10B981', flex: 1 }, SHADOWS.small]}
+                style={[styles.chatButton, { backgroundColor: COLORS.card, borderWidth: 1, borderColor: COLORS.border, flex: 1 }]}
                 onPress={() => Linking.openURL(`tel:${order.customer_phone}`)}
               >
-                <MaterialIcons name="phone" size={24} color="#FFFFFF" />
-                <Text style={styles.chatButtonText}>
+                <MaterialIcons name="phone" size={24} color={COLORS.primary} />
+                <Text style={[styles.chatButtonText, { color: COLORS.text }]}>
                   {isRTL ? 'اتصال' : 'Call'}
                 </Text>
               </TouchableOpacity>
@@ -1076,7 +1109,7 @@ export default function ManageOrderScreen() {
         {/* Estimated repair time — technician's repair-duration promise to the
             customer. Active repair states only, never on pending/terminal
             orders, and kept clearly distinct from courier/pickup timing. */}
-        {order.status !== 'pending' && !isTerminal && (
+        {!claimedByOther && order.status !== 'pending' && !isTerminal && (
           <View style={[styles.card, { backgroundColor: COLORS.card }, SHADOWS.medium]}>
             <Text style={[styles.cardTitle, { color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }]}>
               {isRTL ? 'المدة المتوقعة للإصلاح' : 'Estimated repair time'}
@@ -1127,7 +1160,7 @@ export default function ManageOrderScreen() {
             onPress={() => setEtaPickerOpen(false)}
           >
             <View style={{ backgroundColor: COLORS.card, borderRadius: BORDER_RADIUS.lg, overflow: 'hidden' }}>
-              <Text style={{ color: COLORS.text, fontWeight: '800', fontSize: 15, padding: 16, textAlign: isRTL ? 'right' : 'left' }}>
+              <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 15, padding: 16, textAlign: isRTL ? 'right' : 'left' }}>
                 {isRTL ? 'المدة المتوقعة للإصلاح' : 'Estimated repair time'}
               </Text>
               {ESTIMATED_REPAIR_OPTIONS.map((opt) => {
@@ -1142,11 +1175,11 @@ export default function ManageOrderScreen() {
                       justifyContent: 'space-between',
                       paddingVertical: 14,
                       paddingHorizontal: 16,
-                      borderTopWidth: 1,
+                      borderTopWidth: StyleSheet.hairlineWidth,
                       borderTopColor: COLORS.border,
                     }}
                   >
-                    <Text style={{ color: selected ? COLORS.primary : COLORS.text, fontWeight: selected ? '800' : '500', fontSize: 15 }}>
+                    <Text style={{ color: selected ? COLORS.primary : COLORS.text, fontWeight: selected ? '700' : '500', fontSize: 15 }}>
                       {isRTL ? opt.ar : opt.en}
                     </Text>
                     {selected && <MaterialCommunityIcons name="check" size={20} color={COLORS.primary} />}
@@ -1166,24 +1199,28 @@ export default function ManageOrderScreen() {
           </Text>
           <View style={styles.infoRow}>
             <MaterialIcons name="person" size={20} color={COLORS.textSecondary} />
-            <Text style={[styles.infoLabel, { color: COLORS.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
+            <Text style={[styles.infoLabel, { color: COLORS.textSecondary }]}>
               {isRTL ? 'الاسم' : 'Name'}
             </Text>
-            <Text style={[styles.infoValue, { color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }]}>
+            <Text style={[styles.infoValue, { color: COLORS.text }]}>
               {(customer?.name && customer.name.trim())
                 || ((order as any).customer_name && String((order as any).customer_name).trim())
-                || (isRTL ? 'غير متوفر' : 'Not available')}
+                || (order.status === 'pending'
+                  ? isRTL ? 'يظهر بعد قبول عرضك' : 'Shown once your offer is accepted'
+                  : isRTL ? 'غير متوفر' : 'Not available')}
             </Text>
           </View>
           <View style={styles.infoRow}>
             <MaterialIcons name="phone" size={20} color={COLORS.textSecondary} />
-            <Text style={[styles.infoLabel, { color: COLORS.textSecondary, textAlign: isRTL ? 'right' : 'left' }]}>
+            <Text style={[styles.infoLabel, { color: COLORS.textSecondary }]}>
               {isRTL ? 'الهاتف' : 'Phone'}
             </Text>
-            <Text style={[styles.infoValue, { color: COLORS.text, writingDirection: 'ltr', textAlign: isRTL ? 'right' : 'left' }]}>
+            <Text style={[styles.infoValue, { color: COLORS.text, writingDirection: 'ltr' }]}>
               {(customer?.phone && customer.phone.trim()) ||
                 (order.customer_phone && String(order.customer_phone).trim()) ||
-                (isRTL ? 'غير متوفر' : 'Not available')}
+                (order.status === 'pending'
+                  ? isRTL ? 'يظهر بعد قبول عرضك' : 'Shown once your offer is accepted'
+                  : isRTL ? 'غير متوفر' : 'Not available')}
             </Text>
           </View>
         </View>
@@ -1194,12 +1231,12 @@ export default function ManageOrderScreen() {
             {isRTL ? 'معلومات الجهاز' : 'Device Information'}
           </Text>
           <View style={styles.infoRow}>
-            <MaterialCommunityIcons name="cellphone" size={20} color={COLORS.textSecondary} />
+            <MaterialCommunityIcons name={deviceIcon(order?.service_id)} size={20} color={COLORS.textSecondary} />
             <Text style={[styles.infoLabel, { color: COLORS.textSecondary }]}>
               {isRTL ? 'الجهاز' : 'Device'}
             </Text>
             <Text style={[styles.infoValue, { color: COLORS.text }]}>
-              {order.device_brand} {order.device_model}
+              {deviceName(order.device_brand, order.device_model)}
             </Text>
           </View>
           <View style={styles.infoRow}>
@@ -1298,17 +1335,50 @@ export default function ManageOrderScreen() {
                 <Text style={[styles.infoLabel, { color: COLORS.textSecondary }]}>
                   {isRTL ? 'السعر المتفق عليه (عرضك المقبول)' : 'Agreed price (your accepted offer)'}
                 </Text>
-                <Text style={[styles.infoValue, { color: COLORS.primary, fontWeight: 'bold' }]}>
+                <Text style={[styles.infoValue, { color: COLORS.primary, fontWeight: '700' }]}>
                   {fmtSAR(totals.agreedAmount, isRTL)}
                 </Text>
               </View>
+              {totals.deliveryFee > 0 && (
+                <View style={styles.infoRow}>
+                  <MaterialCommunityIcons name="moped" size={20} color={COLORS.textSecondary} />
+                  <Text style={[styles.infoLabel, { color: COLORS.textSecondary }]}>
+                    {isRTL ? 'رسوم التوصيل' : 'Delivery fee'}
+                  </Text>
+                  <Text style={[styles.infoValue, { color: COLORS.text }]}>
+                    {fmtSAR(totals.deliveryFee, isRTL)}
+                  </Text>
+                </View>
+              )}
+              {totals.addonsTotal > 0 && (
+                <View style={styles.infoRow}>
+                  <MaterialCommunityIcons name="plus-circle-outline" size={20} color={COLORS.textSecondary} />
+                  <Text style={[styles.infoLabel, { color: COLORS.textSecondary }]}>
+                    {isRTL ? 'الإضافات' : 'Add-ons'}
+                  </Text>
+                  <Text style={[styles.infoValue, { color: COLORS.text }]}>
+                    {fmtSAR(totals.addonsTotal, isRTL)}
+                  </Text>
+                </View>
+              )}
+              {totals.discount > 0 && (
+                <View style={styles.infoRow}>
+                  <MaterialCommunityIcons name="tag-outline" size={20} color={COLORS.textSecondary} />
+                  <Text style={[styles.infoLabel, { color: COLORS.textSecondary }]}>
+                    {isRTL ? 'الخصم' : 'Discount'}
+                  </Text>
+                  <Text style={[styles.infoValue, { color: COLORS.text }]}>
+                    {`−${fmtSAR(totals.discount, isRTL)}`}
+                  </Text>
+                </View>
+              )}
               {totals.paid > 0 && (
                 <View style={styles.infoRow}>
-                  <MaterialCommunityIcons name="check-circle-outline" size={20} color="#10B981" />
+                  <MaterialCommunityIcons name="check-circle-outline" size={20} color={COLORS.primary} />
                   <Text style={[styles.infoLabel, { color: COLORS.textSecondary }]}>
                     {isRTL ? 'المدفوع' : 'Paid'}
                   </Text>
-                  <Text style={[styles.infoValue, { color: '#10B981', fontWeight: 'bold' }]}>
+                  <Text style={[styles.infoValue, { color: COLORS.primary, fontWeight: '700' }]}>
                     {fmtSAR(totals.paid, isRTL)}
                   </Text>
                 </View>
@@ -1319,7 +1389,7 @@ export default function ManageOrderScreen() {
                   <Text style={[styles.infoLabel, { color: COLORS.textSecondary }]}>
                     {isRTL ? 'المتبقي للتحصيل' : 'Remaining to collect'}
                   </Text>
-                  <Text style={[styles.infoValue, { color: COLORS.text, fontWeight: 'bold' }]}>
+                  <Text style={[styles.infoValue, { color: COLORS.text, fontWeight: '700' }]}>
                     {fmtSAR(totals.remaining, isRTL)}
                   </Text>
                 </View>
@@ -1350,7 +1420,7 @@ export default function ManageOrderScreen() {
               }}
             >
               <MaterialCommunityIcons name="package-variant-closed" size={18} color={COLORS.primary} />
-              <Text style={{ color: COLORS.primary, fontWeight: '800', fontSize: 14 }}>
+              <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 14 }}>
                 {isRTL ? 'طلب قطعة غيار' : 'Request a spare part'}
               </Text>
             </TouchableOpacity>
@@ -1359,20 +1429,21 @@ export default function ManageOrderScreen() {
 
         {/* Location & Map */}
         <View style={[styles.card, { backgroundColor: COLORS.card, padding: 0, overflow: 'hidden' }, SHADOWS.medium]}>
-          <View style={{ padding: SPACING.l }}>
+          <View style={{ padding: SPACING.m }}>
             <Text style={[styles.cardTitle, { color: COLORS.text, marginBottom: 4 }]}>
               {isRTL ? 'موقع العميل' : 'Customer Location'}
             </Text>
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 4, marginBottom: SPACING.m }}>
               <MaterialIcons name="place" size={16} color={COLORS.primary} />
               <Text style={[styles.locationText, { color: COLORS.textSecondary, marginBottom: 0, flex: 1 }]}>
-                {order.location}
+                {(order as any).address || order.location || (isRTL ? 'لم يحدد العنوان' : 'No address given')}
               </Text>
             </View>
           </View>
 
           {order.latitude && order.longitude && (
-            <View style={{ height: 200, width: '100%' }}>
+            // A live map here would swallow the page scroll; the button below opens the real one.
+            <View pointerEvents="none" style={{ height: 200, width: '100%' }}>
               <OsmMap
                 latitude={Number(order.latitude)}
                 longitude={Number(order.longitude)}
@@ -1387,35 +1458,10 @@ export default function ManageOrderScreen() {
                   <ActivityIndicator size="small" color={COLORS.primary} />
                 </View>
               )}
-              
-              <TouchableOpacity 
-                style={{ 
-                  position: 'absolute', 
-                  bottom: 12, 
-                  [isRTL ? 'left' : 'right']: 12, 
-                  backgroundColor: '#FFF',
-                  padding: 8,
-                  borderRadius: 8,
-                  flexDirection: isRTL ? 'row-reverse' : 'row',
-                  alignItems: 'center',
-                  gap: 4,
-                  elevation: 3,
-                  shadowColor: '#000',
-                  shadowOffset: { width: 0, height: 2 },
-                  shadowOpacity: 0.2,
-                  shadowRadius: 4
-                }}
-                onPress={openNavigation}
-              >
-                <MaterialIcons name="navigation" size={20} color={COLORS.primary} />
-                <Text style={{ color: COLORS.text, fontWeight: 'bold', fontSize: 12 }}>
-                  {isRTL ? 'فتح في الخرائط' : 'Open in Maps'}
-                </Text>
-              </TouchableOpacity>
             </View>
           )}
 
-          <View style={[styles.locationButtons, { padding: SPACING.l }]}>
+          <View style={[styles.locationButtons, { padding: SPACING.m }]}>
             <TouchableOpacity
               style={[styles.locationButton, { backgroundColor: COLORS.primary, minHeight: 56, paddingVertical: SPACING.m }]}
               onPress={openNavigation}
@@ -1434,13 +1480,12 @@ export default function ManageOrderScreen() {
             <Text style={[styles.cardTitle, { color: COLORS.text }]}>
               {isRTL ? 'الصور المرفقة' : 'Attached photos'}
             </Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <HorizontalStrip isRTL={isRTL}>
               {resolvedMedia.map((url, index) => (
-                <TouchableOpacity
+                <TouchableOpacity accessibilityLabel={isRTL ? 'عرض الصورة' : 'View photo'}
                   key={index}
                   onPress={() => openPhotoViewer(resolvedMedia, index)}
                   activeOpacity={0.85}
-                  style={{ marginRight: 8 }}
                   accessibilityRole="button"
                 >
                   <Image
@@ -1450,7 +1495,7 @@ export default function ManageOrderScreen() {
                   />
                 </TouchableOpacity>
               ))}
-            </ScrollView>
+            </HorizontalStrip>
           </View>
         )}
         {/* Internal notes — visible to the technician only */}
@@ -1494,7 +1539,7 @@ export default function ManageOrderScreen() {
             {savingNotes ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={{ color: '#fff', fontWeight: '800' }}>
+              <Text style={{ color: '#fff', fontWeight: '700' }}>
                 {isRTL ? 'حفظ الملاحظات' : 'Save notes'}
               </Text>
             )}
@@ -1514,8 +1559,8 @@ export default function ManageOrderScreen() {
               <Text style={{ color: COLORS.textSecondary, fontWeight: '700', fontSize: 13, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' }}>
                 {group.label}
               </Text>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                <TouchableOpacity
+              <HorizontalStrip isRTL={isRTL}>
+                <TouchableOpacity accessibilityLabel={isRTL ? 'إضافة صورة' : 'Add photo'}
                   onPress={() => { setPhotoTarget(group.key); setPhotoSheetOpen(true); }}
                   disabled={uploadingPhotos}
                   style={{
@@ -1527,7 +1572,6 @@ export default function ManageOrderScreen() {
                     borderColor: COLORS.border,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    marginRight: 8,
                   }}
                 >
                   {uploadingPhotos && photoTarget === group.key ? (
@@ -1537,8 +1581,8 @@ export default function ManageOrderScreen() {
                   )}
                 </TouchableOpacity>
                 {group.photos.map((url, i) => (
-                  <View key={i} style={{ marginRight: 8, position: 'relative' }}>
-                    <TouchableOpacity
+                  <View key={i} style={{ position: 'relative' }}>
+                    <TouchableOpacity accessibilityLabel={isRTL ? 'عرض الصورة' : 'View photo'}
                       activeOpacity={0.85}
                       onPress={() => openPhotoViewer(group.photos, i)}
                     >
@@ -1568,7 +1612,7 @@ export default function ManageOrderScreen() {
                     {isRTL ? 'لا توجد صور بعد' : 'No photos yet'}
                   </Text>
                 )}
-              </ScrollView>
+              </HorizontalStrip>
             </View>
           ))}
         </View>
@@ -1610,15 +1654,15 @@ export default function ManageOrderScreen() {
           <View style={{ backgroundColor: COLORS.card, borderTopLeftRadius: 22, borderTopRightRadius: 22, padding: 20, paddingBottom: 34 }}>
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
               <MaterialCommunityIcons name="check-decagram" size={24} color={COLORS.primary} />
-              <Text style={{ flex: 1, color: COLORS.text, fontWeight: '800', fontSize: 17, textAlign: isRTL ? 'right' : 'left' }}>
+              <Text style={{ flex: 1, color: COLORS.text, fontWeight: '700', fontSize: 18, textAlign: isRTL ? 'right' : 'left' }}>
                 {isRTL ? 'إكمال الطلب' : 'Complete order'}
               </Text>
-              <TouchableOpacity onPress={() => !closingOrder && setCloseSheetOpen(false)} accessibilityRole="button">
+              <TouchableOpacity accessibilityLabel={isRTL ? 'إغلاق' : 'Close'} onPress={() => !closingOrder && setCloseSheetOpen(false)} accessibilityRole="button">
                 <Ionicons name="close" size={22} color={COLORS.textSecondary} />
               </TouchableOpacity>
             </View>
 
-            <Text style={{ color: COLORS.textSecondary, fontSize: 12.5, marginBottom: 6, marginTop: 8, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ color: COLORS.textSecondary, fontSize: 13, marginBottom: 6, marginTop: 8, textAlign: isRTL ? 'right' : 'left' }}>
               {isRTL
                 ? 'تكلفة قطع الغيار (داخلية — لا تظهر للعميل ولا تضاف على فاتورته)'
                 : 'Spare-part cost (internal — never shown or billed to the customer)'}
@@ -1661,7 +1705,7 @@ export default function ManageOrderScreen() {
                   size={22}
                   color={COLORS.primary}
                 />
-                <Text style={{ flex: 1, color: COLORS.text, fontSize: 13.5, fontWeight: '600', textAlign: isRTL ? 'right' : 'left' }}>
+                <Text style={{ flex: 1, color: COLORS.text, fontSize: 14, fontWeight: '600', textAlign: isRTL ? 'right' : 'left' }}>
                   {isRTL
                     ? `حصّلت المبلغ المتبقي من العميل (${fmtSAR(totals.remaining, isRTL)})`
                     : `I collected the remaining ${fmtSAR(totals.remaining, isRTL)} from the customer`}
@@ -1670,7 +1714,7 @@ export default function ManageOrderScreen() {
             )}
 
             <TouchableOpacity
-              style={[styles.actionButton, { backgroundColor: '#10B981', opacity: closingOrder ? 0.6 : 1 }]}
+              style={[styles.actionButton, { backgroundColor: COLORS.primary, opacity: closingOrder ? 0.6 : 1 }]}
               onPress={handleCloseOrder}
               disabled={closingOrder}
               accessibilityRole="button"
@@ -1714,9 +1758,9 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   chatButtonText: {
     color: '#FFFFFF',
-    fontWeight: 'bold',
+    fontWeight: '700',
     fontSize: 16,
-    marginLeft: SPACING.s,
+    marginHorizontal: SPACING.s,
   },
   loadingContainer: {
     flex: 1,
@@ -1734,33 +1778,18 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     fontSize: 16,
     textAlign: 'center',
   },
-  header: {
-    flexDirection: isRTL ? 'row-reverse' : 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: SPACING.l,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E7EB',
-  },
-  backButton: {
-    padding: SPACING.s,
-  },
-  headerTitle: {
-    fontSize: 22,
-    fontWeight: '800',
-  },
   scrollView: {
     flex: 1,
     padding: SPACING.m,
   },
   card: {
-    borderRadius: BORDER_RADIUS.md,
-    padding: SPACING.l,
+    borderRadius: BORDER_RADIUS.xl,
+    padding: SPACING.m,
     marginBottom: SPACING.m,
   },
   cardTitle: {
     fontSize: 18,
-    fontWeight: 'bold',
+    fontWeight: '700',
     marginBottom: SPACING.s,
     textAlign: isRTL ? 'right' : 'left',
     writingDirection: isRTL ? 'rtl' : 'ltr',
@@ -1770,45 +1799,39 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
     textAlign: isRTL ? 'right' : 'left',
     writingDirection: isRTL ? 'rtl' : 'ltr',
   },
-  workflowGrid: {
-    gap: SPACING.m,
-  },
-  workflowButton: {
+  heroStatus: { color: '#fff', fontSize: 24, lineHeight: 36, fontWeight: '700', textAlign: isRTL ? 'right' : 'left' },
+  heroDevice: { color: '#ffffffd9', fontSize: 14, lineHeight: 22, textAlign: isRTL ? 'right' : 'left' },
+  heroBar: { flexDirection: isRTL ? 'row-reverse' : 'row', gap: 4, marginTop: 18 },
+  heroBarStep: { flex: 1, height: 5, borderRadius: 3, backgroundColor: '#ffffff40' },
+  heroBarStepDone: { backgroundColor: '#fff' },
+  heroProgress: { color: '#ffffffe6', fontSize: 13, lineHeight: 20, marginTop: 8, textAlign: isRTL ? 'right' : 'left' },
+  nextButton: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
     alignItems: 'center',
-    padding: SPACING.m,
-    borderRadius: BORDER_RADIUS.m,
-    borderWidth: 1,
-  },
-  iconContainer: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
     justifyContent: 'center',
+    gap: SPACING.s,
+    minHeight: 54,
+    borderRadius: BORDER_RADIUS.md,
+  },
+  nextButtonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  otherToggle: {
+    flexDirection: isRTL ? 'row-reverse' : 'row',
     alignItems: 'center',
-    marginRight: SPACING.m,
-  },
-  workflowTextContainer: {
-    flex: 1,
-    marginRight: SPACING.m,
-  },
-  workflowTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 4,
-  },
-  workflowDesc: {
-    fontSize: 12,
+    justifyContent: 'center',
+    gap: 4,
+    minHeight: 44,
+    marginTop: SPACING.s,
   },
   infoRow: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
     alignItems: 'center',
+    gap: SPACING.s,
     marginBottom: SPACING.m,
   },
   infoLabel: {
-    marginLeft: SPACING.s,
     fontSize: 14,
-    width: 80,
+    width: 130,
+    textAlign: isRTL ? 'right' : 'left',
   },
   infoValue: {
     flex: 1,
@@ -1820,6 +1843,7 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   locationText: {
     fontSize: 14,
+    textAlign: isRTL ? 'right' : 'left',
     marginBottom: SPACING.m,
   },
   locationButtons: {
@@ -1838,13 +1862,12 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   locationButtonText: {
     color: '#FFFFFF',
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   mediaImage: {
     width: 120,
     height: 120,
     borderRadius: BORDER_RADIUS.m,
-    marginRight: SPACING.m,
   },
   actionButton: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -1856,8 +1879,8 @@ const makeStyles = (isRTL: boolean) => StyleSheet.create({
   },
   actionButtonText: {
     color: '#FFFFFF',
-    fontWeight: 'bold',
-    marginLeft: SPACING.s,
+    fontWeight: '700',
+    marginHorizontal: SPACING.s,
     fontSize: 16,
   },
 });

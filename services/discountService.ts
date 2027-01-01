@@ -49,7 +49,9 @@ const reasonText = (key: string, lang: 'ar' | 'en'): string => {
   return (lang === 'ar' ? ar : en)[key] ?? key;
 };
 
-const computeAmount = (code: DiscountCode, orderTotal: number): number => {
+/** Saving in SAR at this order value; 0 below the code's minimum. */
+export const discountAmount = (code: DiscountCode, orderTotal: number): number => {
+  if (code.min_order_total != null && orderTotal < code.min_order_total) return 0;
   let amount = code.discount_type === 'percent'
     ? (orderTotal * code.discount_value) / 100
     : code.discount_value;
@@ -80,8 +82,9 @@ export const validateDiscountCode = async (
     .maybeSingle();
 
   if (error) {
+    // A failed lookup says nothing about the code itself — let the caller say so.
     logger.warn('validateDiscountCode lookup failed', error);
-    return { valid: false, reason: reasonText('not_found', lang) };
+    throw error;
   }
   if (!data) return { valid: false, reason: reasonText('not_found', lang) };
 
@@ -105,7 +108,7 @@ export const validateDiscountCode = async (
     }
   }
 
-  const amount = computeAmount(c, orderTotal);
+  const amount = discountAmount(c, orderTotal);
   return { valid: true, amount_saved: amount, code: c };
 };
 
@@ -138,7 +141,7 @@ export const adminListDiscountCodes = async (): Promise<DiscountCode[]> => {
     .order('created_at', { ascending: false });
   if (error) {
     logger.warn('adminListDiscountCodes failed', error);
-    return [];
+    throw error;
   }
   return (data ?? []) as DiscountCode[];
 };

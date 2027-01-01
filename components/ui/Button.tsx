@@ -8,7 +8,7 @@ import {
   ViewStyle,
   TextStyle,
 } from 'react-native';
-import { getColors, getShadows, BORDER_RADIUS } from '../../constants/theme';
+import { getColors, BORDER_RADIUS } from '../../constants/theme';
 import { useApp } from '../../contexts/AppContext';
 
 interface ButtonProps {
@@ -36,9 +36,8 @@ export const Button: React.FC<ButtonProps> = ({
   textStyle,
   icon,
 }) => {
-  const { isDark } = useApp();
+  const { isDark, language } = useApp();
   const C = getColors(isDark);
-  const SHADOWS = getShadows(isDark);
   const scale = useRef(new Animated.Value(1)).current;
 
   const animate = (to: number) =>
@@ -68,7 +67,7 @@ export const Button: React.FC<ButtonProps> = ({
   const pad = () => {
     switch (size) {
       case 'small': return { minHeight: 38, paddingVertical: 8, paddingHorizontal: 14 };
-      case 'large': return { minHeight: 54, paddingVertical: 15, paddingHorizontal: 24 };
+      case 'large': return { minHeight: 56, paddingVertical: 14, paddingHorizontal: 24 };
       default: return { minHeight: 48, paddingVertical: 13, paddingHorizontal: 20 };
     }
   };
@@ -81,13 +80,14 @@ export const Button: React.FC<ButtonProps> = ({
         onPressIn={() => animate(0.97)}
         onPressOut={() => animate(1)}
         accessibilityRole="button"
+        accessibilityLabel={title}
+        accessibilityState={{ disabled: disabled || loading, busy: loading }}
         style={[
           styles.container,
-          { backgroundColor: bg() },
+          { backgroundColor: bg(), flexDirection: language === 'ar' ? 'row-reverse' : 'row' },
           variant === 'outline' && { borderWidth: 1.5, borderColor: disabled ? C.border : C.primary },
           variant === 'secondary' && { borderWidth: 1, borderColor: C.border },
           pad(),
-          variant === 'primary' && !disabled && SHADOWS.small,
           style,
         ]}
       >
@@ -99,8 +99,7 @@ export const Button: React.FC<ButtonProps> = ({
             <Text
               style={[
                 styles.text,
-                { color: fg(), fontSize: size === 'large' ? 17 : size === 'small' ? 14 : 16 },
-                icon ? { marginHorizontal: 8 } : null,
+                { color: fg(), fontSize: size === 'small' ? 14 : 16 },
                 textStyle,
               ]}
             >
@@ -115,8 +114,8 @@ export const Button: React.FC<ButtonProps> = ({
 
 const styles = StyleSheet.create({
   container: {
-    borderRadius: BORDER_RADIUS.md,
-    flexDirection: 'row',
+    borderRadius: BORDER_RADIUS.lg,
+    gap: 8,
     alignItems: 'center',
     justifyContent: 'center',
   },

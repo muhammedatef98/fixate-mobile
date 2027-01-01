@@ -19,7 +19,6 @@ import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { getColors, SPACING, BORDER_RADIUS } from '../constants/theme';
-import { RTLIonicon } from '../components/RTLIcon';
 import VerifiedBadge from '../components/VerifiedBadge';
 import {
   getOrCreateMarketThread,
@@ -41,6 +40,8 @@ import {
   CHAT_SEND_BTN,
   CHAT_TIME_FONT_SIZE,
 } from '../components/chat/chatGeometry';
+import ChatHeader from '../components/ui/ChatHeader';
+import { getFriendlyError } from '../utils/errorMessages';
 
 /**
  * Marketplace DM thread.
@@ -153,10 +154,10 @@ export default function MarketChatScreen() {
           markMarketThreadRead(t!.id).catch(() => undefined);
         }
       });
-    } catch (e: any) {
+    } catch (e) {
       Alert.alert(
         isRTL ? 'تعذّر فتح المحادثة' : 'Could not open chat',
-        e?.message ?? String(e)
+        getFriendlyError(e, isRTL ? 'ar' : 'en')
       );
     } finally {
       setLoading(false);
@@ -201,9 +202,9 @@ export default function MarketChatScreen() {
     try {
       const m = await sendMarketMessage(thread.id, user.id, text);
       setMessages((prev) => (prev.some((x) => x.id === m.id) ? prev : [...prev, m]));
-    } catch (e: any) {
+    } catch (e) {
       setInput(text);
-      Alert.alert(isRTL ? 'فشل الإرسال' : 'Send failed', e?.message ?? String(e));
+      Alert.alert(isRTL ? 'فشل الإرسال' : 'Send failed', getFriendlyError(e, isRTL ? 'ar' : 'en'));
     } finally {
       setSending(false);
     }
@@ -223,52 +224,23 @@ export default function MarketChatScreen() {
   return (
     <SafeAreaView edges={['top']} style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.headerBtn}>
-          <RTLIonicon name="chevron-back" size={24} color={COLORS.text} />
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.headerCenter}
-          activeOpacity={0.7}
-          disabled={!effectiveListingId}
-          onPress={() => {
-            if (effectiveListingId) {
-              router.push({ pathname: '/market-detail', params: { id: effectiveListingId } });
-            }
-          }}
-          accessibilityRole="button"
-          accessibilityLabel={isRTL ? 'فتح صفحة الإعلان' : 'Open listing'}
-        >
-          <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 4 }}>
-            <Text numberOfLines={1} style={styles.title}>
-              {counterpartyLabel}
-            </Text>
-            {counterpartyVerified ? <VerifiedBadge size="md" /> : null}
-          </View>
-          {!!params.listingTitle && (
-            <Text numberOfLines={1} style={styles.subtitle}>
-              {params.listingTitle}
-            </Text>
-          )}
-        </TouchableOpacity>
-        {params.listingImage ? (
-          <TouchableOpacity
-            activeOpacity={0.85}
-            disabled={!effectiveListingId}
-            onPress={() => {
-              if (effectiveListingId) {
-                router.push({ pathname: '/market-detail', params: { id: effectiveListingId } });
-              }
-            }}
-            accessibilityRole="button"
-            accessibilityLabel={isRTL ? 'فتح صفحة الإعلان' : 'Open listing'}
-          >
+      <ChatHeader
+        title={counterpartyLabel}
+        titleBadge={counterpartyVerified ? <VerifiedBadge size="md" /> : null}
+        subtitle={params.listingTitle}
+        onBack={() => router.back()}
+        onPressTitle={
+          effectiveListingId
+            ? () => router.push({ pathname: '/market-detail', params: { id: effectiveListingId } })
+            : undefined
+        }
+        titleAccessibilityLabel={isRTL ? 'فتح صفحة الإعلان' : 'Open listing'}
+        avatar={
+          params.listingImage ? (
             <Image source={{ uri: params.listingImage }} style={styles.headerThumb} />
-          </TouchableOpacity>
-        ) : (
-          <View style={{ width: 36 }} />
-        )}
-      </View>
+          ) : undefined
+        }
+      />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -359,7 +331,7 @@ export default function MarketChatScreen() {
                         fontSize: CHAT_TIME_FONT_SIZE,
                         marginTop: 4,
                         textAlign: isRTL ? 'left' : 'right',
-                        writingDirection: 'ltr',
+                        writingDirection: isRTL ? 'rtl' : 'ltr',
                       }}
                     >
                       {formatAppTimeOnly(item.created_at, isRTL)}
@@ -403,42 +375,11 @@ export default function MarketChatScreen() {
 const makeStyles = (C: any, isRTL: boolean) =>
   StyleSheet.create({
     container: { flex: 1, backgroundColor: C.background },
-    header: {
-      flexDirection: isRTL ? 'row-reverse' : 'row',
-      alignItems: 'center',
-      gap: 10,
-      paddingHorizontal: SPACING.lg,
-      paddingVertical: SPACING.md,
-      backgroundColor: C.card,
-      borderBottomWidth: 1,
-      borderBottomColor: C.border,
-    },
-    headerBtn: {
-      width: 32,
-      height: 32,
-      alignItems: 'center',
-      justifyContent: 'center',
-    },
-    headerCenter: { flex: 1 },
     headerThumb: {
       width: 36,
       height: 36,
       borderRadius: BORDER_RADIUS.sm,
       backgroundColor: C.background,
-    },
-    title: {
-      color: C.text,
-      fontWeight: '800',
-      fontSize: 16,
-      textAlign: isRTL ? 'right' : 'left',
-      writingDirection: isRTL ? 'rtl' : 'ltr',
-    },
-    subtitle: {
-      color: C.textSecondary,
-      fontSize: 12,
-      marginTop: 2,
-      textAlign: isRTL ? 'right' : 'left',
-      writingDirection: isRTL ? 'rtl' : 'ltr',
     },
     msgRow: { flexDirection: 'row', marginVertical: 4 },
     bubble: {
@@ -451,10 +392,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
       alignItems: 'flex-end',
       gap: 8,
       paddingHorizontal: 12,
-      paddingVertical: 10,
-      borderTopWidth: 1,
-      borderTopColor: C.border,
-      backgroundColor: C.card,
+      paddingVertical: 8,
     },
     input: {
       ...CHAT_INPUT,
@@ -475,7 +413,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
     },
     emptyMessagesTitle: {
       color: C.text,
-      fontWeight: '800',
+      fontWeight: '700',
       fontSize: 15,
       textAlign: 'center',
     },
@@ -500,7 +438,7 @@ const makeStyles = (C: any, isRTL: boolean) =>
     safetyText: {
       flex: 1,
       color: C.textSecondary,
-      fontSize: 11.5,
+      fontSize: 12,
       lineHeight: 17,
       fontWeight: '600',
       textAlign: isRTL ? 'right' : 'left',

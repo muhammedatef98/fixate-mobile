@@ -88,6 +88,8 @@ export async function healPushTokenIfNeeded(userId: string): Promise<void> {
 export const notificationManager = {
   registerForPushNotificationsAsync: async () => {
     let token;
+    // An account keeps one push token: the browser must never replace the phone's.
+    if (Platform.OS === 'web') return;
     if (isExpoGo()) {
       // Remote push was removed from Expo Go (SDK 53+); only dev/store builds get a token.
       logger.info('Push notifications are not available in Expo Go');
@@ -157,56 +159,4 @@ export const notificationManager = {
       logger.warn('push token mirror threw', e);
     }
   },
-
-  sendPushNotification: async (expoPushToken: string, title: string, body: string, data: any = {}) => {
-    const message = {
-      to: expoPushToken,
-      sound: 'default',
-      title,
-      body,
-      data,
-    };
-
-    await fetch('https://exp.host/--/api/v2/push/send', {
-      method: 'POST',
-      headers: {
-        Accept: 'application/json',
-        'Accept-encoding': 'gzip, deflate',
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(message),
-    });
-  },
-
-  notifyTechniciansInCity: async (city: string, orderDetails: any) => {
-    try {
-      const { data: profiles, error } = await supabase
-        .from('profiles')
-        .select('push_token')
-        .eq('city', city)
-        .eq('role', 'technician')
-        .not('push_token', 'is', null);
-
-      if (error) {
-        if (error.code === 'PGRST205') {
-          logger.warn('Profiles table not found. Notifications skipped.');
-          return;
-        }
-        throw error;
-      }
-
-      if (!profiles || profiles.length === 0) return;
-
-      const title = 'طلب صيانة جديد! 🛠️';
-      const body = `يوجد طلب جديد في ${city}: ${orderDetails.device_brand} - ${orderDetails.device_model}`;
-
-      const notifications = profiles.map(p =>
-        notificationManager.sendPushNotification(p.push_token, title, body, { orderId: orderDetails.id })
-      );
-
-      await Promise.all(notifications);
-    } catch (error) {
-      logger.error('Error notifying technicians', error);
-    }
-  }
 };
