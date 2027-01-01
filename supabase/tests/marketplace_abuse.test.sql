@@ -1,4 +1,4 @@
--- Local test for 20270101120000_marketplace_abuse_hardening.sql.
+-- Local test for 20270101025653_marketplace_abuse_hardening.sql.
 -- Run with supabase/tests/run.sh (throwaway Postgres, never the live project).
 \set ON_ERROR_STOP on
 \set QUIET on
@@ -84,9 +84,10 @@ create policy "staff_mgmt insert audit" on public.admin_audit_log for insert wit
 grant usage on schema public, auth to anon, authenticated;
 grant all on all tables in schema public to anon, authenticated;
 
-\ir ../migrations/20270101120000_marketplace_abuse_hardening.sql
+\ir ../migrations/20270101025653_marketplace_abuse_hardening.sql
 -- The migration must be safe to run twice.
-\ir ../migrations/20270101120000_marketplace_abuse_hardening.sql
+\ir ../migrations/20270101025653_marketplace_abuse_hardening.sql
+\ir ../migrations/20270101030003_lock_marketplace_trigger_functions.sql
 
 -- ── Fixtures: 1 customer, 2 technician, 3 suspended, 4 staff manager, 5 admin, 6 other technician
 create function pg_temp.u(n int) returns uuid language sql immutable as
