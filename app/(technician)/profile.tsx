@@ -22,6 +22,7 @@ import HeroCard from '../../components/ui/HeroCard';
 import HeroSwitch from '../../components/ui/HeroSwitch';
 import { ListGroup, ListRow } from '../../components/ui/ListGroup';
 import MiniStat from '../../components/ui/MiniStat';
+import { realEmail } from '../../utils/realEmail';
 
 /**
  * Technician profile — the "me" hub.
@@ -199,7 +200,7 @@ export default function TechnicianProfile() {
                   {userProfile?.name || (isRTL ? 'فني معتمد' : 'Certified Tech')}
                 </Text>
                 <Text style={styles.userEmail} numberOfLines={1}>
-                  {userProfile?.email || authUser?.email || (isRTL ? 'فني صيانة' : 'Repair Technician')}
+                  {realEmail(userProfile?.email) || realEmail(authUser?.email) || (isRTL ? 'فني صيانة' : 'Repair Technician')}
                 </Text>
                 <TouchableOpacity
                   accessibilityRole="button"

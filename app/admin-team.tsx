@@ -48,6 +48,7 @@ import { getFriendlyError } from '../utils/errorMessages';
 import GearLoader from '../components/GearLoader';
 import SegmentedTabs from '../components/ui/SegmentedTabs';
 import ErrorState from '../components/ErrorState';
+import { realEmail } from '../utils/realEmail';
 
 type Tab = 'staff' | 'audit';
 
@@ -341,8 +342,8 @@ function AddStaffModal({ roles, isRTL, COLORS, styles, onClose, onDone }: any) {
               {results.map((u) => (
                 <TouchableOpacity key={u.id} style={styles.userRow} onPress={() => setPicked(u)}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.name}>{u.name || u.email || u.id.slice(0, 8)}</Text>
-                    {!!u.email && <Text style={styles.sub}>{u.email}</Text>}
+                    <Text style={styles.name}>{u.name || realEmail(u.email) || u.id.slice(0, 8)}</Text>
+                    {!!realEmail(u.email) && <Text style={styles.sub}>{u.email}</Text>}
                   </View>
                   <Ionicons name={isRTL ? 'chevron-back' : 'chevron-forward'} size={18} color={COLORS.textSecondary} />
                 </TouchableOpacity>

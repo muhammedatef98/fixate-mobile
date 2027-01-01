@@ -12,6 +12,7 @@ import IntlogyCredit from '../components/IntlogyCredit';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import LanguageToggle from '../components/ui/LanguageToggle';
 import { ListGroup, ListRow } from '../components/ui/ListGroup';
+import { realEmail } from '../utils/realEmail';
 
 export default function SettingsScreen() {
   const router = useRouter();
@@ -32,7 +33,7 @@ export default function SettingsScreen() {
     // configured. The OTP flow uses our send-otp Edge Function and works.
     router.push({
       pathname: '/forgot-password',
-      params: { email: user?.email ?? '' },
+      params: { email: realEmail(user?.email) },
     } as any);
   };
 
@@ -106,11 +107,14 @@ export default function SettingsScreen() {
             label={isRTL ? 'تعديل الملف الشخصي' : 'Edit profile'}
             onPress={() => router.push('/edit-profile')}
           />
-          <ListRow
-            icon="lock-outline"
-            label={isRTL ? 'إعادة تعيين كلمة المرور' : 'Reset password'}
-            onPress={handleResetPassword}
-          />
+          {/* Phone sign-ups have no email, so there is no password to reset. */}
+          {!!realEmail(user?.email) && (
+            <ListRow
+              icon="lock-outline"
+              label={isRTL ? 'إعادة تعيين كلمة المرور' : 'Reset password'}
+              onPress={handleResetPassword}
+            />
+          )}
           <ListRow
             icon="account-remove-outline"
             label={isRTL ? 'حذف الحساب' : 'Delete account'}

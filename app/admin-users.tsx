@@ -35,6 +35,7 @@ import ScreenHeader from '../components/ui/ScreenHeader';
 import HeaderAction from '../components/ui/HeaderAction';
 import { AdminFilterChips } from '../components/admin/AdminUI';
 import ErrorState from '../components/ErrorState';
+import { realEmail } from '../utils/realEmail';
 
 interface AdminUser {
   id: string;
@@ -223,7 +224,7 @@ export default function AdminUsersScreen() {
                   <Text style={styles.name} numberOfLines={1}>
                     {u.name || (isRTL ? 'بدون اسم' : 'No name')}
                   </Text>
-                  <Text style={styles.sub} numberOfLines={1}>{u.email || u.phone || '—'}</Text>
+                  <Text style={styles.sub} numberOfLines={1}>{realEmail(u.email) || u.phone || '—'}</Text>
                 </View>
                 {u.account_status && u.account_status !== 'active' && (
                   <View style={[styles.statusDot, { backgroundColor: st.color }]} />
@@ -326,7 +327,7 @@ function UserDetailModal({
                 <Text style={styles.sheetName} numberOfLines={1}>
                   {user.name || (isRTL ? 'بدون اسم' : 'No name')}
                 </Text>
-                <Text style={styles.sheetSub} numberOfLines={1}>{user.email || user.phone || '—'}</Text>
+                <Text style={styles.sheetSub} numberOfLines={1}>{realEmail(user.email) || user.phone || '—'}</Text>
               </View>
             </View>
 

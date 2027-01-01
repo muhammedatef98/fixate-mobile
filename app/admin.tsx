@@ -1,3 +1,4 @@
+import { realEmail } from '../utils/realEmail';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   View,
@@ -286,7 +287,7 @@ export default function AdminDashboardScreen() {
 
   const greetingName =
     (userProfile as any)?.name?.split(' ')[0] ||
-    (user?.email ? user.email.split('@')[0] : '') ||
+    realEmail(user?.email).split('@')[0] ||
     (isRTL ? 'الأدمن' : 'admin');
 
   const lastRefreshLabel = lastRefresh

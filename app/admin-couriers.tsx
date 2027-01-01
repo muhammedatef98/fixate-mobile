@@ -1,3 +1,4 @@
+import { realEmail } from '../utils/realEmail';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
@@ -165,7 +166,7 @@ export default function AdminCouriersScreen() {
           const u = byId.get(r.user_id);
           r.name = u?.name ?? null;
           r.phone = u?.phone ?? null;
-          r.email = u?.email ?? null;
+          r.email = realEmail(u?.email) || null;
         }
       }
       setCouriers(rows);

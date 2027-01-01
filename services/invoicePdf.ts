@@ -6,6 +6,7 @@ import type { Invoice, InvoiceSettings } from './invoiceService';
 import { getInvoiceSettings } from './invoiceService';
 import { formatAppDateOnly } from '../lib/formatDate';
 import { BRAND_LOGO_DATA_URI } from '../constants/brandLogo';
+import { realEmail } from '../utils/realEmail';
 
 const esc = (s: unknown): string =>
   String(s ?? '')
@@ -136,13 +137,13 @@ export const buildInvoiceHtml = async (
   body { font-family: -apple-system, 'Helvetica Neue', 'Segoe UI', Tahoma, Arial, sans-serif;
          color: #1a1a2e; margin: 0; padding: 28px; direction: ${dir}; }
   .head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
-          border-bottom: 3px solid #0ea5e9; padding-bottom: 16px; }
+          border-bottom: 3px solid #059669; padding-bottom: 16px; }
   .brand { text-align: ${align}; }
   .brand h1 { margin: 0; font-size: 22px; color: #0f172a; }
   .brand .meta { color: #64748b; font-size: 11px; margin-top: 4px; line-height: 1.6; }
   .logo { max-height: 56px; max-width: 160px; object-fit: contain; }
   .doc { text-align: ${isRTL ? 'left' : 'right'}; }
-  .doc .title { font-size: 16px; font-weight: 800; color: #0ea5e9; }
+  .doc .title { font-size: 16px; font-weight: 800; color: #059669; }
   .doc .field { font-size: 12px; color: #334155; margin-top: 3px; }
   .doc .field b { color: #0f172a; }
   .parties { display: flex; gap: 16px; margin: 22px 0; }
@@ -200,8 +201,8 @@ export const buildInvoiceHtml = async (
       <div class="lbl">${t.billTo}</div>
       <div class="val">
         <b>${esc(invoice.customer_name || '—')}</b><br/>
-        ${esc(invoice.customer_phone || '')}<br/>
-        ${esc(invoice.customer_email || '')}<br/>
+        <span dir="ltr">${esc(invoice.customer_phone || '')}</span><br/>
+        ${realEmail(invoice.customer_email) ? `${esc(realEmail(invoice.customer_email))}<br/>` : ''}
         ${esc(invoice.customer_address || '')}
       </div>
     </div>
@@ -209,7 +210,7 @@ export const buildInvoiceHtml = async (
       invoice.technician_name
         ? `<div class="party">
         <div class="lbl">${t.technician}</div>
-        <div class="val"><b>${esc(invoice.technician_name)}</b><br/>${esc(invoice.technician_phone || '')}</div>
+        <div class="val"><b>${esc(invoice.technician_name)}</b><br/><span dir="ltr">${esc(invoice.technician_phone || '')}</span></div>
       </div>`
         : ''
     }

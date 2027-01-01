@@ -6,8 +6,9 @@
  * caller can render the greeting alone instead of an awkward blank or a generic
  * placeholder like "there" / "صديقي".
  */
+import { realEmail } from './realEmail';
 export const resolveGreetingName = (
   profileName?: string | null,
   email?: string | null
 ): string =>
-  (profileName?.trim() || email?.split('@')[0] || '').split(' ')[0].trim();
+  (profileName?.trim() || realEmail(email).split('@')[0] || '').split(' ')[0].trim();

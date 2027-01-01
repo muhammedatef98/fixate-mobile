@@ -1,4 +1,4 @@
-import { formatInvoiceDate } from '../services/invoicePdf';
+import { buildInvoiceHtml, formatInvoiceDate } from '../services/invoicePdf';
 
 jest.mock('../utils/logger', () => ({ logger: { warn: jest.fn(), error: jest.fn() } }));
 jest.mock('expo-print', () => ({}));
@@ -17,5 +17,21 @@ describe('formatInvoiceDate', () => {
   });
   test('returns the input when it is not a date', () => {
     expect(formatInvoiceDate('not-a-date', true)).toBe('not-a-date');
+  });
+});
+
+describe('buildInvoiceHtml', () => {
+  const invoice = {
+    line_items: [], issued_at: '2026-07-19T12:00:00Z', vat_rate: 0.15, currency: 'SAR',
+    customer_name: 'Test', customer_phone: '+966500000000', zatca_tlv: null,
+  };
+  const build = (customer_email: string | null) =>
+    buildInvoiceHtml({ ...invoice, customer_email } as any, {} as any, true);
+
+  test('hides the internal address of phone sign-ups', async () => {
+    expect(await build('966500000000@phone.fixate.local')).not.toContain('fixate.local');
+  });
+  test('prints a real email', async () => {
+    expect(await build('a@example.com')).toContain('a@example.com');
   });
 });

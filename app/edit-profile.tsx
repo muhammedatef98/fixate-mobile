@@ -27,6 +27,7 @@ import { uploadAvatar } from '../services/storageService';
 import { updateUserProfile } from '../services/userService';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import { getFriendlyError } from '../utils/errorMessages';
+import { realEmail } from '../utils/realEmail';
 
 // Where Supabase sends the user after it verifies an email-change token.
 // Must be in the project's Auth redirect allow-list (https://fixate.site/**).
@@ -45,7 +46,7 @@ export default function EditProfileScreen() {
 
   const [name, setName] = useState(userProfile?.name ?? '');
   const [phone, setPhone] = useState(userProfile?.phone ?? '');
-  const [email, setEmail] = useState(user?.email ?? '');
+  const [email, setEmail] = useState(realEmail(user?.email));
 
   // Supabase populates user.new_email while an email change is awaiting
   // confirmation. When this is set, we lock the email field so the user
@@ -108,7 +109,7 @@ export default function EditProfileScreen() {
   // field would stay at the value it had on first render even after the
   // email actually flips.
   useEffect(() => {
-    setEmail(user?.email ?? '');
+    setEmail(realEmail(user?.email));
   }, [user?.email]);
 
   // Hydrate name / phone / avatar from userProfile once it arrives. The
@@ -287,7 +288,7 @@ export default function EditProfileScreen() {
     // the current auth email, we skip the Supabase email-change call so
     // we don't trigger an unnecessary confirmation flow.
     const trimmedEmail = email.trim();
-    const currentEmail = (user?.email ?? '').trim();
+    const currentEmail = realEmail(user?.email);
     // If a change is already pending server-side (user.new_email is set),
     // do NOT fire another updateUser({ email }). Re-firing would rotate
     // Supabase's confirmation tokens and invalidate the link the user

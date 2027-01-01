@@ -35,6 +35,7 @@ import {
 import { certificateNumber } from '../services/warrantyPdf';
 import WarrantyViewerModal from '../components/WarrantyViewerModal';
 import ScreenHeader from '../components/ui/ScreenHeader';
+import { realEmail } from '../utils/realEmail';
 
 interface WarrantyRow extends WarrantyOrderLike {
   order_number?: string | null;
@@ -62,7 +63,7 @@ export default function WarrantyScreen() {
   const [viewerRow, setViewerRow] = useState<WarrantyRow | null>(null);
 
   const holderName =
-    userProfile?.name?.trim() || user?.email || (isRTL ? 'عميل فيكسات' : 'Fixate customer');
+    userProfile?.name?.trim() || realEmail(user?.email) || (isRTL ? 'عميل فيكسات' : 'Fixate customer');
 
   const load = useCallback(async () => {
     if (!user?.id) {

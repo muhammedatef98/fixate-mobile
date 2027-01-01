@@ -32,6 +32,7 @@ import Riyal from '../../components/Riyal';
 import HeroCard from '../../components/ui/HeroCard';
 import { ListGroup, ListRow } from '../../components/ui/ListGroup';
 import MiniStat from '../../components/ui/MiniStat';
+import { realEmail } from '../../utils/realEmail';
 
 interface MenuRow {
   id: string;
@@ -164,8 +165,7 @@ export default function ProfileScreen() {
   // fall back to the profile row if the auth user has no email — which
   // happens for phone-OTP-only accounts.
   const displayEmail =
-    (user?.email?.trim() || '') ||
-    (userProfile?.email?.trim() || '');
+    realEmail(user?.email) || realEmail(userProfile?.email);
   const displayPhone =
     ((userProfile as { phone?: string | null } | null)?.phone ?? '').trim() ||
     ((user as { phone?: string | null } | null)?.phone ?? '').trim();

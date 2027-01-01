@@ -22,6 +22,7 @@ import { Riyal, formatAmount } from '../../components/Riyal';
 import { logger } from '../../utils/logger';
 import { getFriendlyError } from '../../utils/errorMessages';
 import ScreenHeader from '../../components/ui/ScreenHeader';
+import { realEmail } from '../../utils/realEmail';
 
 const VEHICLE_LABELS: Record<string, { ar: string; en: string; icon: string }> = {
   car: { ar: 'سيارة', en: 'Car', icon: 'car' },
@@ -162,9 +163,9 @@ export default function CourierProfileScreen() {
               <Text style={[styles.heroName, { textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
                 {displayName}
               </Text>
-              {!!userProfile?.email && (
+              {!!realEmail(userProfile?.email) && (
                 <Text style={[styles.heroEmail, { textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={1}>
-                  {userProfile.email}
+                  {realEmail(userProfile?.email)}
                 </Text>
               )}
             </View>

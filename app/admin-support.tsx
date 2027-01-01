@@ -39,6 +39,7 @@ import EmptyState from '../components/ui/EmptyState';
 import { AdminFilterChips } from '../components/admin/AdminUI';
 import { deviceName } from '../utils/deviceName';
 import ErrorState from '../components/ErrorState';
+import { realEmail } from '../utils/realEmail';
 
 type ThreadView = support.AdminThread;
 
@@ -440,7 +441,7 @@ export default function AdminSupportScreen() {
                   <View style={{ backgroundColor: COLORS.card, borderRadius: BORDER_RADIUS.md, borderWidth: 1, borderColor: COLORS.border, padding: 14, marginBottom: 16 }}>
                     {[
                       [isRTL ? 'الاسم' : 'Name', context.profile.name || (isRTL ? 'غير متوفر' : 'N/A')],
-                      [isRTL ? 'البريد' : 'Email', context.profile.email || '—'],
+                      [isRTL ? 'البريد' : 'Email', realEmail(context.profile.email) || '—'],
                       [isRTL ? 'الهاتف' : 'Phone', context.profile.phone || '—'],
                       [isRTL ? 'الدور' : 'Role', context.profile.role || '—'],
                       [isRTL ? 'موثّق' : 'Verified', context.profile.is_verified ? (isRTL ? 'نعم' : 'Yes') : (isRTL ? 'لا' : 'No')],
