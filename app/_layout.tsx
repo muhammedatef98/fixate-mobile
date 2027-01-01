@@ -49,6 +49,11 @@ import '../i18n';
 
 initSentry();
 
+const FRAMED_METRICS = initialWindowMetrics && {
+  ...initialWindowMetrics,
+  insets: { top: 0, right: 0, bottom: 0, left: 0 },
+};
+
 /**
  * Root safe-area frame.
  *
@@ -74,7 +79,9 @@ function ScreenFrame({ children }: { children: ReactNode }) {
       style={{ flex: 1, backgroundColor: COLORS.background }}
       edges={['top', 'bottom', 'left', 'right']}
     >
-      {children}
+      {/* Measures again from inside the frame, so a screen with its own
+          SafeAreaView (or useSafeAreaInsets) does not add the space twice. */}
+      <SafeAreaProvider initialMetrics={FRAMED_METRICS}>{children}</SafeAreaProvider>
     </SafeAreaView>
   );
 }
