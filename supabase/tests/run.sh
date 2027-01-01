@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the SQL tests against a throwaway local Postgres, then deletes it.
 set -euo pipefail
+export LC_ALL=C  # Postgres on macOS refuses to start without a valid locale
 cd "$(dirname "$0")"
 dir=$(mktemp -d)
 cleanup() { pg_ctl -D "$dir/data" -m immediate stop >/dev/null 2>&1 || true; rm -rf "$dir"; }

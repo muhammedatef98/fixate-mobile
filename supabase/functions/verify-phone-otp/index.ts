@@ -51,32 +51,6 @@ const normalizePhone = (raw: string): string | null => {
 const phoneToSyntheticEmail = (phone: string) =>
   `${phone.replace(/[^0-9]/g, '')}@phone.fixate.local`;
 
-async function findExistingAuthUser(
-  admin: ReturnType<typeof createClient>,
-  phone: string,
-  syntheticEmail: string,
-): Promise<{ id: string; email: string } | null> {
-  const phoneDigits = phone.replace(/[^0-9]/g, '');
-  let page = 1;
-  const perPage = 200;
-  while (true) {
-    const { data: list, error } = await admin.auth.admin.listUsers({ page, perPage });
-    if (error) throw error;
-    const users = list?.users ?? [];
-    const found = users.find(
-      (u: any) =>
-        u.email === syntheticEmail ||
-        u.phone === phone ||
-        u.phone === phoneDigits ||
-        (u.phone && u.phone.replace(/[^0-9]/g, '') === phoneDigits)
-    );
-    if (found) return { id: found.id, email: found.email ?? syntheticEmail };
-    if (users.length < perPage) return null;
-    page++;
-    if (page > 50) return null; // hard safety cap
-  }
-}
-
 const callAuthenticaVerify = async (phone: string, code: string) => {
   // Fail closed: without the provider key no code can be trusted.
   if (!AUTHENTICA_API_KEY) {
@@ -111,9 +85,18 @@ const callAuthenticaVerify = async (phone: string, code: string) => {
   return { matched };
 };
 
+// Bookkeeping the user should not wait for. Keeps the worker alive until done.
+const inBackground = (name: string, call: PromiseLike<{ error: any }>) => {
+  const task = Promise.resolve(call)
+    .then(({ error }) => { if (error) console.error(`[verify-phone-otp] ${name} failed`, error.message); })
+    .catch((e) => console.error(`[verify-phone-otp] ${name} threw`, e?.message ?? e));
+  (globalThis as any).EdgeRuntime?.waitUntil?.(task);
+};
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
+  const startedAt = Date.now();
   try {
     const body = await req.json().catch(() => ({}));
     const cleanCode = String(body.code ?? '').replace(/\s/g, '').trim();
@@ -131,37 +114,37 @@ Deno.serve(async (req: Request) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
-    // ── Rate limit ───────────────────────────────────────────────
-    const nowMs = Date.now();
-    const nowIso = new Date(nowMs).toISOString();
-    const { data: rateRow } = await supabase
-      .from('otp_rate_limits')
-      .select('phone, verify_window_start, verify_attempts')
-      .eq('phone', phone)
-      .maybeSingle();
-
-    const windowMs = VERIFY_WINDOW_MINUTES * 60 * 1000;
-    let attemptsInWindow = 0;
-    let windowStart = nowIso;
-    if (rateRow?.verify_window_start) {
-      const ws = new Date(rateRow.verify_window_start).getTime();
-      if (nowMs - ws < windowMs) {
-        attemptsInWindow = rateRow.verify_attempts ?? 0;
-        windowStart = rateRow.verify_window_start;
-      }
-    }
-
-    if (attemptsInWindow >= VERIFY_MAX_ATTEMPTS) {
+    // ── Rate limit + account lookup, in one database call ────────
+    // The attempt is recorded before the provider is asked, so parallel
+    // guesses cannot get past the limit.
+    const { data: claim, error: claimErr } = await supabase.rpc('otp_claim_verify', {
+      p_phone: phone,
+      p_window_minutes: VERIFY_WINDOW_MINUTES,
+      p_max_attempts: VERIFY_MAX_ATTEMPTS,
+    });
+    if (claimErr || !claim) throw claimErr ?? new Error('otp_claim_verify returned nothing');
+    if (!claim.allowed) {
       return new Response(
         JSON.stringify({ error: 'too_many_attempts' }),
         { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+    const settle = (verified: boolean) =>
+      inBackground('otp_settle_verify', supabase.rpc('otp_settle_verify', { p_phone: phone, p_verified: verified }));
 
     // ── Authentica verify ────────────────────────────────────────
-    const verify = await callAuthenticaVerify(phone, cleanCode);
+    const providerStart = Date.now();
+    let verify: { matched: boolean; upstream_5xx?: boolean };
+    try {
+      verify = await callAuthenticaVerify(phone, cleanCode);
+    } catch (e) {
+      settle(false);
+      throw e;
+    }
+    const providerMs = Date.now() - providerStart;
 
     if (verify.upstream_5xx) {
+      settle(false);
       return new Response(
         JSON.stringify({ error: 'token_failed' }),
         { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -169,38 +152,16 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!verify.matched) {
-      await supabase
-        .from('otp_rate_limits')
-        .upsert(
-          {
-            phone,
-            verify_window_start: windowStart,
-            verify_attempts: attemptsInWindow + 1,
-            updated_at: nowIso,
-          },
-          { onConflict: 'phone' }
-        );
       return new Response(
-        JSON.stringify({
-          error: 'wrong_code',
-          attempts_remaining: Math.max(0, VERIFY_MAX_ATTEMPTS - attemptsInWindow - 1),
-        }),
+        JSON.stringify({ error: 'wrong_code', attempts_remaining: claim.attempts_remaining }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // ── Find OR create the auth user ─────────────────────────────
+    // ── Use the account we found, or create one ──────────────────
     const syntheticEmail = phoneToSyntheticEmail(phone);
-    let existing: { id: string; email: string } | null = null;
-    try {
-      existing = await findExistingAuthUser(supabase, phone, syntheticEmail);
-    } catch (e: any) {
-      console.error('[verify-phone-otp] findExistingAuthUser threw', e?.message ?? e);
-      return new Response(
-        JSON.stringify({ error: 'user_create_failed' }),
-        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-      );
-    }
+    const existing: { id: string; email: string | null } | null =
+      claim.user_id ? { id: claim.user_id, email: claim.email } : null;
 
     let userId: string;
     let emailForMagicLink: string;
@@ -260,18 +221,8 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    // Reset the verify counter on success.
-    await supabase
-      .from('otp_rate_limits')
-      .upsert(
-        {
-          phone,
-          verify_window_start: nowIso,
-          verify_attempts: 0,
-          updated_at: nowIso,
-        },
-        { onConflict: 'phone' }
-      );
+    settle(true);
+    console.log(`[verify-phone-otp] provider=${providerMs}ms total=${Date.now() - startedAt}ms`);
 
     return new Response(
       JSON.stringify({ ok: true, token_hash: link.properties.hashed_token, user_id: userId }),

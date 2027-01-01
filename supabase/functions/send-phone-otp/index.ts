@@ -23,10 +23,8 @@ const corsHeaders = {
 const OTP_TTL_SECONDS = 300;
 const RESEND_COOLDOWN_SECONDS = 30;
 // Rolling-window cap: at most DAILY_SEND_CAP paid SMS per phone per 24h.
-// `send_attempts` counts sends inside the current window and resets once
-// the last send is older than the window (SMS-pumping cost control).
+// Enforced by otp_claim_send (SMS-pumping cost control).
 const DAILY_SEND_CAP = 8;
-const DAILY_WINDOW_MS = 24 * 60 * 60 * 1000;
 
 const AUTHENTICA_API_KEY = Deno.env.get('AUTHENTICA_API_KEY') ?? '';
 const AUTHENTICA_BASE_URL_RAW = Deno.env.get('AUTHENTICA_BASE_URL') ?? 'https://api.authentica.sa/api/v2';
@@ -81,9 +79,18 @@ const callAuthenticaSend = async (phone: string) => {
   return { ok: true };
 };
 
+// Bookkeeping the user should not wait for. Keeps the worker alive until done.
+const inBackground = (name: string, call: PromiseLike<{ error: any }>) => {
+  const task = Promise.resolve(call)
+    .then(({ error }) => { if (error) console.error(`[send-phone-otp] ${name} failed`, error.message); })
+    .catch((e) => console.error(`[send-phone-otp] ${name} threw`, e?.message ?? e));
+  (globalThis as any).EdgeRuntime?.waitUntil?.(task);
+};
+
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
 
+  const startedAt = Date.now();
   try {
     const { phone } = await req.json().catch(() => ({}));
     if (!phone || !isE164Saudi(phone)) {
@@ -98,61 +105,42 @@ Deno.serve(async (req: Request) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!,
     );
 
-    // Rate limit: max 1 send per RESEND_COOLDOWN_SECONDS per phone.
-    const nowIso = new Date().toISOString();
-    const { data: rateRow } = await supabase
-      .from('otp_rate_limits')
-      .select('phone, last_sent_at, send_attempts')
-      .eq('phone', phone)
-      .maybeSingle();
-
-    let attemptsInWindow = 0;
-    if (rateRow?.last_sent_at) {
-      const last = new Date(rateRow.last_sent_at).getTime();
-      const elapsedMs = Date.now() - last;
-      if (elapsedMs / 1000 < RESEND_COOLDOWN_SECONDS) {
-        return new Response(
-          JSON.stringify({
-            error: 'cooldown',
-            retry_after_seconds: Math.ceil(RESEND_COOLDOWN_SECONDS - elapsedMs / 1000),
-          }),
-          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-      // Still inside the 24h window → keep counting; otherwise start fresh.
-      if (elapsedMs < DAILY_WINDOW_MS) {
-        attemptsInWindow = rateRow.send_attempts ?? 0;
-      }
-      if (attemptsInWindow >= DAILY_SEND_CAP) {
-        console.warn(`[send-phone-otp] daily cap hit for ${phone}`);
-        return new Response(
-          JSON.stringify({ error: 'daily_limit' }),
-          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
+    // Checks the limits and records this send in one database call.
+    const { data: claim, error: claimErr } = await supabase.rpc('otp_claim_send', {
+      p_phone: phone,
+      p_cooldown_seconds: RESEND_COOLDOWN_SECONDS,
+      p_daily_cap: DAILY_SEND_CAP,
+    });
+    if (claimErr || !claim) throw claimErr ?? new Error('otp_claim_send returned nothing');
+    if (!claim.allowed) {
+      return new Response(
+        JSON.stringify({ error: claim.reason, retry_after_seconds: claim.retry_after_seconds }),
+        { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     // Ask Authentica to generate + send the OTP.
-    const send = await callAuthenticaSend(phone);
+    const release = () => inBackground('otp_release_send', supabase.rpc('otp_release_send', {
+      p_phone: phone,
+      p_claimed_at: claim.claimed_at,
+      p_previous_sent_at: claim.previous_sent_at,
+    }));
+    const providerStart = Date.now();
+    let send: { ok: boolean };
+    try {
+      send = await callAuthenticaSend(phone);
+    } catch (e) {
+      release();
+      throw e;
+    }
+    console.log(`[send-phone-otp] provider=${Date.now() - providerStart}ms total=${Date.now() - startedAt}ms`);
     if (!send.ok) {
+      release();
       return new Response(
         JSON.stringify({ error: 'send_failed' }),
         { status: 502, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
-
-    // Bump rate-limit row (upsert keyed on phone).
-    await supabase
-      .from('otp_rate_limits')
-      .upsert(
-        {
-          phone,
-          last_sent_at: nowIso,
-          send_attempts: attemptsInWindow + 1,
-          updated_at: nowIso,
-        },
-        { onConflict: 'phone' }
-      );
 
     return new Response(
       JSON.stringify({ ok: true, expires_in: OTP_TTL_SECONDS }),
