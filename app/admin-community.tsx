@@ -244,7 +244,7 @@ export default function AdminCommunityScreen() {
             <View style={styles.modalHandle} />
             <View style={styles.modalHeader}>
               <Text style={styles.modalTitle}>{isRTL ? 'التعليقات' : 'Comments'}</Text>
-              <TouchableOpacity onPress={() => setActivePost(null)}>
+              <TouchableOpacity onPress={() => setActivePost(null)} accessibilityRole="button" accessibilityLabel={isRTL ? 'إغلاق' : 'Close'}>
                 <Ionicons name="close" size={22} color={COLORS.text} />
               </TouchableOpacity>
             </View>

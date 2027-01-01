@@ -296,7 +296,8 @@ function InvoiceDetail({ invoice, isRTL, COLORS, styles, onClose, onChanged }: a
         {showFull && html && webViewAvailable ? (
           <>
             <WebView
-              originWhitelist={['*']}
+              originWhitelist={['about:blank']}
+              javaScriptEnabled={false}
               source={{ html }}
               style={{ flex: 1, backgroundColor: '#fff' }}
               showsVerticalScrollIndicator

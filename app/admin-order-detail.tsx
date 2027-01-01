@@ -93,6 +93,8 @@ export default function AdminOrderDetailScreen() {
 
   const [order, setOrder] = useState<any | null>(null);
   const [customerName, setCustomerName] = useState<string>('');
+  // An open order carries no phone (technicians can read it).
+  const [profilePhone, setProfilePhone] = useState<string | null>(null);
   const [technicianName, setTechnicianName] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -125,10 +127,11 @@ export default function AdminOrderDetailScreen() {
       if (o?.user_id) {
         const { data: u } = await supabase
           .from('users')
-          .select('name')
+          .select('name, phone')
           .eq('id', o.user_id)
           .maybeSingle();
         setCustomerName((u as any)?.name ?? '');
+        setProfilePhone((u as any)?.phone ?? null);
       }
       if (o?.technician_id) {
         const { data: tech } = await supabase
@@ -245,7 +248,7 @@ export default function AdminOrderDetailScreen() {
           {/* Customer */}
           <Section title={isRTL ? 'العميل' : 'Customer'} icon="account-outline" COLORS={COLORS} isRTL={isRTL}>
             <Row k={isRTL ? 'الاسم' : 'Name'} v={customerName || '—'} {...{ styles }} />
-            <PhoneRow k={isRTL ? 'الهاتف' : 'Phone'} phone={order.customer_phone} isRTL={isRTL} styles={styles} COLORS={COLORS} />
+            <PhoneRow k={isRTL ? 'الهاتف' : 'Phone'} phone={order.customer_phone || profilePhone} isRTL={isRTL} styles={styles} COLORS={COLORS} />
           </Section>
 
           {/* Technician */}

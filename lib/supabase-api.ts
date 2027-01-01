@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import { COMPLETION_TIMELINE_SELECT } from '../utils/completionDate';
 import { logger } from '../utils/logger';
+import { deviceName } from '../utils/deviceName';
 import { subscribeUnique } from '../utils/realtimeChannel';
 import { notifyUsers, notifyAudience } from '../services/notifyService';
 
@@ -209,7 +210,7 @@ export const requests = {
     if (order) {
       void notifyAudience('technicians', {
         title: 'طلب صيانة جديد 🛠️',
-        body: `${order.device_brand || 'جهاز'} ${order.device_model || ''} — ${order.issue_description || 'طلب صيانة جديد'}`.trim(),
+        body: `${deviceName(order.device_brand, order.device_model) || 'جهاز'}، ${order.issue_description || 'طلب صيانة جديد'}`,
         data: { screen: 'available-orders', orderId: order.id },
       });
     }

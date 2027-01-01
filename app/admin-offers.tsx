@@ -365,7 +365,7 @@ export default function AdminOffersScreen() {
               <Text style={styles.modalTitle}>
                 {form.id ? (isRTL ? 'تعديل العرض' : 'Edit offer') : (isRTL ? 'عرض جديد' : 'New offer')}
               </Text>
-              <TouchableOpacity onPress={() => setFormVisible(false)}>
+              <TouchableOpacity onPress={() => setFormVisible(false)} accessibilityRole="button" accessibilityLabel={isRTL ? 'إغلاق' : 'Close'}>
                 <Ionicons name="close" size={22} color={COLORS.text} />
               </TouchableOpacity>
             </View>

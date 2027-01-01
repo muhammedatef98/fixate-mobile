@@ -148,7 +148,8 @@ export default function WarrantyViewerModal({ order, holderName, isRTL, COLORS, 
           </View>
         ) : showFull && html && webViewAvailable ? (
           <WebView
-            originWhitelist={['*']}
+            originWhitelist={['about:blank']}
+            javaScriptEnabled={false}
             source={{ html }}
             style={{ flex: 1, backgroundColor: '#fff' }}
             showsVerticalScrollIndicator

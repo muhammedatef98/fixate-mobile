@@ -165,7 +165,7 @@ export default function TechnicianChats() {
           .order('created_at', { ascending: false }),
         customerIds.length > 0
           ? supabase
-              .from('users')
+              .from('public_user_cards')
               .select('id, name, avatar_url')
               .in('id', customerIds)
           : Promise.resolve({ data: [] as any[] }),

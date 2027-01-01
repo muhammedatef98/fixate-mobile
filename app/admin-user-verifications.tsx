@@ -376,11 +376,11 @@ function ReviewBody({ row, COLORS, isRTL, onClose, onApprove, onReject, submitti
       ) : null}
 
       {row.status === 'rejected' && row.rejection_reason ? (
-        <View style={{ backgroundColor: '#FEE2E2', borderRadius: 14, padding: 12, marginTop: 14, borderWidth: 1, borderColor: '#FCA5A5' }}>
-          <Text style={{ color: '#991B1B', fontSize: 12, fontWeight: '700', marginBottom: 4 }}>
+        <View style={{ backgroundColor: COLORS.errorSoft, borderRadius: 14, padding: 12, marginTop: 14, borderWidth: 1, borderColor: COLORS.error }}>
+          <Text style={{ color: COLORS.error, fontSize: 12, fontWeight: '700', marginBottom: 4 }}>
             {isRTL ? 'سبب الرفض' : 'Rejection reason'}
           </Text>
-          <Text style={{ color: '#7F1D1D', fontSize: 12, lineHeight: 18 }}>{row.rejection_reason}</Text>
+          <Text style={{ color: COLORS.text, fontSize: 12, lineHeight: 18 }}>{row.rejection_reason}</Text>
         </View>
       ) : null}
 
@@ -389,9 +389,9 @@ function ReviewBody({ row, COLORS, isRTL, onClose, onApprove, onReject, submitti
           <TouchableOpacity
             disabled={submitting}
             onPress={onReject}
-            style={{ flex: 1, paddingVertical: 14, borderRadius: 14, backgroundColor: '#FEE2E2', alignItems: 'center' }}
+            style={{ flex: 1, paddingVertical: 14, borderRadius: 14, backgroundColor: COLORS.errorSoft, alignItems: 'center' }}
           >
-            <Text style={{ color: '#991B1B', fontWeight: '700' }}>{isRTL ? 'رفض' : 'Reject'}</Text>
+            <Text style={{ color: COLORS.error, fontWeight: '700' }}>{isRTL ? 'رفض' : 'Reject'}</Text>
           </TouchableOpacity>
           <TouchableOpacity
             disabled={submitting}
@@ -492,7 +492,12 @@ function DocImage({ url, COLORS, onPreview, isRTL }: {
     );
   }
   return (
-    <TouchableOpacity activeOpacity={0.85} onPress={() => onPreview(url)}>
+    <TouchableOpacity
+      activeOpacity={0.85}
+      onPress={() => onPreview(url)}
+      accessibilityRole="button"
+      accessibilityLabel={isRTL ? 'تكبير الصورة' : 'Enlarge photo'}
+    >
       <Image
         source={{ uri: url }}
         style={{ width: '100%', height: 220, borderRadius: 14, resizeMode: 'cover' }}

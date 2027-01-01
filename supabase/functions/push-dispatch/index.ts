@@ -46,6 +46,8 @@ interface PushRequest {
   userIds?: string[];
   audience?: 'all' | 'customers' | 'technicians';
   excludeUserId?: string;
+  /** Single-use pass minted by the scheduled-notifications DB job. */
+  ticket?: string;
   title?: string;
   body?: string;
   data?: Record<string, unknown>;
@@ -78,10 +80,8 @@ Deno.serve(async (req: Request) => {
     const admin = createClient(supabaseUrl, serviceKey);
 
     // --- Authorization ------------------------------------------------------
-    //   • `tokens` — open at the gateway level. Tokens are unguessable
-    //     capability strings that RLS keeps unreadable cross-user, and the
-    //     scheduled-notifications DB cron calls this path with anon-key auth
-    //     (see 20260626000060), so it cannot present a user JWT.
+    //   • `tokens` — service key (notify-segment), or a single-use ticket that
+    //     only the scheduled-notifications DB job can mint.
     //   • `userIds` — requires an authenticated caller, capped at
     //     MAX_TARGETED_IDS, and only reaches people the caller really deals
     //     with (order, offer, delivery, market chat, support). See the
@@ -90,9 +90,12 @@ Deno.serve(async (req: Request) => {
     //   • audience broadcasts:
     //     'all' / 'customers' → admin only (app_metadata.is_admin === true, or
     //     app_metadata.roles including 'admin'; same rule as constants/admin.ts).
-    //     'technicians'       → admin, OR the owner of the order referenced by
-    //     data.orderId. This keeps the customer→technicians "new order" push
-    //     working without letting anyone spam all technicians at will.
+    //     'technicians'       → admin, OR the owner of the open order in
+    //     data.orderId: once per order, and with text written here.
+    if (payload.tokens?.length && !(await mayUseRawTokens(req, admin, serviceKey, payload.ticket))) {
+      console.warn('push-dispatch: rejected raw-token send');
+      return json({ error: 'forbidden: not authorized for raw tokens' }, 403);
+    }
     if (payload.userIds?.length && !payload.audience) {
       const caller = await getCaller(req, admin);
       if (!caller) {
@@ -123,17 +126,28 @@ Deno.serve(async (req: Request) => {
       }
     }
 
+    let announcement = false;
     if (payload.audience) {
       const caller = await getCaller(req, admin);
       let allowed = caller?.isAdmin === true;
 
-      if (!allowed && payload.audience === 'technicians') {
-        const orderId = (payload.data as Record<string, unknown> | undefined)?.orderId;
-        allowed =
-          !!caller?.userId &&
-          typeof orderId === 'string' &&
-          orderId.length > 0 &&
-          (await callerOwnsOrder(admin, caller.userId, orderId));
+      if (!allowed && caller && payload.audience === 'technicians') {
+        const order = await openOrderOf(admin, caller.userId, payload.data?.orderId);
+        if (order) {
+          // The order id is the primary key, so a second announcement fails.
+          const { error: repeatErr } = await admin
+            .from('push_order_announcements')
+            .insert({ order_id: order.id });
+          if (repeatErr) {
+            return json({ sent: 0, failed: 0, total: 0, recipients: 0, errors: ['already_announced'] });
+          }
+          payload.title = 'طلب جديد متاح للعروض 🛠️';
+          payload.body = `${deviceLabel(order)}، قدّم عرض سعرك الآن`;
+          payload.data = { type: 'new_order', screen: 'available-orders', orderId: order.id };
+          payload.excludeUserId = caller.userId;
+          announcement = true;
+          allowed = true;
+        }
       }
 
       if (!allowed) {
@@ -173,6 +187,24 @@ Deno.serve(async (req: Request) => {
       tokens = payload.tokens.filter(
         (t): t is string => typeof t === 'string' && t.length > 0
       );
+    } else if (announcement) {
+      // One account can be customer and technician, so go by the technician
+      // record, not by users.role (that is only the last portal they used).
+      const { data: techs, error: techErr } = await admin
+        .from('technicians')
+        .select('user_id')
+        .eq('verification_status', 'approved')
+        .eq('technician_status', 'active')
+        .eq('available', true)
+        .is('deleted_at', null);
+      if (techErr) return json({ error: 'recipient lookup failed' }, 500);
+      const { data: rows, error } = await admin
+        .from('users')
+        .select('id, push_token')
+        .not('push_token', 'is', null)
+        .in('id', (techs ?? []).map((t) => t.user_id).filter((id) => id !== payload.excludeUserId));
+      if (error) return json({ error: 'recipient lookup failed' }, 500);
+      tokens = (rows ?? []).map((r) => r.push_token as string);
     } else if (payload.userIds?.length || payload.audience) {
       let query = admin
         .from('users')
@@ -188,7 +220,7 @@ Deno.serve(async (req: Request) => {
       }
 
       const { data: rows, error } = await query;
-      if (error) return json({ error: error.message }, 500);
+      if (error) return json({ error: 'recipient lookup failed' }, 500);
       tokens = (rows ?? [])
         .filter((r) => r.id !== payload.excludeUserId)
         .map((r) => r.push_token as string)
@@ -294,11 +326,11 @@ Deno.serve(async (req: Request) => {
         if (tokenIsInvalid) {
           deadTokens.push(batch[0]);
           console.error(
-            `push-dispatch: dropping invalid token (${code}): ${batch[0]}`
+            `push-dispatch: dropping invalid token (${code})`
           );
         } else {
           console.error(
-            `push-dispatch: batch rejected for token ${batch[0]} — ` +
+            `push-dispatch: batch rejected for one token — ` +
               `code=${code} message=${message || `http_${res.status}`} ` +
               `(kept; not a token-format error)`
           );
@@ -405,7 +437,7 @@ Deno.serve(async (req: Request) => {
     });
   } catch (e) {
     console.error('push-dispatch: unhandled error', e);
-    return json({ error: msg(e) }, 500);
+    return json({ error: 'server_error' }, 500);
   }
 });
 
@@ -437,27 +469,49 @@ async function getCaller(
   }
 }
 
-/**
- * True when `userId` owns the given order — used to authorize the
- * customer→technicians "new order" broadcast without granting blanket
- * audience access. Service-role read, so RLS never hides the row.
- */
-async function callerOwnsOrder(
+/** The caller's own order while it is still open for offers, else null. */
+async function openOrderOf(
   admin: any,
   userId: string,
-  orderId: string
+  orderId: unknown
+): Promise<{ id: string; device_brand: string | null; device_model: string | null } | null> {
+  if (typeof orderId !== 'string' || !orderId) return null;
+  const { data, error } = await admin
+    .from('orders')
+    .select('id, device_brand, device_model')
+    .eq('id', orderId)
+    .eq('user_id', userId)
+    .eq('status', 'pending')
+    .is('technician_id', null)
+    .maybeSingle();
+  return error ? null : data;
+}
+
+/** "Apple" + "Apple iPhone 15" → "Apple iPhone 15" (customer text, so capped). */
+function deviceLabel(order: { device_brand: string | null; device_model: string | null }): string {
+  const brand = (order.device_brand ?? '').trim();
+  const model = (order.device_model ?? '').trim();
+  const label = model.toLowerCase().startsWith(brand.toLowerCase()) ? model : `${brand} ${model}`;
+  return label.trim().slice(0, 60) || 'جهاز';
+}
+
+/** Raw tokens: our own server functions, or the DB job's single-use ticket. */
+async function mayUseRawTokens(
+  req: Request,
+  admin: any,
+  serviceKey: string,
+  ticket: unknown
 ): Promise<boolean> {
-  try {
-    const { data, error } = await admin
-      .from('orders')
-      .select('id')
-      .eq('id', orderId)
-      .eq('user_id', userId)
-      .maybeSingle();
-    return !error && !!data;
-  } catch {
-    return false;
-  }
+  const bearer = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '').trim();
+  if (bearer && bearer === serviceKey) return true;
+  if (typeof ticket !== 'string' || !ticket) return false;
+  // Deleting is the check: the same ticket cannot be found twice.
+  const { data, error } = await admin
+    .from('push_dispatch_tickets')
+    .delete()
+    .eq('id', ticket)
+    .select('id');
+  return !error && (data?.length ?? 0) === 1;
 }
 
 /** Null out push_token rows whose token value is in `values`. */

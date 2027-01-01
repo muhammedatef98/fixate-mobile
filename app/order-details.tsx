@@ -784,16 +784,16 @@ export default function OrderDetailsScreen() {
             declined the request, with the reason they provided. Warm,
             apologetic tone + a CTA to encourage re-submitting a new request. */}
         {order.status === 'rejected' && (
-          <View style={[styles.card, { backgroundColor: '#FEF2F2', borderColor: '#FECACA', borderWidth: 1 }, SHADOWS.small]}>
+          <View style={[styles.card, { backgroundColor: COLORS.errorSoft, borderColor: COLORS.error, borderWidth: 1 }, SHADOWS.small]}>
             <View style={[styles.cardHeader, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}>
-              <MaterialCommunityIcons name="emoticon-sad-outline" size={24} color="#DC2626" />
-              <Text style={[styles.cardTitle, { color: '#991B1B' }]}>
+              <MaterialCommunityIcons name="emoticon-sad-outline" size={24} color={COLORS.error} />
+              <Text style={[styles.cardTitle, { color: COLORS.error }]}>
                 {isRTL ? 'نعتذر منك' : 'We’re sorry'}
               </Text>
             </View>
             <Text
               style={{
-                color: '#7F1D1D',
+                color: COLORS.text,
                 fontSize: 15,
                 lineHeight: 23,
                 marginTop: 8,
@@ -811,7 +811,7 @@ export default function OrderDetailsScreen() {
             </Text>
             <Text
               style={{
-                color: '#9F4444',
+                color: COLORS.textSecondary,
                 fontSize: 13,
                 lineHeight: 20,
                 marginTop: 8,
@@ -830,7 +830,7 @@ export default function OrderDetailsScreen() {
                 alignItems: 'center',
                 justifyContent: 'center',
                 gap: 8,
-                backgroundColor: '#DC2626',
+                backgroundColor: COLORS.primary,
                 paddingVertical: 13,
                 borderRadius: BORDER_RADIUS.md,
                 marginTop: 14,

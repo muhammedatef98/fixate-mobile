@@ -409,6 +409,8 @@ export default function AdminSupportScreen() {
           />
           <TouchableOpacity
             onPress={send}
+            accessibilityRole="button"
+            accessibilityLabel={isRTL ? 'إرسال' : 'Send'}
             disabled={!input.trim() || sending}
             style={[styles.sendBtn, { backgroundColor: COLORS.primary, opacity: !input.trim() || sending ? 0.5 : 1 }]}
           >
@@ -426,7 +428,7 @@ export default function AdminSupportScreen() {
               <Text style={{ color: COLORS.text, fontSize: 18, fontWeight: '700' }}>
                 {isRTL ? 'ملف العميل' : 'User profile'}
               </Text>
-              <TouchableOpacity onPress={() => setContextOpen(false)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
+              <TouchableOpacity onPress={() => setContextOpen(false)} accessibilityRole="button" accessibilityLabel={isRTL ? 'إغلاق' : 'Close'} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
                 <Ionicons name="close" size={24} color={COLORS.text} />
               </TouchableOpacity>
             </View>

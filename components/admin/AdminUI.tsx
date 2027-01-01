@@ -596,20 +596,25 @@ export function AdminAttentionBar({
   ctaLabel,
   onPress,
 }: AdminAttentionBarProps) {
-  const { language } = useApp();
+  const { language, isDark } = useApp();
+  const COLORS = getColors(isDark);
   const isRTL = language === 'ar';
   if (!count || count <= 0) return null;
   return (
     <TouchableOpacity
       onPress={onPress}
       activeOpacity={0.85}
-      style={[ab.bar, { flexDirection: isRTL ? 'row-reverse' : 'row' }]}
+      accessibilityRole="button"
+      style={[
+        ab.bar,
+        { flexDirection: isRTL ? 'row-reverse' : 'row', backgroundColor: COLORS.warningSoft, borderColor: COLORS.warning },
+      ]}
     >
       <MaterialCommunityIcons name="alert-circle-outline" size={22} color="#f59e0b" />
       <View style={{ flex: 1 }}>
-        <Text style={[ab.title, { textAlign: isRTL ? 'right' : 'left' }]}>{title}</Text>
+        <Text style={[ab.title, { color: COLORS.text, textAlign: isRTL ? 'right' : 'left' }]}>{title}</Text>
         {body ? (
-          <Text style={[ab.body, { textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={2}>
+          <Text style={[ab.body, { color: COLORS.textSecondary, textAlign: isRTL ? 'right' : 'left' }]} numberOfLines={2}>
             {body}
           </Text>
         ) : null}
@@ -628,11 +633,9 @@ const ab = StyleSheet.create({
     marginBottom: 12,
     borderWidth: 1,
     gap: 10,
-    backgroundColor: '#fef3c7',
-    borderColor: '#f59e0b',
   },
-  title: { fontSize: 13, fontWeight: '700', color: '#92400e' },
-  body: { fontSize: 12, color: '#b45309', marginTop: 2, lineHeight: 17 },
+  title: { fontSize: 13, fontWeight: '700' },
+  body: { fontSize: 12, marginTop: 2, lineHeight: 17 },
   cta: { backgroundColor: '#f59e0b', borderRadius: 8, paddingHorizontal: 12, paddingVertical: 6 },
   ctaText: { color: '#fff', fontWeight: '700', fontSize: 12 },
 });

@@ -97,13 +97,15 @@ export default function AdminOrdersScreen() {
       const { data, error } = await supabase
         .from('orders')
         .select(
-          'id, order_number, device_brand, device_model, status, estimated_price, accepted_offer_amount, final_price, customer_phone, created_at, user_id, customer:users!user_id(name)'
+          'id, order_number, device_brand, device_model, status, estimated_price, accepted_offer_amount, final_price, customer_phone, created_at, user_id, customer:users!user_id(name, phone)'
         )
         .is('deleted_at', null)
         .order('created_at', { ascending: false })
         .limit(150);
       if (error) throw error;
-      setOrders((data ?? []) as AdminOrder[]);
+      // An open order carries no phone (technicians can read it).
+      const rows = (data ?? []) as unknown as (AdminOrder & { customer?: { phone?: string | null } | null })[];
+      setOrders(rows.map((o) => ({ ...o, customer_phone: o.customer_phone || o.customer?.phone || null })));
       setLoadFailed(false);
     } catch {
       setLoadFailed(true);

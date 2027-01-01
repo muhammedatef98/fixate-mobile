@@ -176,7 +176,8 @@ export default function InvoiceViewerModal({ orderId, isRTL, COLORS, visible, on
           </View>
         ) : showFull && html && webViewAvailable ? (
           <WebView
-            originWhitelist={['*']}
+            originWhitelist={['about:blank']}
+            javaScriptEnabled={false}
             source={{ html }}
             style={{ flex: 1, backgroundColor: '#fff' }}
             showsVerticalScrollIndicator

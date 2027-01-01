@@ -1,6 +1,7 @@
 import { supabase } from './supabaseClient';
 import { COMPLETION_TIMELINE_SELECT } from '../utils/completionDate';
 import { logger } from '../utils/logger';
+import { deviceName } from '../utils/deviceName';
 import { validatePrice, validateCoordinates, validateDescription } from '../utils/validation';
 import type { Order, CreateOrderData, OrderStatus } from '../types/order';
 import { notifyAudience, notifyUsers } from './notifyService';
@@ -101,7 +102,7 @@ export const createOrder = async (userId: string, orderData: CreateOrderData): P
   // Fire-and-forget: a push failure must never fail order creation.
   void notifyAudience('technicians', {
     title: 'طلب جديد متاح للعروض 🛠️',
-    body: `${data.device_brand || 'جهاز'} ${data.device_model || ''} — قدّم عرض سعرك الآن`.trim(),
+    body: `${deviceName(data.device_brand, data.device_model) || 'جهاز'}، قدّم عرض سعرك الآن`,
     data: { screen: 'available-orders', orderId: data.id },
   });
 

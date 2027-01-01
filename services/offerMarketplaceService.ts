@@ -13,6 +13,7 @@ import { supabase } from './supabaseClient';
 import { logger } from '../utils/logger';
 import { subscribeUnique } from '../utils/realtimeChannel';
 import { notifyUsers } from './notifyService';
+import { deviceName } from '../utils/deviceName';
 import { validatePrice } from '../utils/validation';
 import { latestRelevantOffer, dedupeOffersByTechnician } from '../utils/offerStatus';
 
@@ -85,7 +86,7 @@ export const submitOffer = async (
     if (order?.user_id) {
       void notifyUsers(order.user_id, {
         title: 'وصلك عرض جديد 💰',
-        body: `عرض بقيمة ${Math.round(amount)} ريال على طلب ${order.device_brand ?? ''} ${order.device_model ?? ''}`.trim(),
+        body: `عرض بقيمة ${Math.round(amount)} ريال على طلب ${deviceName(order.device_brand, order.device_model)}`,
         data: { screen: 'order-offers', orderId },
       });
     }

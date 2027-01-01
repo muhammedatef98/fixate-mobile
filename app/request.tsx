@@ -24,7 +24,6 @@ import OsmMap, { type OsmMapHandle } from '../components/OsmMap';
 import * as Location from 'expo-location';
 import * as ImagePicker from 'expo-image-picker';
 import { useOrders } from '../contexts/OrdersContext';
-import { notifyAudience } from '../services/notifyService';
 import { searchBrands, searchModels, searchIssues, Brand, Issue } from '../constants/repairData';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -62,6 +61,7 @@ import {
   getAccessorySuggestions,
   type SparePartQuality,
   type AddonItem,
+  type PaymentMethod,
 } from '../types/order';
 import {
   discountAmount,
@@ -808,35 +808,19 @@ export default function RequestScreen() {
         discount_amount: discountSaving,
         accessories: selectedAccessories,
         protection_addons: selectedProtection,
+        // Saved with the order itself: as a follow-up update, a dropped
+        // connection left orders with free delivery and no payment method.
+        delivery_region: selectedCityRegion?.code ?? null,
+        delivery_area: selectedCity?.name_en ?? null,
+        delivery_fee: deliveryFee,
+        payment_method: (prefMethod ?? undefined) as PaymentMethod | undefined,
+        loyalty_points_earned: pointsForSpend(baseEstimate + deliveryFee),
+        commitment_fee: commitmentDue,
       };
 
       const result = await createOrder(orderData);
 
       if (!result) throw new Error('Failed to create request');
-
-      const pointsEarned = pointsForSpend(baseEstimate + deliveryFee);
-
-      // Best-effort persistence of delivery + loyalty snapshot. These columns
-      // arrive with a pending migration; until then this update silently
-      // no-ops so the (already-created) order is never affected.
-      const commitmentFeeOnOrder = commitmentDue;
-      supabase
-        .from('orders')
-        .update({
-          delivery_region: selectedCityRegion?.code ?? null,
-          delivery_area: selectedCity?.name_en ?? null,
-          delivery_fee: deliveryFee,
-          // Preferred method chosen in the wizard (e.g. 'cod') — lets the
-          // order-details screen skip the "complete payment" push for
-          // cash-on-delivery orders.
-          payment_method: prefMethod ?? null,
-          loyalty_points_earned: pointsEarned,
-          commitment_fee: commitmentFeeOnOrder,
-        })
-        .eq('id', result.id)
-        .then(({ error }) => {
-          if (error) logger.warn('delivery/loyalty columns not ready (expected during rollout)', error);
-        });
 
       if (appliedCode && discountSaving > 0) {
         // Best-effort: record the redemption for admin reporting & per-user
@@ -849,20 +833,6 @@ export default function RequestScreen() {
           discountSaving
         ).catch((e) => logger.warn('record redemption failed', e));
       }
-
-
-      // 3. Best-effort technician notification — never blocks success
-      const cityMatch = address?.match(/,\s*([^,]+)$/);
-      const targetCity = cityMatch ? cityMatch[1].trim() : 'Riyadh';
-      notifyAudience('technicians', {
-        title: 'طلب صيانة جديد! 🛠️',
-        body: `طلب جديد: ${deviceName(orderData.device_brand, orderData.device_model)}`,
-        data: {
-          type: 'new_order',
-          orderId: result.id,
-          city: targetCity,
-        },
-      }).catch((e) => logger.warn('notify technicians failed', e));
 
       setIsSent(true);
       setIsSubmitting(false);

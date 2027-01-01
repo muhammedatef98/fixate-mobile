@@ -721,10 +721,10 @@ export default function ManageOrderScreen() {
         {/* Claimed-by-other banner — shown when this technician opened the
             order from a push notification but another tech already accepted. */}
         {claimedByOther && (
-          <View style={[styles.card, { backgroundColor: '#FEF3C7', borderWidth: 1, borderColor: '#F59E0B' }, SHADOWS.small]}>
+          <View style={[styles.card, { backgroundColor: COLORS.warningSoft, borderWidth: 1, borderColor: COLORS.warning }, SHADOWS.small]}>
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }}>
-              <MaterialCommunityIcons name="account-clock-outline" size={24} color="#B45309" />
-              <Text style={{ flex: 1, color: '#92400E', fontWeight: '700', fontSize: 15, textAlign: isRTL ? 'right' : 'left' }}>
+              <MaterialCommunityIcons name="account-clock-outline" size={24} color={COLORS.warning} />
+              <Text style={{ flex: 1, color: COLORS.text, fontWeight: '700', fontSize: 15, textAlign: isRTL ? 'right' : 'left' }}>
                 {isRTL ? 'اختار العميل فنياً آخر لهذا الطلب' : 'The customer chose another technician for this request'}
               </Text>
             </View>
@@ -871,26 +871,26 @@ export default function ManageOrderScreen() {
         {/* Fix 4 — REJECTED order: read-only terminal summary. No quote, no
             workflow actions; the device/client info below stays visible. */}
         {order.status === 'rejected' && (
-          <View style={[styles.card, { backgroundColor: '#FEF2F2', borderWidth: 1, borderColor: '#FECACA' }, SHADOWS.small]}>
+          <View style={[styles.card, { backgroundColor: COLORS.errorSoft, borderWidth: 1, borderColor: COLORS.error }, SHADOWS.small]}>
             <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 10 }}>
-              <MaterialCommunityIcons name="close-octagon" size={24} color="#DC2626" />
-              <Text style={{ flex: 1, color: '#991B1B', fontWeight: '700', fontSize: 16, textAlign: isRTL ? 'right' : 'left' }}>
+              <MaterialCommunityIcons name="close-octagon" size={24} color={COLORS.error} />
+              <Text style={{ flex: 1, color: COLORS.error, fontWeight: '700', fontSize: 16, textAlign: isRTL ? 'right' : 'left' }}>
                 {isRTL ? 'الطلب مرفوض' : 'Request rejected'}
               </Text>
             </View>
-            <Text style={{ color: '#7F1D1D', fontSize: 14, lineHeight: 22, marginTop: 10, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>
+            <Text style={{ color: COLORS.text, fontSize: 14, lineHeight: 22, marginTop: 10, textAlign: isRTL ? 'right' : 'left', writingDirection: isRTL ? 'rtl' : 'ltr' }}>
               {isRTL ? 'السبب: ' : 'Reason: '}
               {(order as any).rejection_reason || (isRTL ? 'لم يُذكر سبب محدد' : 'No specific reason given')}
             </Text>
             {(order as any).updated_at ? (
               <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', gap: 6, marginTop: 10 }}>
-                <MaterialCommunityIcons name="clock-outline" size={15} color="#B91C1C" />
-                <Text style={{ color: '#B91C1C', fontSize: 13, fontWeight: '600' }}>
+                <MaterialCommunityIcons name="clock-outline" size={15} color={COLORS.textSecondary} />
+                <Text style={{ color: COLORS.textSecondary, fontSize: 13, fontWeight: '600' }}>
                   {fmtRequestDateTime((order as any).updated_at, isRTL)}
                 </Text>
               </View>
             ) : null}
-            <Text style={{ color: '#9F4444', fontSize: 13, marginTop: 10, textAlign: isRTL ? 'right' : 'left' }}>
+            <Text style={{ color: COLORS.textSecondary, fontSize: 13, marginTop: 10, textAlign: isRTL ? 'right' : 'left' }}>
               {isRTL ? 'هذا الطلب مُغلق ولا يمكن اتخاذ أي إجراء عليه.' : 'This request is closed — no further action is possible.'}
             </Text>
           </View>
@@ -1205,7 +1205,9 @@ export default function ManageOrderScreen() {
             <Text style={[styles.infoValue, { color: COLORS.text }]}>
               {(customer?.name && customer.name.trim())
                 || ((order as any).customer_name && String((order as any).customer_name).trim())
-                || (isRTL ? 'غير متوفر' : 'Not available')}
+                || (order.status === 'pending'
+                  ? isRTL ? 'يظهر بعد قبول عرضك' : 'Shown once your offer is accepted'
+                  : isRTL ? 'غير متوفر' : 'Not available')}
             </Text>
           </View>
           <View style={styles.infoRow}>
@@ -1216,7 +1218,9 @@ export default function ManageOrderScreen() {
             <Text style={[styles.infoValue, { color: COLORS.text, writingDirection: 'ltr' }]}>
               {(customer?.phone && customer.phone.trim()) ||
                 (order.customer_phone && String(order.customer_phone).trim()) ||
-                (isRTL ? 'غير متوفر' : 'Not available')}
+                (order.status === 'pending'
+                  ? isRTL ? 'يظهر بعد قبول عرضك' : 'Shown once your offer is accepted'
+                  : isRTL ? 'غير متوفر' : 'Not available')}
             </Text>
           </View>
         </View>

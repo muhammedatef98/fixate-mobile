@@ -504,12 +504,12 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
     textAlign: 'center',
   },
   rejectionCard: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: C.errorSoft,
     borderRadius: 14,
     padding: 14,
     marginBottom: 18,
     borderWidth: 1,
-    borderColor: '#FCA5A5',
+    borderColor: C.error,
   },
   rejectionRow: {
     flexDirection: isRTL ? 'row-reverse' : 'row',
@@ -517,8 +517,8 @@ const createStyles = (C: any, isRTL: boolean) => StyleSheet.create({
     gap: 6,
     marginBottom: 6,
   },
-  rejectionTitle: { color: '#991B1B', fontWeight: '700', fontSize: 13 },
-  rejectionBody: { color: '#7F1D1D', fontSize: 12, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' },
+  rejectionTitle: { color: C.error, fontWeight: '700', fontSize: 13 },
+  rejectionBody: { color: C.text, fontSize: 12, lineHeight: 18, textAlign: isRTL ? 'right' : 'left' },
   challengeCard: {
     backgroundColor: C.primary + '12',
     borderRadius: 14,
