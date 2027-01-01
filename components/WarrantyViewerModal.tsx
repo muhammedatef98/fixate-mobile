@@ -160,14 +160,13 @@ export default function WarrantyViewerModal({ order, holderName, isRTL, COLORS, 
               <View style={styles.summaryCard}>
                 <SummaryRow label={isRTL ? 'رقم الشهادة' : 'Certificate #'} value={certificateNumber(order)} styles={styles} ltr />
                 <SummaryRow label={isRTL ? 'الجهاز' : 'Device'} value={deviceLabel(order, isRTL)} styles={styles} />
-                <SummaryRow label={isRTL ? 'تاريخ الإصدار' : 'Issued'} value={formatInvoiceDate(w.startDate.toISOString())} styles={styles} ltr />
+                <SummaryRow label={isRTL ? 'تاريخ الإصدار' : 'Issued'} value={formatInvoiceDate(w.startDate.toISOString(), isRTL)} styles={styles} />
                 <View style={styles.divider} />
                 <SummaryRow
                   label={isRTL ? 'ساري حتى' : 'Valid until'}
-                  value={formatInvoiceDate(w.endDate.toISOString())}
+                  value={formatInvoiceDate(w.endDate.toISOString(), isRTL)}
                   styles={styles}
                   emphasize
-                  ltr
                 />
                 <View style={[styles.statusPill, { backgroundColor: w.isActive ? COLORS.primary + '1A' : COLORS.border }]}>
                   <MaterialCommunityIcons

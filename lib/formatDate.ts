@@ -116,11 +116,12 @@ export const formatAppDate = (input: DateInput, isRTL = true): string => {
   return `${day} - ${time}`;
 };
 
-/** Date only — "18 يونيو، 2026" */
-export const formatAppDateOnly = (input: DateInput, isRTL = true): string => {
+/** Date only — "18 يونيو، 2026". Documents pass a fixed `timeZone`. */
+export const formatAppDateOnly = (input: DateInput, isRTL = true, timeZone?: string): string => {
   const date = toDate(input);
   if (!date) return '';
-  return datePiece(partsFor(date, isRTL, DATE_OPTIONS), isRTL);
+  const options = timeZone ? { ...DATE_OPTIONS, timeZone } : DATE_OPTIONS;
+  return datePiece(partsFor(date, isRTL, options), isRTL);
 };
 
 /** Time only — "11:20 ص" */

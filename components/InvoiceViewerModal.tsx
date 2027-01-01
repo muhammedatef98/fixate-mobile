@@ -187,7 +187,7 @@ export default function InvoiceViewerModal({ orderId, isRTL, COLORS, visible, on
             <View style={styles.summaryWrap}>
               <View style={styles.summaryCard}>
                 <SummaryRow label={isRTL ? 'رقم الفاتورة' : 'Invoice #'} value={invoice.invoice_number} styles={styles} ltr />
-                <SummaryRow label={isRTL ? 'التاريخ' : 'Date'} value={formatInvoiceDate(invoice.issued_at)} styles={styles} ltr />
+                <SummaryRow label={isRTL ? 'التاريخ' : 'Date'} value={formatInvoiceDate(invoice.issued_at, isRTL)} styles={styles} />
                 {!!invoice.customer_name && (
                   <SummaryRow label={isRTL ? 'العميل' : 'Customer'} value={invoice.customer_name} styles={styles} />
                 )}
