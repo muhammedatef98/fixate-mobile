@@ -28,6 +28,10 @@ import GearLoader from '../components/GearLoader';
 import { deviceName } from '../utils/deviceName';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import ErrorState from '../components/ErrorState';
+import OrderControls from '../components/admin/order/OrderControls';
+import OrderRecords from '../components/admin/order/OrderRecords';
+import { getOrderTotals } from '../utils/orderMoney';
+import { estimatedRepairLabel } from '../utils/estimatedRepair';
 
 const STATUS_META = (s: string, isRTL: boolean): { label: string; color: string } => {
   const map: Record<string, { ar: string; en: string; color: string }> = {
@@ -74,6 +78,12 @@ const paymentStatusLabel = (s: string | null | undefined, isRTL: boolean): { lab
       return { label: isRTL ? 'مدفوع' : 'Paid', color: '#16A34A' };
     case 'pending':
       return { label: isRTL ? 'بإنتظار الدفع' : 'Pending', color: '#F59E0B' };
+    case 'pending_payment':
+      return { label: isRTL ? 'بإنتظار الدفع' : 'Pending', color: '#F59E0B' };
+    case 'partially_paid':
+      return { label: isRTL ? 'مدفوع جزئياً' : 'Partly paid', color: '#F59E0B' };
+    case 'unpaid':
+      return { label: isRTL ? 'غير مدفوع' : 'Unpaid', color: '#8A94A3' };
     case 'refunded':
       return { label: isRTL ? 'مسترد' : 'Refunded', color: '#DC2626' };
     case 'failed':
@@ -185,7 +195,7 @@ export default function AdminOrderDetailScreen() {
   useEffect(() => {
     if (!order?.id) return;
     getOrderTimeline(String(order.id)).then(setTimeline).catch(() => {});
-  }, [order?.id, order?.status]);
+  }, [order?.id, order?.status, order?.updated_at]);
 
   if (!profileLoaded) {
     return (
@@ -213,6 +223,9 @@ export default function AdminOrderDetailScreen() {
 
   const status = order ? STATUS_META(order.status, isRTL) : null;
   const payStatus = order ? paymentStatusLabel(order.payment_status, isRTL) : null;
+
+  const openOffers = offers.filter((o: any) => o.status === 'pending').map((o: any) => Number(o.amount));
+  const lowestOffer = openOffers.length > 0 ? Math.min(...openOffers) : null;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -244,6 +257,12 @@ export default function AdminOrderDetailScreen() {
           <Text style={styles.orderId}>
             {order.order_number ?? `#${String(order.id).slice(0, 8).toUpperCase()}`}
           </Text>
+
+          <OrderControls
+            order={order}
+            suggestedPrice={lowestOffer}
+            onChanged={() => void load()}
+          />
 
           {/* Customer */}
           <Section title={isRTL ? 'العميل' : 'Customer'} icon="account-outline" COLORS={COLORS} isRTL={isRTL}>
@@ -329,6 +348,12 @@ export default function AdminOrderDetailScreen() {
             {!!order.scheduled_date && (
               <Row k={isRTL ? 'الموعد' : 'Scheduled'} v={dt(order.scheduled_date)} styles={styles} />
             )}
+            {!!order.estimated_repair && (
+              <Row k={isRTL ? 'مدة الإصلاح المتوقعة' : 'Expected repair time'} v={estimatedRepairLabel(order.estimated_repair, isRTL)} styles={styles} />
+            )}
+            {!!order.rejection_reason && (
+              <Row k={isRTL ? 'سبب الإلغاء أو الرفض' : 'Cancel or decline reason'} v={order.rejection_reason} styles={styles} />
+            )}
             <Row k={isRTL ? 'تاريخ الإنشاء' : 'Created'} v={dt(order.created_at)} styles={styles} />
             {!!order.notes && (
               <Row k={isRTL ? 'ملاحظة العميل' : 'Customer note'} v={order.notes} styles={styles} />
@@ -389,10 +414,7 @@ export default function AdminOrderDetailScreen() {
             )}
             <Row k={isRTL ? 'المدفوع فعلياً' : 'Amount paid'} v={`${fmt(order.amount_paid ?? 0)} ${sar}`} styles={styles} strong />
             {(() => {
-              const totalDue = Number(order.accepted_offer_amount ?? order.final_price ?? order.estimated_price ?? 0)
-                + Number(order.delivery_fee ?? 0)
-                - Number(order.discount_amount ?? 0);
-              const remaining = Math.max(0, totalDue - Number(order.amount_paid ?? 0));
+              const { remaining } = getOrderTotals(order);
               return remaining > 0 ? (
                 <Row k={isRTL ? 'المتبقي' : 'Remaining balance'} v={`${fmt(remaining)} ${sar}`} styles={styles} />
               ) : null;
@@ -447,6 +469,8 @@ export default function AdminOrderDetailScreen() {
               COLORS={COLORS} isRTL={isRTL} styles={styles}
             />
           )}
+
+          <OrderRecords order={order} onChanged={() => void load()} />
 
           {/* §13 — status-change timeline (who + when) */}
           {timeline.length > 0 && (

@@ -1,3 +1,4 @@
+import { AUDIENCES, audienceLabel } from '../utils/audiences';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   View,
@@ -240,7 +241,7 @@ export default function AdminBroadcastsScreen() {
 
             <Text style={[styles.label, { marginTop: 12 }]}>{isRTL ? 'الجمهور' : 'Audience'}</Text>
             <View style={styles.chipsRow}>
-              {(['all', 'customers', 'technicians'] as BroadcastAudience[]).map((a) => (
+              {AUDIENCES.map(({ key: a }) => (
                 <Chip
                   key={a}
                   active={audience === a}
@@ -418,12 +419,6 @@ function Pill({ text, COLORS, tone }: { text: string; COLORS: any; tone?: 'error
     </View>
   );
 }
-
-const audienceLabel = (a: BroadcastAudience, isRTL: boolean) => {
-  if (a === 'all') return isRTL ? 'الجميع' : 'All users';
-  if (a === 'customers') return isRTL ? 'العملاء' : 'Customers';
-  return isRTL ? 'الفنيون' : 'Technicians';
-};
 
 const categoryLabel = (c: BroadcastCategory, isRTL: boolean) => {
   if (c === 'announcement') return isRTL ? 'إعلان' : 'Announcement';

@@ -1,3 +1,4 @@
+import { AUDIENCES } from '../utils/audiences';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
@@ -64,12 +65,6 @@ const emptyForm: FormState = {
   autoNotify: true,
   audience: 'all',
 };
-
-const AUDIENCES: { key: PushAudience; ar: string; en: string }[] = [
-  { key: 'all', ar: 'الجميع', en: 'All' },
-  { key: 'customers', ar: 'العملاء', en: 'Customers' },
-  { key: 'technicians', ar: 'الفنيون', en: 'Technicians' },
-];
 
 export default function AdminOffersScreen() {
   const { language, isDark } = useApp();

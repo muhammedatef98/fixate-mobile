@@ -15,14 +15,12 @@ import { translations } from '../constants/translations';
 import { safeBack } from '../utils/navigation';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
+import { useContactDetails } from '../hooks/useAppContent';
 import HeroCard from '../components/ui/HeroCard';
 import { ListGroup, ListRow } from '../components/ui/ListGroup';
 
-const CONTACT_INFO = {
-  phone: '0548940042',
-  email: 'support@fixate.site',
-  whatsapp: '966548940042', // Saudi format
-};
+/** 9665… as the 05… people dial; other numbers stay as written. */
+const displayPhone = (n: string) => n.replace(/^\+?966(?=5)/, '0');
 
 export default function ContactScreen() {
   const router = useRouter();
@@ -31,20 +29,21 @@ export default function ContactScreen() {
   const t = translations[language];
   const isRTL = language === 'ar';
   const styles = makeStyles(isRTL);
+  const contact = useContactDetails();
 
   const handleCall = () => {
-    Linking.openURL(`tel:${CONTACT_INFO.phone}`);
+    Linking.openURL(`tel:${contact.phone}`);
   };
 
   const handleEmail = () => {
-    Linking.openURL(`mailto:${CONTACT_INFO.email}`);
+    Linking.openURL(`mailto:${contact.email}`);
   };
 
   const handleWhatsApp = async () => {
     // Use the universal wa.me link (digits-only international number) — it
     // opens the app when installed and falls back to the web client
     // otherwise, unlike the whatsapp:// scheme which fails on some devices.
-    const digits = CONTACT_INFO.whatsapp.replace(/[^\d]/g, '');
+    const digits = contact.whatsapp.replace(/[^\d]/g, '');
     try {
       await Linking.openURL(`https://wa.me/${digits}`);
     } catch {
@@ -83,9 +82,9 @@ export default function ContactScreen() {
         </TouchableOpacity>
 
         <ListGroup title={isRTL ? 'طرق التواصل' : 'Ways to reach us'}>
-          <ListRow icon="phone-outline" label={t.contact.phone} caption={`\u2066${CONTACT_INFO.phone}\u2069`} onPress={handleCall} />
-          <ListRow icon="whatsapp" label={isRTL ? 'واتساب' : 'WhatsApp'} caption={`\u2066${CONTACT_INFO.phone}\u2069`} color="#16A34A" onPress={handleWhatsApp} />
-          <ListRow icon="email-outline" label={t.contact.email} caption={CONTACT_INFO.email} onPress={handleEmail} />
+          <ListRow icon="phone-outline" label={t.contact.phone} caption={`\u2066${contact.phone}\u2069`} onPress={handleCall} />
+          <ListRow icon="whatsapp" label={isRTL ? 'واتساب' : 'WhatsApp'} caption={`\u2066${displayPhone(contact.whatsapp)}\u2069`} color="#16A34A" onPress={handleWhatsApp} />
+          <ListRow icon="email-outline" label={t.contact.email} caption={contact.email} onPress={handleEmail} />
           <ListRow
             icon="robot-happy-outline"
             label={t.contact.chatBot}
@@ -95,8 +94,8 @@ export default function ContactScreen() {
         </ListGroup>
 
         <ListGroup title={isRTL ? 'معلومات' : 'Information'}>
-          <ListRow icon="clock-outline" label={t.contact.workingHours} caption={t.contact.workingHoursValue} />
-          <ListRow icon="map-marker-outline" label={t.contact.location} caption={t.contact.locationValue} />
+          <ListRow icon="clock-outline" label={t.contact.workingHours} caption={isRTL ? contact.hoursAr : contact.hoursEn} />
+          <ListRow icon="map-marker-outline" label={t.contact.location} caption={isRTL ? contact.locationAr : contact.locationEn} />
         </ListGroup>
       </ScrollView>
     </SafeAreaView>

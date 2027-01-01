@@ -12,7 +12,6 @@ import {
   Alert,
   Platform,
   Modal,
-  Image,
   TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -23,7 +22,7 @@ import { getColors, getShadows, SPACING, BORDER_RADIUS } from '../constants/them
 import { useAdminGuard } from '../hooks/useAdminGuard';
 import { supabase } from '../services/supabaseClient';
 import { notifyUsers } from '../services/notifyService';
-import { DELIVERY_STATUS_LABELS, getCourierDocUrl, type DeliveryTask } from '../services/courierService';
+import { getCourierDocUrl, type DeliveryTask } from '../services/courierService';
 import {
   setCourierStatus,
   setCourierNotes,
@@ -34,58 +33,15 @@ import {
 import { fmtAdminDate } from '../utils/dateFormat';
 import { getFriendlyError } from '../utils/errorMessages';
 import { logger } from '../utils/logger';
+import AdminFormDialog, { type AdminForm } from '../components/admin/AdminFormDialog';
+import { LIFECYCLE, VEHICLE_LABELS, VERIFICATION_LABELS, type AdminCourierRow } from '../components/admin/courierFile';
+import CourierDocumentsSheet from '../components/admin/CourierDocumentsSheet';
+import DeliveryTaskCard from '../components/admin/DeliveryTaskCard';
+import PersonControls from '../components/admin/PersonControls';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import SegmentedTabs from '../components/ui/SegmentedTabs';
 
-interface AdminCourierRow {
-  id: string;
-  user_id: string;
-  city: string | null;
-  vehicle_type: string | null;
-  id_number: string | null;
-  driver_license_number?: string | null;
-  vehicle_registration_number?: string | null;
-  license_image_url?: string | null;
-  registration_image_url?: string | null;
-  id_image_url?: string | null;
-  selfie_url?: string | null;
-  challenge_text?: string | null;
-  verification_status: string;
-  verification_notes: string | null;
-  courier_status: string;
-  admin_notes?: string | null;
-  available?: boolean;
-  total_deliveries: number;
-  verified_at?: string | null;
-  created_at: string;
-  name?: string | null;
-  phone?: string | null;
-  email?: string | null;
-}
-
 type TabKey = 'applications' | 'couriers' | 'tasks';
-
-const VERIFICATION_LABELS: Record<string, { ar: string; en: string; color: string }> = {
-  submitted: { ar: 'بانتظار المراجعة', en: 'Awaiting review', color: '#F59E0B' },
-  pending: { ar: 'بانتظار المراجعة', en: 'Awaiting review', color: '#F59E0B' },
-  approved: { ar: 'معتمد', en: 'Approved', color: '#10B981' },
-  rejected: { ar: 'مرفوض', en: 'Rejected', color: '#EF4444' },
-  changes_requested: { ar: 'مطلوب تعديل', en: 'Changes requested', color: '#3B82F6' },
-};
-
-// Lifecycle mirrors the technician screen minus 'under_review' — the couriers
-// table doesn't allow it.
-const LIFECYCLE: { id: CourierStatus; ar: string; en: string; color: string }[] = [
-  { id: 'active', ar: 'نشط', en: 'Active', color: '#16A34A' },
-  { id: 'suspended', ar: 'موقوف', en: 'Suspended', color: '#F59E0B' },
-  { id: 'excluded', ar: 'مستبعد', en: 'Excluded', color: '#DC2626' },
-];
-
-const VEHICLE_LABELS: Record<string, { ar: string; en: string }> = {
-  car: { ar: 'سيارة', en: 'Car' },
-  motorcycle: { ar: 'دراجة نارية', en: 'Motorcycle' },
-  van: { ar: 'فان', en: 'Van' },
-};
 
 /**
  * Admin: courier onboarding review + live delivery-task monitor. Mirrors the
@@ -137,6 +93,8 @@ export default function AdminCouriersScreen() {
   const [notesDraft, setNotesDraft] = useState('');
   const [savingNotes, setSavingNotes] = useState(false);
   const [logs, setLogs] = useState<ModerationLog[]>([]);
+
+  const [form, setForm] = useState<AdminForm | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -292,23 +250,15 @@ export default function AdminCouriersScreen() {
     if (isOk) await decide(courier, 'approved');
   };
 
-  const promptNoteAnd = (
-    courier: AdminCourierRow,
-    decision: 'rejected' | 'changes_requested'
-  ) => {
-    const title =
-      decision === 'rejected'
-        ? isRTL ? 'سبب الرفض' : 'Rejection reason'
-        : isRTL ? 'المطلوب تعديله' : 'What needs changing?';
-    if (Platform.OS !== 'android' && typeof Alert.prompt === 'function') {
-      Alert.prompt(title, undefined, (text) =>
-        void decide(courier, decision, text?.trim() || undefined)
-      );
-    } else {
-      // Android has no Alert.prompt — decide without a note.
-      void decide(courier, decision);
-    }
-  };
+  const promptNoteAnd = (courier: AdminCourierRow, decision: 'rejected' | 'changes_requested') =>
+    setForm({
+      title: decision === 'rejected' ? (isRTL ? 'رفض الطلب' : 'Reject application') : isRTL ? 'طلب تعديل' : 'Request changes',
+      hint: isRTL ? 'يرى المندوب ما تكتبه هنا.' : 'The courier sees what you write here.',
+      fields: [{ key: 'note', label: isRTL ? 'السبب أو المطلوب تعديله' : 'Reason or what to fix', kind: 'multiline', isRequired: true }],
+      submitLabel: isRTL ? 'إرسال' : 'Send',
+      isDanger: decision === 'rejected',
+      onSubmit: (v) => decide(courier, decision, v.note.trim()),
+    });
 
   /** Live task counts per courier, derived from the tasks already loaded. */
   const taskStats = useMemo(() => {
@@ -417,31 +367,15 @@ export default function AdminCouriersScreen() {
     );
   };
 
+  const nameOf = new Map(couriers.map((c) => [c.user_id, c.name]));
   const renderTask = (t: DeliveryTask) => (
-    <View key={t.id} style={[styles.card, { backgroundColor: COLORS.card, borderColor: COLORS.border }, SHADOWS.small]}>
-      <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 14 }}>
-          {t.task_type === 'pickup'
-            ? isRTL ? 'استلام من العميل' : 'Pickup leg'
-            : isRTL ? 'إعادة للعميل' : 'Return leg'}
-        </Text>
-        <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 12 }}>
-          {DELIVERY_STATUS_LABELS[t.status]?.[isRTL ? 'ar' : 'en'] ?? t.status}
-        </Text>
-      </View>
-      <Text style={{ color: COLORS.textSecondary, fontSize: 12, marginTop: 6, textAlign: isRTL ? 'right' : 'left' }} numberOfLines={2}>
-        {(t.pickup_address || '—') + ' → ' + (t.dropoff_address || '—')}
-      </Text>
-      <TouchableOpacity
-        onPress={() => router.push({ pathname: '/admin-order-detail', params: { id: t.order_id } } as any)}
-        accessibilityRole="button"
-        style={{ marginTop: 8, alignSelf: isRTL ? 'flex-end' : 'flex-start' }}
-      >
-        <Text style={{ color: COLORS.primary, fontWeight: '700', fontSize: 12 }}>
-          {isRTL ? 'فتح الطلب المرتبط ←' : 'Open linked order →'}
-        </Text>
-      </TouchableOpacity>
-    </View>
+    <DeliveryTaskCard
+      key={t.id}
+      task={t}
+      courierName={nameOf.get(t.courier_id ?? '')}
+      onChanged={() => void load()}
+      onOpenOrder={() => router.push({ pathname: '/admin-order-detail', params: { id: t.order_id } } as any)}
+    />
   );
 
   return (
@@ -611,6 +545,27 @@ export default function AdminCouriersScreen() {
                   ))}
                 </View>
 
+                <PersonControls
+                  userId={detailFor.user_id}
+                  name={detailFor.name}
+                  profile={{
+                    table: 'couriers',
+                    rowId: detailFor.id,
+                    fields: [
+                      { key: 'city', label: isRTL ? 'المدينة' : 'City', kind: 'text', initial: detailFor.city ?? '' },
+                      {
+                        key: 'vehicle_type', label: isRTL ? 'المركبة' : 'Vehicle', kind: 'choice', initial: detailFor.vehicle_type ?? '',
+                        options: Object.entries(VEHICLE_LABELS).map(([value, l]) => ({ value, label: isRTL ? l.ar : l.en })),
+                      },
+                    ],
+                  }}
+                  onProfileSaved={(changes) => {
+                    setDetailFor((d) => (d ? ({ ...d, ...changes } as AdminCourierRow) : d));
+                    void load();
+                  }}
+                  onLeave={() => setDetailFor(null)}
+                />
+
                 {/* Delivery performance */}
                 <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', gap: SPACING.sm }}>
                   {(() => {
@@ -754,45 +709,15 @@ export default function AdminCouriersScreen() {
         </View>
       </Modal>
 
-      {/* §7 — courier verification document review */}
-      <Modal visible={!!docsFor} transparent animationType="slide" onRequestClose={() => setDocsFor(null)}>
-        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: '#00000066' }}>
-          <View style={{ backgroundColor: COLORS.background, borderTopLeftRadius: 20, borderTopRightRadius: 20, maxHeight: '88%', paddingBottom: 24 }}>
-            <View style={{ flexDirection: isRTL ? 'row-reverse' : 'row', alignItems: 'center', justifyContent: 'space-between', padding: SPACING.md, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: COLORS.border }}>
-              <Text style={{ color: COLORS.text, fontSize: 16, fontWeight: '700' }}>
-                {isRTL ? 'مستندات التحقق' : 'Verification documents'}
-              </Text>
-              <TouchableOpacity onPress={() => setDocsFor(null)} accessibilityRole="button" accessibilityLabel={isRTL ? 'إغلاق' : 'Close'} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}>
-                <MaterialCommunityIcons name="close" size={24} color={COLORS.text} />
-              </TouchableOpacity>
-            </View>
-            {docsFor?.challenge_text ? (
-              <View style={{ paddingHorizontal: SPACING.md, paddingTop: 12 }}>
-                <Text style={{ color: COLORS.textSecondary, fontSize: 12 }}>{isRTL ? 'نص التحدي المطلوب في الصورة الشخصية:' : 'Challenge the selfie must show:'}</Text>
-                <Text style={{ color: COLORS.text, fontSize: 14, fontWeight: '700', marginTop: 2, textAlign: isRTL ? 'right' : 'left' }}>{docsFor.challenge_text}</Text>
-              </View>
-            ) : null}
-            {docsLoading ? (
-              <ActivityIndicator color={COLORS.primary} style={{ marginVertical: 40 }} />
-            ) : (
-              <ScrollView contentContainerStyle={{ padding: SPACING.md, gap: 16 }}>
-                {docUrls.length === 0 ? (
-                  <Text style={{ color: COLORS.textSecondary, textAlign: 'center', paddingVertical: 30 }}>
-                    {isRTL ? 'لا توجد صور متاحة' : 'No images available'}
-                  </Text>
-                ) : (
-                  docUrls.map((d) => (
-                    <View key={d.label}>
-                      <Text style={{ color: COLORS.text, fontWeight: '700', fontSize: 13, marginBottom: 6, textAlign: isRTL ? 'right' : 'left' }}>{d.label}</Text>
-                      <Image source={{ uri: d.url }} style={{ width: '100%', height: 220, borderRadius: BORDER_RADIUS.md, backgroundColor: COLORS.card }} resizeMode="contain" />
-                    </View>
-                  ))
-                )}
-              </ScrollView>
-            )}
-          </View>
-        </View>
-      </Modal>
+      <AdminFormDialog form={form} onClose={() => setForm(null)} />
+
+      <CourierDocumentsSheet
+        isOpen={!!docsFor}
+        isLoading={docsLoading}
+        challengeText={docsFor?.challenge_text}
+        documents={docUrls}
+        onClose={() => setDocsFor(null)}
+      />
     </SafeAreaView>
   );
 }

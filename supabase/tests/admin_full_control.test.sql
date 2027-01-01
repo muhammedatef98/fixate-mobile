@@ -33,7 +33,6 @@ create table public.technician_withdrawals (id uuid primary key, technician_id u
 create table public.technician_wallet_entries (technician_id uuid, amount numeric, kind text, description text);
 create table public.broadcasts (audience text);
 create table public.scheduled_notifications (audience text);
-create table public.request_faqs (id uuid, q_ar text, a_ar text, enabled boolean);
 create table public.request_device_types (id uuid, name_ar text, enabled boolean, sort_order int);
 create table public.admin_audit_log (actor_id uuid, action text, target_type text, target_id text, details jsonb);
 create table public.notifications (user_id uuid, title text, body text);

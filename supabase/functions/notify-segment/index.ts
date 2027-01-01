@@ -15,7 +15,7 @@
 //
 // Body:
 //   {
-//     audience: 'all'|'customers'|'technicians',
+//     audience: 'all'|'customers'|'technicians'|'couriers',
 //     category?: 'promo'|'announcement'|'order'|'arrival',
 //     title, body,                              // primary text
 //     title_ar?, title_en?, body_ar?, body_en?, // optional bilingual
@@ -38,6 +38,9 @@ const CATEGORY_PREF: Record<string, string> = {
   order: 'order_updates',
   arrival: 'technician_arrival',
 };
+
+/** Rows the API returns in one answer. */
+const PAGE = 1000;
 
 Deno.serve(async (req: Request) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -85,24 +88,35 @@ Deno.serve(async (req: Request) => {
     }
 
     // --- Resolve target users -------------------------------------------------
-    let q = admin.from('users').select('id, push_token, role');
-    if (audience === 'customers') q = q.or('role.eq.customer,role.is.null');
-    else if (audience === 'technicians') q = q.eq('role', 'technician');
-    const { data: users, error: usersErr } = await q;
-    if (usersErr) return json({ error: usersErr.message }, 500);
+    // One definition of each audience, shared with the scheduled sender.
+    const users: { id: string; push_token: string | null }[] = [];
+    for (let from = 0; ; from += PAGE) {
+      const { data: page, error: usersErr } = await admin
+        .rpc('audience_user_ids', { p_audience: audience })
+        .order('id')
+        .range(from, from + PAGE - 1);
+      if (usersErr) return json({ error: usersErr.message }, 500);
+      users.push(...(page ?? []));
+      if ((page ?? []).length < PAGE) break;
+    }
 
-    const ids = (users ?? []).map((u) => u.id);
+    const ids = users.map((u) => u.id);
     if (ids.length === 0) return json({ sent: 0, failed: 0, inApp: 0, recipients: 0 });
 
     // --- Preference filtering (opt-out only) ----------------------------------
     const prefCol = category ? CATEGORY_PREF[category] : undefined;
     const prefMap = new Map<string, Record<string, unknown>>();
     {
-      const { data: prefs } = await admin
-        .from('notification_preferences')
-        .select('*')
-        .in('user_id', ids);
-      for (const p of prefs ?? []) prefMap.set(p.user_id, p);
+      // In slices: the ids travel in the address, which has a length limit.
+      for (let i = 0; i < ids.length; i += 200) {
+        const { data: prefs, error: prefsErr } = await admin
+          .from('notification_preferences')
+          .select('*')
+          .in('user_id', ids.slice(i, i + 200));
+        // Without the preferences, people who opted out would be messaged.
+        if (prefsErr) return json({ error: prefsErr.message }, 500);
+        for (const p of prefs ?? []) prefMap.set(p.user_id, p);
+      }
     }
     const optedOut = (uid: string, col?: string): boolean => {
       if (!col) return false;
@@ -110,7 +124,7 @@ Deno.serve(async (req: Request) => {
       return !!p && p[col] === false;
     };
 
-    const targets = (users ?? []).filter((u) => !optedOut(u.id, prefCol));
+    const targets = users.filter((u) => !optedOut(u.id, prefCol));
 
     // --- In-app notifications (bell) -----------------------------------------
     const notifType = type ?? (category === 'promo' ? 'promo' : 'general');

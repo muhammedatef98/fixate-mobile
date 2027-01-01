@@ -14,6 +14,22 @@ const isSupabaseError = (e: unknown): e is SupabaseLikeError =>
 
 /** What the server (or a service guard) says → what the user reads. First match wins. */
 const SERVER_MESSAGES: readonly (readonly [RegExp, string, string])[] = [
+  [
+    /could not find the function|order_admin_notes.*(schema cache|does not exist)/,
+    'هذه الأداة تعمل بعد تطبيق آخر تحديث على قاعدة البيانات.',
+    'This tool works once the latest database update is applied.',
+  ],
+  [/technician_holds_cash/, 'استلم الفني الحالي مبلغاً نقدياً على هذا الطلب، فلا يمكن نقله إلى فني آخر.', 'The current technician has already collected cash on this order, so it can\'t be moved.'],
+  [/cannot_assign_own_order/, 'لا يمكن إسناد الطلب إلى صاحبه.', "An order can't be assigned to its own customer."],
+  [/technician_required/, 'أسند الطلب إلى فني أولاً.', 'Assign a technician first.'],
+  [/order_is_closed/, 'الطلب مغلق، فلا يمكن تعديل هذا الجزء.', "The order is closed, so this can't be changed."],
+  [/total_below_paid/, 'الإجمالي الجديد أقل من المبلغ المدفوع بالفعل.', 'The new total is less than what was already paid.'],
+  [/nothing_to_refund/, 'لا يوجد مبلغ مدفوع على طلب ملغي لتسجيل رده.', 'There is no paid amount on a cancelled order to refund.'],
+  [/invalid_date/, 'اكتب الموعد بهذا الشكل: 2027-01-31 16:30', 'Write the date like this: 2027-01-31 16:30'],
+  [/reason_required/, 'اكتب السبب أولاً.', 'Write the reason first.'],
+  [/task_already_exists/, 'هذه المهمة موجودة بالفعل على الطلب.', 'This task already exists on the order.'],
+  [/user_not_found/, 'لم يتم العثور على الحساب.', 'Account not found.'],
+  [/withdrawal_not_found/, 'لم يتم العثور على طلب السحب.', 'Withdrawal request not found.'],
   [/cannot_offer_on_own_order/, 'لا يمكنك تقديم عرض على طلبك الخاص.', "You can't offer on your own order."],
   [
     /cannot_deliver_own_order/,

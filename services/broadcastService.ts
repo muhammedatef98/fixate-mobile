@@ -9,7 +9,7 @@ const toNotifyCategory = (c: BroadcastCategory): NotifyCategory =>
   c === 'promo' ? 'promo' : 'announcement';
 
 export type BroadcastCategory = 'announcement' | 'promo' | 'update' | 'maintenance';
-export type BroadcastAudience = 'all' | 'customers' | 'technicians';
+export type BroadcastAudience = 'all' | 'customers' | 'technicians' | 'couriers';
 
 export interface Broadcast {
   id: string;

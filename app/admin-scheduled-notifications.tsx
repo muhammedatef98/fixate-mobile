@@ -1,3 +1,4 @@
+import { AUDIENCES, audienceLabel } from '../utils/audiences';
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   View,
@@ -34,11 +35,6 @@ import {
 import { getFriendlyError } from '../utils/errorMessages';
 import { logger } from '../utils/logger';
 
-const AUDIENCES: { key: ScheduledAudience; ar: string; en: string }[] = [
-  { key: 'all', ar: 'الجميع', en: 'All' },
-  { key: 'customers', ar: 'العملاء', en: 'Customers' },
-  { key: 'technicians', ar: 'الفنيون', en: 'Technicians' },
-];
 const RECURRENCES: { key: Recurrence; ar: string; en: string }[] = [
   { key: 'none', ar: 'مرة واحدة', en: 'One-time' },
   { key: 'daily', ar: 'يومي', en: 'Daily' },
@@ -190,7 +186,6 @@ export default function AdminScheduledScreen() {
 
   const recurrenceLabel = (r: Recurrence) =>
     r === 'daily' ? (isRTL ? 'يومي' : 'Daily') : r === 'weekly' ? (isRTL ? 'أسبوعي' : 'Weekly') : (isRTL ? 'مرة واحدة' : 'One-time');
-  const audienceLabel = (a: ScheduledAudience) => AUDIENCES.find((x) => x.key === a)?.[isRTL ? 'ar' : 'en'] ?? a;
 
   return (
     <SafeAreaView style={styles.container}>
@@ -295,7 +290,7 @@ export default function AdminScheduledScreen() {
                 <Text style={styles.itemBody} numberOfLines={2}>{s.body}</Text>
                 <View style={styles.pillRow}>
                   <Pill text={fmtKsaDateTime(s.scheduled_at, isRTL)} COLORS={COLORS} />
-                  <Pill text={audienceLabel(s.audience)} COLORS={COLORS} />
+                  <Pill text={audienceLabel(s.audience, isRTL)} COLORS={COLORS} />
                   {s.recurrence !== 'none' && <Pill text={recurrenceLabel(s.recurrence)} COLORS={COLORS} />}
                 </View>
               </View>

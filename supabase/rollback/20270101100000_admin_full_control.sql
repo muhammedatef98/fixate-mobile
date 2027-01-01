@@ -12,7 +12,7 @@ begin
   foreach t in array array['messages', 'payments', 'loyalty_transactions'] loop
     execute format('drop policy if exists "Admins read all" on public.%I', t);
   end loop;
-  foreach t in array array['orders', 'delivery_tasks', 'loyalty_transactions', 'request_faqs', 'request_device_types'] loop
+  foreach t in array array['orders', 'delivery_tasks', 'loyalty_transactions', 'request_device_types'] loop
     execute format('drop trigger if exists log_admin_change_trg on public.%I', t);
   end loop;
   execute replace(pg_get_functiondef('public.process_due_scheduled_notifications()'::regprocedure),

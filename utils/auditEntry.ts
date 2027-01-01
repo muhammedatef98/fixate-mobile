@@ -14,6 +14,10 @@ const TABLES: Record<string, [ar: string, en: string]> = {
   technicians: ['الفنيون', 'Technicians'],
   couriers: ['المناديب', 'Couriers'],
   user_verifications: ['توثيق الهوية', 'ID verification'],
+  orders: ['الطلبات', 'Orders'],
+  delivery_tasks: ['مهمات التوصيل', 'Delivery tasks'],
+  loyalty_transactions: ['نقاط الولاء', 'Loyalty points'],
+  request_device_types: ['أنواع الأجهزة', 'Device types'],
 };
 
 interface Entry {
@@ -56,12 +60,30 @@ const FIELDS: Record<string, [ar: string, en: string]> = {
   verification_status: ['حالة التوثيق', 'Verification'],
   is_verified: ['موثّق', 'Verified'],
   is_admin: ['مدير', 'Admin'],
+  technician_id: ['الفني', 'Technician'],
+  courier_id: ['المندوب', 'Courier'],
+  accepted_offer_amount: ['السعر المتفق عليه', 'Agreed price'],
+  delivery_fee: ['رسوم التوصيل', 'Delivery fee'],
+  discount_amount: ['الخصم', 'Discount'],
+  spare_parts_cost: ['تكلفة القطع', 'Parts cost'],
+  payment_method: ['طريقة الدفع', 'Payment method'],
+  payment_status: ['حالة الدفع', 'Payment status'],
+  amount_paid: ['المدفوع', 'Paid'],
+  scheduled_date: ['الموعد', 'Scheduled'],
+  type: ['النوع', 'Type'],
+  points: ['النقاط', 'Points'],
+  name_ar: ['الاسم', 'Name'],
+  sort_order: ['الترتيب', 'Order'],
 };
+
+const MAX_SHOWN = 120;
 
 const show = (v: unknown, isRTL: boolean): string => {
   if (v === null || v === undefined) return '—';
   if (typeof v === 'boolean') return isRTL ? (v ? 'نعم' : 'لا') : v ? 'yes' : 'no';
-  return typeof v === 'object' ? JSON.stringify(v) : String(v);
+  const text = typeof v === 'object' ? JSON.stringify(v) : String(v);
+  // Long texts (terms, answers) would bury the rest of the log.
+  return text.length > MAX_SHOWN ? `${text.slice(0, MAX_SHOWN)}…` : text;
 };
 
 /** "Price: 100 → 120", one line for each changed field. */

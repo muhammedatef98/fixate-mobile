@@ -31,6 +31,7 @@ import {
 } from '../services/moderationService';
 import { getFriendlyError } from '../utils/errorMessages';
 import { fmtAdminDate } from '../utils/dateFormat';
+import PersonControls from '../components/admin/PersonControls';
 import GearLoader from '../components/GearLoader';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import HeaderAction from '../components/ui/HeaderAction';
@@ -51,7 +52,7 @@ interface AdminUser {
   created_at: string | null;
 }
 
-type FilterKey = 'all' | 'customer' | 'technician' | 'admin' | 'suspended';
+type FilterKey = 'all' | 'customer' | 'technician' | 'courier' | 'admin' | 'suspended';
 type SortKey = 'newest' | 'name';
 
 const STATUS_META = (s: string | null, isRTL: boolean) => {
@@ -117,6 +118,7 @@ export default function AdminUsersScreen() {
       if (filter === 'admin' && !u.is_admin) return false;
       if (filter === 'customer' && (u.role !== 'customer' || u.is_admin)) return false;
       if (filter === 'technician' && u.role !== 'technician') return false;
+      if (filter === 'courier' && u.role !== 'courier') return false;
       if (filter === 'suspended' && u.account_status === 'active') return false;
       if (filter === 'suspended' && !u.account_status) return false;
       if (!q) return true;
@@ -159,6 +161,7 @@ export default function AdminUsersScreen() {
     { key: 'all', ar: 'الكل', en: 'All' },
     { key: 'customer', ar: 'عملاء', en: 'Customers' },
     { key: 'technician', ar: 'فنيون', en: 'Technicians' },
+    { key: 'courier', ar: 'مناديب', en: 'Couriers' },
     { key: 'admin', ar: 'مدراء', en: 'Admins' },
     { key: 'suspended', ar: 'موقوفون', en: 'Restricted' },
   ];
@@ -166,10 +169,11 @@ export default function AdminUsersScreen() {
   const roleLabel = (u: AdminUser) => {
     if (u.is_admin) return isRTL ? 'مدير' : 'Admin';
     if (u.role === 'technician') return isRTL ? 'فني' : 'Technician';
+    if (u.role === 'courier') return isRTL ? 'مندوب' : 'Courier';
     return isRTL ? 'عميل' : 'Customer';
   };
   const roleColor = (u: AdminUser) =>
-    u.is_admin ? '#8B5CF6' : u.role === 'technician' ? '#3B82F6' : '#16A34A';
+    u.is_admin ? '#8B5CF6' : u.role === 'technician' ? '#3B82F6' : u.role === 'courier' ? '#D97706' : '#16A34A';
 
   return (
     <SafeAreaView style={styles.container}>
@@ -343,6 +347,19 @@ function UserDetailModal({
                 <Text style={styles.sheetSub} numberOfLines={1}>{realEmail(user.email) || user.phone || '—'}</Text>
               </View>
             </View>
+
+            <PersonControls
+              userId={user.id}
+              name={user.name}
+              profile={{
+                table: 'users',
+                rowId: user.id,
+                fields: [{ key: 'name', label: isRTL ? 'الاسم' : 'Name', kind: 'text', isRequired: true, initial: user.name ?? '' }],
+              }}
+              hasPoints
+              onProfileSaved={(changes) => onChanged({ ...user, ...changes } as AdminUser)}
+              onLeave={onClose}
+            />
 
             <Text style={styles.sheetLabel}>{isRTL ? 'حالة الحساب' : 'Account status'}</Text>
             <Text style={styles.sheetHint}>

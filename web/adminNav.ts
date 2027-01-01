@@ -47,6 +47,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     items: [
       { path: '/admin-reports', icon: 'chart-box-outline', ar: 'التقارير', en: 'Reports' },
       { path: '/admin-accounting', icon: 'calculator-variant-outline', ar: 'المحاسبة', en: 'Accounting' },
+      { path: '/admin-payouts', icon: 'bank-transfer-out', ar: 'أرصدة وسحوبات الفنيين', en: 'Technician payouts' },
       { path: '/admin-billing', icon: 'file-document-outline', ar: 'الفواتير', en: 'Invoices', permission: 'billing_management' },
       { path: '/admin-warranties', icon: 'shield-check-outline', ar: 'الضمانات', en: 'Warranties' },
     ],
@@ -80,6 +81,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     en: 'Settings',
     items: [
       { path: '/admin-team', icon: 'account-key-outline', ar: 'الفريق والصلاحيات', en: 'Team and roles', permission: 'staff_management' },
+      { path: '/admin-content', icon: 'text-box-edit-outline', ar: 'محتوى التطبيق', en: 'App content' },
       { path: '/admin-platform-settings', icon: 'tune-vertical', ar: 'إعدادات المنصة', en: 'Platform settings' },
     ],
   },

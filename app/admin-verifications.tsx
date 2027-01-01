@@ -32,6 +32,8 @@ import {
 } from '../services/moderationService';
 import { notifyUsers } from '../services/notifyService';
 import { buildVerificationUpdate } from '../utils/technicianVerification';
+import PersonControls from '../components/admin/PersonControls';
+import type { AdminFormField } from '../utils/adminForm';
 import GearLoader from '../components/GearLoader';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import { AdminFilterChips } from '../components/admin/AdminUI';
@@ -84,6 +86,15 @@ const STATUS_META = (s: string, isRTL: boolean) => {
 
 // The verification decisions an admin can take on a submitted application.
 type VerificationDecision = 'approved' | 'rejected' | 'changes_requested';
+
+const profileFields = (it: Technician, isRTL: boolean): AdminFormField[] => [
+  { key: 'full_name', label: isRTL ? 'الاسم' : 'Name', kind: 'text', isRequired: true, initial: it.full_name ?? '' },
+  { key: 'phone', label: isRTL ? 'هاتف التواصل' : 'Contact phone', kind: 'phone', initial: it.phone ?? '' },
+  { key: 'city', label: isRTL ? 'المدينة' : 'City', kind: 'text', initial: it.city ?? '' },
+  { key: 'years_of_experience', label: isRTL ? 'سنوات الخبرة' : 'Years of experience', kind: 'number', initial: String(it.years_of_experience ?? 0) },
+  { key: 'iban', label: isRTL ? 'الآيبان (حساب استلام أرباحه)' : 'IBAN (where he is paid)', kind: 'text', initial: it.iban ?? '' },
+  { key: 'bio', label: isRTL ? 'نبذة' : 'Bio', kind: 'multiline', initial: it.bio ?? '' },
+];
 
 export default function AdminTechniciansScreen() {
   const { language, isDark } = useApp();
@@ -363,6 +374,18 @@ export default function AdminTechniciansScreen() {
                 {it.bio ? (
                   <Text style={{ color: COLORS.text, marginTop: 8, fontSize: 13, lineHeight: 20 }}>{it.bio}</Text>
                 ) : null}
+
+                <View style={{ marginTop: 12 }}>
+                  <PersonControls
+                    userId={it.user_id}
+                    name={it.full_name}
+                    profile={{ table: 'technicians', rowId: it.id, fields: profileFields(it, isRTL) }}
+                    hasWallet
+                    onProfileSaved={(changes) =>
+                      setItems((prev) => prev.map((x) => (x.id === it.id ? ({ ...x, ...changes } as Technician) : x)))
+                    }
+                  />
+                </View>
 
                 {/* Mobile-technician toggle */}
                 <View style={[styles.mobileRow, { borderTopColor: COLORS.border }]}>

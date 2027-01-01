@@ -15,6 +15,7 @@ import { MaterialIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
 import { logger } from '../utils/logger';
+import { useContactDetails } from '../hooks/useAppContent';
 import ScreenHeader from './ui/ScreenHeader';
 import { getColors } from '../constants/theme';
 
@@ -32,6 +33,7 @@ export default function DeleteAccountScreen({ isTechnician = false }: DeleteAcco
   const { deleteAccount } = useAuth();
   const isRTL = language === 'ar';
   const styles = makeStyles(COLORS, isRTL);
+  const contact = useContactDetails();
 
   const [confirmText, setConfirmText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -71,8 +73,8 @@ export default function DeleteAccountScreen({ isTechnician = false }: DeleteAcco
               Alert.alert(
                 isRTL ? 'تم حذف الحساب' : 'Account Deleted',
                 isRTL
-                  ? 'تم حذف حسابك بنجاح. سيتم حذف جميع بياناتك نهائياً بعد 30 يوماً. يمكنك التواصل معنا على support@fixate.site خلال هذه الفترة لاسترجاع حسابك.'
-                  : 'Your account has been successfully deleted. All your data will be permanently deleted after 30 days. You can contact us at support@fixate.site during this period to restore your account.',
+                  ? `تم حذف حسابك بنجاح. سيتم حذف جميع بياناتك نهائياً بعد 30 يوماً. يمكنك التواصل معنا على ${contact.email} خلال هذه الفترة لاسترجاع حسابك.`
+                  : `Your account has been successfully deleted. All your data will be permanently deleted after 30 days. You can contact us at ${contact.email} during this period to restore your account.`,
                 [
                   {
                     text: isRTL ? 'حسناً' : 'OK',
@@ -217,8 +219,8 @@ export default function DeleteAccountScreen({ isTechnician = false }: DeleteAcco
                 ? 'هل تواجه مشكلة؟ تواصل معنا:'
                 : 'Having issues? Contact us:'}
             </Text>
-            <Text style={styles.supportEmail}>support@fixate.site</Text>
-            <Text style={styles.supportPhone}>+966548940042</Text>
+            <Text style={styles.supportEmail}>{contact.email}</Text>
+            <Text style={styles.supportPhone}>{contact.phone}</Text>
           </View>
         </View>
       </ScrollView>

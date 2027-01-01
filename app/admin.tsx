@@ -568,6 +568,18 @@ export default function AdminDashboardScreen() {
           onPress={() => router.push('/admin-accounting' as any)}
         />
         <ListRow
+          icon="bank-transfer-out" color="#0d9488"
+          label={isRTL ? 'أرصدة وسحوبات الفنيين' : 'Technician payouts'}
+          caption={isRTL ? 'الموافقة على السحب وتعديل الأرصدة' : 'Approve withdrawals and change balances'}
+          onPress={() => router.push('/admin-payouts' as any)}
+        />
+        <ListRow
+          icon="text-box-edit-outline" color="#6366f1"
+          label={isRTL ? 'محتوى التطبيق' : 'App content'}
+          caption={isRTL ? 'بيانات التواصل والأسئلة والشروط وأنواع الأجهزة' : 'Contact details, help, terms and device types'}
+          onPress={() => router.push('/admin-content' as any)}
+        />
+        <ListRow
           icon="star-outline" color="#f59e0b"
           label={isRTL ? 'التقييمات والتعليقات' : 'Ratings & Reviews'}
           caption={isRTL ? 'متابعة تقييمات العملاء للفنيين' : 'Review customer ratings of technicians'}

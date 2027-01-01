@@ -77,6 +77,7 @@ import {
   getRequestStepMethods,
   type PaymentMethod as AdminPaymentMethod,
 } from '../services/paymentMethodsService';
+import { useDeviceTypes } from '../hooks/useAppContent';
 import ScreenHeader from '../components/ui/ScreenHeader';
 import { EmptyState } from '../components/ui/EmptyState';
 import { deviceName } from '../utils/deviceName';
@@ -124,6 +125,8 @@ const DEVICE_TYPES = [
   { id: 'tv', name: 'شاشة/تلفاز', nameEn: 'TV/Monitor', icon: 'television', available: false },
   { id: 'appliance', name: 'أجهزة منزلية', nameEn: 'Home Appliances', icon: 'home-outline', available: false },
 ];
+
+const isTypedDevice = (type: string | null): boolean => !!type && searchBrands('', type).length === 0;
 
 export default function RequestScreen() {
   const router = useRouter();
@@ -193,6 +196,11 @@ export default function RequestScreen() {
       ? deviceParam
       : null;
   const [selectedDeviceType, setSelectedDeviceType] = useState<string | null>(initialDeviceType);
+  const deviceTypes = useDeviceTypes(DEVICE_TYPES);
+  // Arrived from a tile whose type was switched off in the admin area.
+  useEffect(() => {
+    if (deviceTypes.some((d) => d.id === selectedDeviceType && !d.available)) setSelectedDeviceType(null);
+  }, [deviceTypes, selectedDeviceType]);
   const [selectedBrand, setSelectedBrand] = useState<Brand | null>(null);
   const [selectedModel, setSelectedModel] = useState<string | null>(null);
   // Multi-select: the customer can report several faults in one request. The
@@ -238,8 +246,8 @@ export default function RequestScreen() {
       regionCode: selectedCityRegion?.code ?? null,
       context: {
         deviceType: selectedDeviceType,
-        brand: selectedDeviceType === 'other' ? otherDeviceName.trim() : selectedBrand?.name ?? null,
-        model: selectedDeviceType === 'other' ? otherDeviceModel.trim() : selectedModel ?? null,
+        brand: isTypedDevice(selectedDeviceType) ? otherDeviceName.trim() : selectedBrand?.name ?? null,
+        model: isTypedDevice(selectedDeviceType) ? otherDeviceModel.trim() : selectedModel ?? null,
         category: (issue as any).category ?? null,
         repairType: issue.id,
       },
@@ -280,7 +288,8 @@ export default function RequestScreen() {
     };
   }, [selectedDeviceType]);
 
-  const isOtherDevice = selectedDeviceType === 'other';
+  // Types without a brand list (TVs, headphones…) are typed in by hand.
+  const isOtherDevice = isTypedDevice(selectedDeviceType);
 
   // Only the code is stored: the saving follows the estimate when the
   // customer changes the faults or the part quality.
@@ -1069,7 +1078,7 @@ export default function RequestScreen() {
           <ScrollView>
             <Text style={styles.sectionTitle}>{isRTL ? 'اختر نوع الجهاز' : 'Select Device Type'}</Text>
             <View style={styles.deviceGrid}>
-              {DEVICE_TYPES.map((device) => (
+              {deviceTypes.map((device) => (
                 <PressableScale
                   key={device.id}
                   to={0.97}

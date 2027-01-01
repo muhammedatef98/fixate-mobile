@@ -17,12 +17,10 @@ import { AdminScreenHeader, AdminEmptyState } from '../components/admin/AdminUI'
 import { fmtAdminDate } from '../utils/dateFormat';
 import { listBroadcasts, clearBroadcastHistory, type Broadcast } from '../services/broadcastService';
 import { getFriendlyError } from '../utils/errorMessages';
+import { audienceLabel } from '../utils/audiences';
 import { logger } from '../utils/logger';
 import GearLoader from '../components/GearLoader';
 import ErrorState from '../components/ErrorState';
-
-const audienceLabel = (a: string, isRTL: boolean) =>
-  a === 'all' ? (isRTL ? 'الجميع' : 'All') : a === 'customers' ? (isRTL ? 'العملاء' : 'Customers') : (isRTL ? 'الفنيون' : 'Technicians');
 
 export default function AdminBroadcastHistoryScreen() {
   const { language, isDark } = useApp();

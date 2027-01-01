@@ -275,6 +275,7 @@ function AuditList({ audit, isRTL, styles, COLORS }: any) {
   const actionLabel = (a: string) => {
     const map: Record<string, [string, string]> = {
       'staff.assign': ['تعيين دور', 'Assigned role'],
+      'user.notify': ['إرسال رسالة لشخص', 'Sent a personal message'],
       'staff.enable': ['تفعيل عضو', 'Enabled member'],
       'staff.disable': ['تعطيل عضو', 'Disabled member'],
       'staff.remove': ['إزالة عضو', 'Removed member'],

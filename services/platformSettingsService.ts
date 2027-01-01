@@ -221,7 +221,9 @@ const loadRaw = async (): Promise<Record<string, any>> => {
   try {
     const { data, error } = await supabase
       .from('platform_settings')
-      .select('key, value');
+      .select('key, value')
+      // Long texts have their own loader (appContentService).
+      .not('key', 'like', 'content\\_%');
     if (error || !data) {
       logger.warn('platform_settings unavailable, using defaults', error);
       return {};

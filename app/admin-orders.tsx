@@ -9,7 +9,7 @@ import {
   ScrollView,
   RefreshControl,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useApp } from '../contexts/AppContext';
 import { useAuth } from '../contexts/AuthContext';
@@ -26,6 +26,7 @@ import {
   type AdminFilterChip,
 } from '../components/admin/AdminUI';
 import { fmtAdminDate } from '../utils/dateFormat';
+import { Button } from '../components/ui/Button';
 import { Riyal } from '../components/Riyal';
 import GearLoader from '../components/GearLoader';
 import { deviceName } from '../utils/deviceName';
@@ -70,10 +71,16 @@ const STATUS_META = (s: string, isRTL: boolean): { label: string; color: string 
   return m ? { label: isRTL ? m.ar : m.en, color: m.color } : { label: s, color: '#8A94A3' };
 };
 
-const TERMINAL = ['completed', 'cancelled'];
+const UUID = /^[0-9a-f-]{36}$/i;
+/** Closed without a repair: cancelled, declined, or no offer in time. */
+const CLOSED = ['cancelled', 'rejected', 'expired'];
+const PAGE = 150;
 
 export default function AdminOrdersScreen() {
   const router = useRouter();
+  // Opened from a person's file: only the orders they are part of.
+  const params = useLocalSearchParams<{ person?: string; name?: string }>();
+  const person = UUID.test(params.person ?? '') ? params.person : undefined;
   const { language, isDark } = useApp();
   const { userProfile } = useAuth();
   const COLORS = getColors(isDark);
@@ -85,6 +92,7 @@ export default function AdminOrdersScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [filter, setFilter] = useState<FilterKey>('all');
   const [search, setSearch] = useState('');
+  const [limit, setLimit] = useState(PAGE);
 
   const { isAdmin, checking: adminChecking } = useIsAdmin();
   // Gate on the admin check (JWT claim + RBAC RPC), never on the users-row
@@ -94,14 +102,16 @@ export default function AdminOrdersScreen() {
 
   const load = useCallback(async () => {
     try {
-      const { data, error } = await supabase
+      let query = supabase
         .from('orders')
         .select(
           'id, order_number, device_brand, device_model, status, estimated_price, accepted_offer_amount, final_price, customer_phone, created_at, user_id, customer:users!user_id(name, phone)'
         )
         .is('deleted_at', null)
         .order('created_at', { ascending: false })
-        .limit(150);
+        .limit(limit);
+      if (person) query = query.or(`user_id.eq.${person},technician_id.eq.${person}`);
+      const { data, error } = await query;
       if (error) throw error;
       // An open order carries no phone (technicians can read it).
       const rows = (data ?? []) as unknown as (AdminOrder & { customer?: { phone?: string | null } | null })[];
@@ -113,7 +123,7 @@ export default function AdminOrdersScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [person, limit]);
 
   useEffect(() => {
     if (profileLoaded && isAdmin) load();
@@ -131,8 +141,8 @@ export default function AdminOrdersScreen() {
           : filter === 'completed'
             ? o.status === 'completed'
             : filter === 'cancelled'
-              ? o.status === 'cancelled'
-              : !TERMINAL.includes(o.status) && o.status !== 'pending';
+              ? CLOSED.includes(o.status)
+              : !CLOSED.includes(o.status) && o.status !== 'pending' && o.status !== 'completed';
     if (!statusOk) return false;
     if (!q) return true;
     const customerName = Array.isArray(o.customer)
@@ -176,7 +186,7 @@ export default function AdminOrdersScreen() {
       acc.all++;
       if (o.status === 'pending') acc.pending++;
       else if (o.status === 'completed') acc.completed++;
-      else if (o.status === 'cancelled') acc.cancelled++;
+      else if (CLOSED.includes(o.status)) acc.cancelled++;
       else acc.active++;
       return acc;
     },
@@ -188,14 +198,18 @@ export default function AdminOrdersScreen() {
     { key: 'pending', ar: 'بانتظار العروض', en: 'Awaiting offers', count: counts.pending },
     { key: 'active', ar: 'قيد التنفيذ', en: 'In progress', count: counts.active },
     { key: 'completed', ar: 'مكتملة', en: 'Completed', count: counts.completed },
-    { key: 'cancelled', ar: 'ملغاة', en: 'Cancelled', count: counts.cancelled },
+    { key: 'cancelled', ar: 'ملغاة أو منتهية', en: 'Cancelled or expired', count: counts.cancelled },
   ];
 
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? 'light-content' : 'dark-content'} />
       <AdminScreenHeader
-        title={isRTL ? 'إدارة الطلبات' : 'Orders Management'}
+        title={
+          person
+            ? isRTL ? `طلبات ${params.name || 'المستخدم'}` : `Orders of ${params.name || 'this person'}`
+            : isRTL ? 'إدارة الطلبات' : 'Orders Management'
+        }
         subtitle={
           isRTL ? `${visible.length} من ${orders.length}` : `${visible.length} of ${orders.length}`
         }
@@ -320,6 +334,17 @@ export default function AdminOrdersScreen() {
               </TouchableOpacity>
             );
           })
+        )}
+        {!loading && orders.length >= limit && (
+          <Button
+            title={isRTL ? 'عرض طلبات أقدم' : 'Show older orders'}
+            variant="outline"
+            loading={refreshing}
+            onPress={() => {
+              setRefreshing(true);
+              setLimit(limit + PAGE);
+            }}
+          />
         )}
       </ScrollView>
     </SafeAreaView>

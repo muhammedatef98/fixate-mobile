@@ -609,7 +609,6 @@ begin
     ('orders',               'update',                     array['id', 'order_number', 'status', 'technician_id', 'accepted_offer_amount', 'delivery_fee', 'discount_amount', 'spare_parts_cost', 'payment_method', 'payment_status', 'amount_paid', 'scheduled_date']),
     ('delivery_tasks',       'insert or update',           array['id', 'task_type', 'status', 'courier_id']),
     ('loyalty_transactions', 'insert',                     array['user_id', 'reason', 'type', 'points']),
-    ('request_faqs',         'insert or update or delete', array['id', 'q_ar', 'a_ar', 'enabled']),
     ('request_device_types', 'insert or update or delete', array['id', 'name_ar', 'name_ar', 'enabled', 'sort_order'])
   ) as v(tbl, events, args) loop
     execute format('drop trigger if exists log_admin_change_trg on public.%I', t.tbl);
