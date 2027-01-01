@@ -268,54 +268,6 @@ export const subscribeMessages = (
   );
 };
 
-/**
- * Closes idle threads where the last message was from the customer more
- * than `idleMinutes` ago (default 5). Returns the number of threads closed.
- * Safe to call opportunistically (e.g. when admin opens the support list,
- * or on app foreground) — it is also intended to be wired to a cron job.
- */
-export const closeIdleThreads = async (idleMinutes = 5): Promise<number> => {
-  try {
-    const { data, error } = await supabase.rpc('support_close_idle_threads', {
-      idle_minutes: idleMinutes,
-    });
-    if (error) {
-      logger.warn('support_close_idle_threads failed', error);
-      return 0;
-    }
-    return typeof data === 'number' ? data : 0;
-  } catch (e) {
-    logger.warn('closeIdleThreads threw', e);
-    return 0;
-  }
-};
-
-/**
- * Notify-then-close idle sweep (§9): warns the user with a system message at
- * `warnMinutes` of inactivity, then closes `graceMinutes` later if they still
- * haven't replied. A new user message clears the warning and reopens the
- * thread. Returns the number of threads closed on this pass.
- */
-export const sweepIdleThreads = async (
-  warnMinutes = 5,
-  graceMinutes = 1
-): Promise<number> => {
-  try {
-    const { data, error } = await supabase.rpc('support_idle_sweep', {
-      warn_minutes: warnMinutes,
-      grace_minutes: graceMinutes,
-    });
-    if (error) {
-      logger.warn('support_idle_sweep failed', error);
-      return 0;
-    }
-    return typeof data === 'number' ? data : 0;
-  } catch (e) {
-    logger.warn('sweepIdleThreads threw', e);
-    return 0;
-  }
-};
-
 export const closeThread = async (threadId: string, reason = 'manual'): Promise<void> => {
   const { error } = await supabase.rpc('support_close_thread', {
     p_thread_id: threadId,

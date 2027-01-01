@@ -15,6 +15,14 @@ const CORS = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
+const MAX_ATTEMPTS = 5;
+const REJECTIONS: Record<string, [string, number]> = {
+  none: ['No active code. Request a new one.', 400],
+  expired: ['Code expired', 400],
+  blocked: ['Too many attempts', 429],
+  wrong: ['Wrong code', 400],
+};
+
 async function sha256Hex(s: string): Promise<string> {
   const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s));
   return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
@@ -39,36 +47,18 @@ Deno.serve(async (req) => {
     }
 
     const codeHash = await sha256Hex(code);
-    const { data: rows, error: selErr } = await admin
-      .from('otp_codes')
-      .select('*')
-      .eq('email', email).eq('purpose', purpose).is('used_at', null)
-      .order('created_at', { ascending: false }).limit(1);
-    if (selErr) throw selErr;
-    const row = rows?.[0];
-    if (!row) {
-      return new Response(JSON.stringify({ error: 'No active code. Request a new one.' }), {
-        status: 400, headers: { ...CORS, 'Content-Type': 'application/json' },
+    // Checked and recorded in one locked step: parallel guesses cannot pass
+    // the limit, and a code works only once.
+    const { data: outcome, error: claimErr } = await admin.rpc('otp_claim_email_verify', {
+      p_email: email, p_purpose: purpose, p_code_hash: codeHash, p_max_attempts: MAX_ATTEMPTS,
+    });
+    if (claimErr) throw claimErr;
+    if (outcome !== 'ok') {
+      const [error, status] = REJECTIONS[outcome] ?? ['server_error', 500];
+      return new Response(JSON.stringify({ error }), {
+        status, headers: { ...CORS, 'Content-Type': 'application/json' },
       });
     }
-    if (new Date(row.expires_at) < new Date()) {
-      return new Response(JSON.stringify({ error: 'Code expired' }), {
-        status: 400, headers: { ...CORS, 'Content-Type': 'application/json' },
-      });
-    }
-    if ((row.attempts ?? 0) >= 5) {
-      return new Response(JSON.stringify({ error: 'Too many attempts' }), {
-        status: 429, headers: { ...CORS, 'Content-Type': 'application/json' },
-      });
-    }
-    if (row.code_hash !== codeHash) {
-      await admin.from('otp_codes').update({ attempts: (row.attempts ?? 0) + 1 }).eq('id', row.id);
-      return new Response(JSON.stringify({ error: 'Wrong code' }), {
-        status: 400, headers: { ...CORS, 'Content-Type': 'application/json' },
-      });
-    }
-
-    await admin.from('otp_codes').update({ used_at: new Date().toISOString() }).eq('id', row.id);
 
     // Create the account on first login. Ask Auth itself whether the email is
     // taken: public.users.email can differ from the login email.

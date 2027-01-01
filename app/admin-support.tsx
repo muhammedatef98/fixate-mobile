@@ -89,11 +89,6 @@ export default function AdminSupportScreen() {
 
   useEffect(() => {
     if (!allowed) return;
-    // Opportunistic idle sweep each time an admin opens the inbox. The DB-side
-    // cron (support-idle-sweep) is authoritative; this keeps the list current
-    // in real time. It warns the user first, then closes after the grace
-    // window — never an abrupt close.
-    support.sweepIdleThreads(5, 1).catch(() => {});
     loadThreads(statusFilter);
     // subscribeAllThreads now returns its own cleanup callable.
     return support.subscribeAllThreads(() => loadThreads(statusFilter));

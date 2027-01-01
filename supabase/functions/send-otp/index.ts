@@ -30,7 +30,8 @@ const EMAIL_HTML = (code: string, lang: 'ar' | 'en') => {
 </body></html>`;
 };
 
-const RESEND_COOLDOWN_MS = 30_000;
+const CODE_TTL_MINUTES = 10;
+const RESEND_COOLDOWN_SECONDS = 30;
 const MAX_CODES_PER_HOUR = 5;
 
 const randomCode = () =>
@@ -62,32 +63,18 @@ Deno.serve(async (req) => {
 
     const admin = createClient(SUPABASE_URL, SERVICE_KEY);
 
+    const code = randomCode();
     // Each new code brings five more guesses, so sends must be limited too.
-    const { data: recent, error: recentErr } = await admin.from('otp_codes')
-      .select('created_at')
-      .eq('email', email)
-      .gte('created_at', new Date(Date.now() - 60 * 60 * 1000).toISOString())
-      .order('created_at', { ascending: false });
-    if (recentErr) throw recentErr;
-    const lastSentMs = recent?.length ? new Date(recent[0].created_at).getTime() : 0;
-    if ((recent?.length ?? 0) >= MAX_CODES_PER_HOUR || Date.now() - lastSentMs < RESEND_COOLDOWN_MS) {
+    const { data: allowed, error: claimErr } = await admin.rpc('otp_claim_email_send', {
+      p_email: email, p_purpose: purpose, p_code_hash: await sha256Hex(code),
+      p_ttl_minutes: CODE_TTL_MINUTES, p_cooldown_seconds: RESEND_COOLDOWN_SECONDS, p_max_per_hour: MAX_CODES_PER_HOUR,
+    });
+    if (claimErr) throw claimErr;
+    if (!allowed) {
       return new Response(JSON.stringify({ error: 'Too many requests. Try again later.' }), {
         status: 429, headers: { ...CORS, 'Content-Type': 'application/json' },
       });
     }
-
-    const code = randomCode();
-    const codeHash = await sha256Hex(code);
-    const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
-
-    await admin.from('otp_codes')
-      .update({ used_at: new Date().toISOString() })
-      .eq('email', email).eq('purpose', purpose).is('used_at', null);
-
-    const { error: insertErr } = await admin.from('otp_codes').insert({
-      email, code_hash: codeHash, purpose, expires_at: expiresAt,
-    });
-    if (insertErr) throw insertErr;
 
     const subject = lang === 'ar' ? 'كود التحقّق - Fixatee' : 'Your Fixatee verification code';
 
